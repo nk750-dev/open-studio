@@ -1,0 +1,7 @@
+node_modules/
+.env
+database/db.json
+storage/uploads/*
+storage/editados/*
+storage/prontos/*
+!storage/**/.gitkeep
