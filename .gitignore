@@ -6,3 +6,4 @@ storage/editados/*
 storage/prontos/*
 !storage/**/.gitkeep
 storage/midias/*
+*.zip
