@@ -10,6 +10,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config.js';
+import { settings } from './settings.js';
 
 // Remove caracteres que não podem ir em nome de pasta
 const nomeSeguro = (t) => t.replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 60);
@@ -19,8 +20,9 @@ export async function publicar({ agendamento, pagina, video }) {
   const textoPost = `${agendamento.legenda || ''}\n\n${(agendamento.hashtags || []).join(' ')}`.trim();
 
   // ---------- MODO WEBHOOK ----------
-  if (config.webhookUrl) {
-    const resposta = await fetch(config.webhookUrl, {
+  const webhook = settings.get('webhookUrl');
+  if (webhook) {
+    const resposta = await fetch(webhook, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

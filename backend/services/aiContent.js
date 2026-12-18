@@ -6,7 +6,7 @@
 // Sem chave de API, usa modelos prontos (funciona offline).
 // ============================================================
 import Anthropic from '@anthropic-ai/sdk';
-import { config } from '../config.js';
+import { settings } from './settings.js';
 
 const MODELO = 'claude-opus-5-5';
 
@@ -58,11 +58,11 @@ export async function gerarIdeias({ nicho, rede = 'TikTok', quantidade = 5, tom 
   quantidade = Math.min(Math.max(Number(quantidade) || 5, 1), 10); // entre 1 e 10
 
   // Sem chave configurada: usa os modelos prontos
-  if (!config.anthropicKey) {
+  if (!settings.get('anthropicKey')) {
     return { fonte: 'modelo', ideias: ideiasModelo(nicho, quantidade) };
   }
 
-  const cliente = new Anthropic({ apiKey: config.anthropicKey });
+  const cliente = new Anthropic({ apiKey: settings.get('anthropicKey') });
   const resposta = await cliente.beta.messages.create({
     model: MODELO,
     max_tokens: 16000,

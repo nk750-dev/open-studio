@@ -4,93 +4,38 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ViralForge Studio</title>
-  <link rel="stylesheet" href="style.css" />
+  <!-- Fontes do Google: títulos (Bricolage), texto (Figtree), números/tempos (JetBrains Mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/app.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23FF7A3D'/><path d='M9 22 16 8l7 14h-5l-2-4-2 4z' fill='%23121019'/></svg>" />
 </head>
 <body>
   <!-- ===== MENU LATERAL ===== -->
-  <aside class="menu">
-    <h1>⚡ ViralForge</h1>
-    <nav>
-      <button data-aba="dashboard" class="ativo">📊 Dashboard</button>
-      <button data-aba="paginas">📱 Páginas</button>
-      <button data-aba="ideias">💡 Ideias com IA</button>
-      <button data-aba="editor">🎬 Editor de vídeo</button>
-      <button data-aba="agenda">🗓️ Agendamentos</button>
-    </nav>
+  <aside class="sidebar" id="sidebar">
+    <a class="marca" href="#/dashboard" aria-label="ViralForge — início">
+      <span class="marca-icone" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" /><path d="M9 22 16 8l7 14h-5l-2-4-2 4z" /></svg>
+      </span>
+      <span class="marca-nome">ViralForge</span>
+    </a>
+    <!-- O menu é montado pelo main.js (assim fica num lugar só) -->
+    <nav id="menu" aria-label="Menu principal"></nav>
+    <a class="menu-item rodape-menu" href="#/configuracoes" data-rota="configuracoes"></a>
   </aside>
 
-  <main>
-    <!-- ===== DASHBOARD ===== -->
-    <section id="aba-dashboard" class="aba ativa">
-      <h2>Visão geral</h2>
-      <div class="cards" id="cards"></div>
-      <div id="avisos"></div>
-      <h3>Últimas atividades</h3>
-      <ul class="logs" id="logs"></ul>
-    </section>
+  <!-- Botão do menu no celular -->
+  <button class="abrir-menu" id="abrir-menu" aria-label="Abrir menu">☰</button>
 
-    <!-- ===== PÁGINAS ===== -->
-    <section id="aba-paginas" class="aba">
-      <h2>Suas páginas</h2>
-      <form id="form-pagina" class="caixa">
-        <input name="nome" placeholder="Nome da página (ex.: Curiosidades BR)" required />
-        <select name="rede">
-          <option>TikTok</option><option>Instagram</option><option>YouTube Shorts</option><option>Kwai</option><option>Facebook</option>
-        </select>
-        <input name="usuario" placeholder="@usuario" />
-        <input name="nicho" placeholder="Nicho (ex.: curiosidades)" />
-        <button>+ Adicionar página</button>
-      </form>
-      <div class="lista" id="lista-paginas"></div>
-    </section>
+  <!-- ===== CONTEÚDO DA PÁGINA ATUAL ===== -->
+  <main id="app" tabindex="-1"></main>
 
-    <!-- ===== IDEIAS ===== -->
-    <section id="aba-ideias" class="aba">
-      <h2>Gerador de ideias virais</h2>
-      <form id="form-ideias" class="caixa">
-        <input name="nicho" placeholder="Nicho (ex.: finanças, motivação, curiosidades)" required />
-        <select name="rede"><option>TikTok</option><option>Instagram Reels</option><option>YouTube Shorts</option></select>
-        <select name="tom"><option>curioso</option><option>polêmico</option><option>motivacional</option><option>engraçado</option><option>educativo</option></select>
-        <input name="quantidade" type="number" min="1" max="10" value="5" />
-        <button>✨ Gerar ideias</button>
-      </form>
-      <div class="lista" id="lista-ideias"></div>
-    </section>
+  <!-- Bandeja de tarefas em andamento (downloads, cortes...) -->
+  <div id="bandeja" aria-live="polite"></div>
+  <!-- Avisos rápidos -->
+  <div id="toast" role="status" aria-live="polite"></div>
 
-    <!-- ===== EDITOR ===== -->
-    <section id="aba-editor" class="aba">
-      <h2>Editor automático (formato 9:16)</h2>
-      <form id="form-editor" class="caixa grade">
-        <label>Vídeo <input name="video" type="file" accept="video/*" required /></label>
-        <label>Nome do vídeo <input name="nome" placeholder="ex.: fato curioso 01" /></label>
-        <label>Título em cima do vídeo <input name="titulo" placeholder="ex.: 3 fatos que ninguém te conta" /></label>
-        <label>Rodapé (@ da página) <input name="rodape" placeholder="@suapagina" /></label>
-        <label>Começar no segundo <input name="inicio" type="number" min="0" step="0.5" value="0" /></label>
-        <label>Duração (segundos, 0 = inteiro) <input name="duracao" type="number" min="0" step="1" value="0" /></label>
-        <label>Velocidade <select name="velocidade"><option value="1">1x</option><option value="1.1">1.1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option></select></label>
-        <label>Volume <select name="volume"><option value="1">normal</option><option value="0.5">baixo</option><option value="0">mudo</option></select></label>
-        <button id="btn-editar">🎬 Editar vídeo</button>
-      </form>
-      <p id="status-editor"></p>
-      <div class="lista videos" id="lista-videos"></div>
-    </section>
-
-    <!-- ===== AGENDA ===== -->
-    <section id="aba-agenda" class="aba">
-      <h2>Agendar publicação</h2>
-      <form id="form-agenda" class="caixa grade">
-        <label>Página <select name="paginaId" id="sel-pagina" required></select></label>
-        <label>Vídeo <select name="videoId" id="sel-video" required></select></label>
-        <label>Data e hora <input name="dataHora" type="datetime-local" required /></label>
-        <label>Hashtags <input name="hashtags" placeholder="#viral #fyp" /></label>
-        <label class="largo">Legenda <textarea name="legenda" rows="3" placeholder="Legenda com CTA (link na bio)"></textarea></label>
-        <button>🗓️ Agendar</button>
-      </form>
-      <div class="lista" id="lista-agenda"></div>
-    </section>
-  </main>
-
-  <div id="toast"></div>
-  <script src="app.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

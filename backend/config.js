@@ -25,6 +25,8 @@ function acharFonte() {
   return candidatas.find((f) => f && fs.existsSync(f)) || null;
 }
 
+export { acharFonte };
+
 export const config = {
   port: Number(process.env.PORT) || 3000,                  // Porta do servidor
   anthropicKey: process.env.ANTHROPIC_API_KEY || '',       // Chave da IA (opcional)
@@ -36,11 +38,12 @@ export const config = {
     uploads: path.join(raiz, 'storage', 'uploads'),        // Vídeos originais enviados
     editados: path.join(raiz, 'storage', 'editados'),      // Vídeos já editados
     prontos: path.join(raiz, 'storage', 'prontos'),        // Vídeos "publicados" (modo manual)
+    midias: path.join(raiz, 'storage', 'midias'),          // Vídeos baixados (matéria-prima dos cortes)
     banco: path.join(raiz, 'database', 'db.json'),         // Nosso banco de dados (arquivo JSON)
   },
 };
 
 // Garante que todas as pastas existam (cria se faltar)
-for (const p of [config.paths.uploads, config.paths.editados, config.paths.prontos, path.dirname(config.paths.banco)]) {
+for (const p of [config.paths.midias, config.paths.uploads, config.paths.editados, config.paths.prontos, path.dirname(config.paths.banco)]) {
   fs.mkdirSync(p, { recursive: true });
 }

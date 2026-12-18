@@ -9,7 +9,15 @@ import crypto from 'crypto';            // Gera IDs únicos
 import { config } from './config.js';
 
 // Estrutura inicial do banco: uma lista para cada "tabela"
-const VAZIO = { paginas: [], ideias: [], videos: [], agendamentos: [], logs: [] };
+const VAZIO = {
+  paginas: [], ideias: [], videos: [], agendamentos: [], logs: [],
+  midias: [],        // vídeos baixados/enviados (matéria-prima)
+  cortes: [],        // análises de cortes (um vídeo -> várias sugestões)
+  tarefas: [],       // trabalhos demorados em segundo plano (download, análise...)
+  afiliados: [],     // seus links de afiliado
+  cliques: [],       // cada clique nos links de afiliado
+  configuracoes: {}, // configurações salvas pelo painel
+};
 
 // Lê o arquivo do disco (ou cria um vazio na primeira vez)
 function ler() {
@@ -64,11 +72,25 @@ export const db = {
     return banco[tabela].length < antes;
   },
 
+  // Lê as configurações salvas pelo painel
+  config() {
+    return ler().configuracoes;
+  },
+
+  // Salva configurações (junta com as que já existem)
+  salvarConfig(mudancas) {
+    const banco = ler();
+    banco.configuracoes = { ...banco.configuracoes, ...mudancas };
+    salvar(banco);
+    return banco.configuracoes;
+  },
+
   // Registra um log (histórico do que o sistema fez) — guarda os últimos 500
   log(tipo, mensagem) {
     const banco = ler();
     banco.logs.unshift({ quando: new Date().toISOString(), tipo, mensagem });
     banco.logs = banco.logs.slice(0, 500);
+    banco.cliques = banco.cliques.slice(-20000); // limita o histórico de cliques
     salvar(banco);
     console.log(`[${tipo}] ${mensagem}`);
   },

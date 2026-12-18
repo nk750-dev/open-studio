@@ -1,102 +1,122 @@
-# ⚡ ViralForge Studio — Guia completo (para iniciantes)
+# ViralForge Studio — Guia completo (para iniciantes)
 
-Plataforma própria para **páginas dark** (perfis sem rosto):
+Plataforma própria para **páginas dark** (perfis sem rosto). Tudo roda no seu computador.
 
-1. 📱 **Páginas**: cadastra todos os seus perfis (TikTok, Reels, Shorts, Kwai...)
-2. 💡 **Ideias com IA**: gera título, gancho, roteiro, legenda e hashtags por nicho
-3. 🎬 **Editor automático**: transforma qualquer vídeo em 9:16 com fundo desfocado, corte, velocidade, título e @ da página
-4. 🗓️ **Agendador**: publica sozinho na hora marcada (pasta pronta ou webhook n8n)
-5. 📊 **Dashboard**: números e histórico de tudo
+| Ferramenta | O que faz |
+|---|---|
+| **Dashboard** | Resumo do dia, próximos posts e atividades |
+| **Páginas** | Cadastro dos seus perfis (TikTok, Reels, Shorts, Kwai…) |
+| **Métricas** | Posts e cliques por dia, views por página, origem dos cliques |
+| **Minerar** | Busca vídeos em alta no YouTube por palavra-chave |
+| **Baixar** | Baixa vídeos por link (YouTube, TikTok, Twitch, Kick…) com legenda |
+| **Cortes** | Um vídeo longo vira vários cortes 9:16 com legenda animada |
+| **Editor** | Deixa qualquer vídeo vertical, com título, @ e legenda |
+| **Ideias com IA** | Título, gancho, roteiro, legenda e hashtags por nicho |
+| **Agendador** | Agenda ou posta agora (pasta pronta ou webhook n8n) |
+| **Calendário** | Visão do mês com todos os posts |
+| **Histórico** | Posts publicados, erros e anotação de views/curtidas |
+| **Afiliados** | Links curtos com contador de cliques e origem |
+| **Tutoriais** | Guias dentro do app |
+| **Configurações** | Chave da IA, webhook, fonte e status dos programas |
+
+![Tela de cortes](tela-cortes.png)
 
 ---
 
 ## 1. Instalar os programas (uma vez só)
 
-### 1.1 Node.js
-1. Acesse https://nodejs.org e baixe a versão **LTS**
-2. Instale clicando em "Next" até o fim
-3. Abra o terminal do VS Code (menu **Terminal → New Terminal**) e digite:
-   ```
-   node -v
-   ```
-   Se aparecer algo como `v22.x.x`, deu certo.
+Abra o terminal do VS Code (menu **Terminal → New Terminal**) e rode, um por vez:
 
-### 1.2 FFmpeg (o "motor" que edita os vídeos)
-**Windows:**
-1. No terminal, digite: `winget install Gyan.FFmpeg`
-2. **Feche e abra o VS Code de novo**
-3. Teste com: `ffmpeg -version`
+```
+winget install OpenJS.NodeJS.LTS
+winget install Gyan.FFmpeg
+winget install yt-dlp.yt-dlp
+```
 
-**Mac:** `brew install ffmpeg` · **Linux:** `sudo apt install ffmpeg`
+**Depois feche e abra o VS Code de novo.** Confira com:
+
+```
+node -v
+ffmpeg -version
+yt-dlp --version
+```
+
+Mac: `brew install node ffmpeg yt-dlp` · Linux: `sudo apt install nodejs ffmpeg` e `pip install yt-dlp`
 
 ---
 
 ## 2. Rodar o projeto
 
 1. No VS Code: **File → Open Folder** → escolha a pasta `viralforge-studio`
-2. Abra o terminal (**Terminal → New Terminal**) e rode:
+2. No terminal:
    ```
    npm install
-   ```
-3. Copie o arquivo `.env.example` e renomeie a cópia para `.env`
-   (clique com o botão direito → Copy → Paste → Rename)
-4. Rode:
-   ```
    npm start
    ```
-5. Abra no navegador: **http://localhost:3000**
+3. Abra **http://localhost:3000**
+4. Vá em **Configurações** e confira se FFmpeg, yt-dlp e Fonte estão verdes
 
 Para parar: clique no terminal e aperte **Ctrl + C**.
 
 ---
 
-## 3. Ligar a IA (opcional, mas recomendado)
-
-Sem chave, as ideias usam modelos prontos (funciona, mas é genérico).
+## 3. Ligar a IA (recomendado)
 
 1. Crie uma conta em https://console.anthropic.com
-2. Vá em **API Keys → Create Key** e copie a chave
-3. Cole no arquivo `.env`: `ANTHROPIC_API_KEY=sua-chave-aqui`
-4. Pare (Ctrl + C) e rode `npm start` de novo
+2. **API Keys → Create Key** → copie
+3. No app: **Configurações → Chave da IA** → cole → **Salvar**
 
-💰 Custo: cada geração de 5 ideias sai por poucos centavos.
-
----
-
-## 4. Como usar (fluxo diário)
-
-1. **Páginas** → cadastre cada perfil
-2. **Ideias com IA** → digite o nicho → "Gerar ideias"
-3. Clique em **"Usar título no editor"** na ideia que gostar
-4. **Editor** → escolha o vídeo, coloque o @ no rodapé → "Editar vídeo"
-5. **Agendamentos** → escolha página, vídeo, data/hora e cole a legenda
-6. Na hora marcada:
-   - **Modo manual** (padrão): o vídeo + legenda aparecem em `storage/prontos/<página>/`
-   - **Modo webhook**: os dados vão para o n8n, que publica sozinho
+Com a IA, os **Cortes** são escolhidos lendo a transcrição inteira (gancho, história completa, final forte).
+Sem ela, o app usa regras simples: palavras de impacto e pausas na fala.
 
 ---
 
-## 5. Publicação 100% automática com n8n (próximo passo)
+## 4. Como funcionam os Cortes (por dentro)
 
-1. Crie um fluxo no n8n começando com o nó **Webhook** (método POST)
-2. Copie a URL do webhook e cole no `.env` em `WEBHOOK_URL=`
-3. No n8n, adicione o nó de publicação (Instagram Graph API / TikTok Content Posting API)
-4. O sistema envia: `pagina`, `legenda`, `videoArquivo`, `videoUrl`, `agendadoPara`
+```
+link ──► yt-dlp baixa vídeo + legenda (.vtt)
+            │
+            ▼
+     transcript.js lê as falas com horário
+            │
+            ▼
+     clipFinder.js escolhe os trechos
+     (IA → palavras de impacto → pausas do áudio)
+            │
+            ▼
+     você revisa na "fita", ajusta e marca
+            │
+            ▼
+     videoEditor.js (FFmpeg): 9:16 + fundo desfocado
+     + título + @ + legenda amarela 3 palavras por vez
+            │
+            ▼
+     Agendador ──► pasta storage/prontos  ou  webhook n8n
+```
 
-⚠️ Instagram e TikTok exigem que o vídeo esteja em um **link público** (servidor no ar, ex.: Railway/Render).
+Downloads, análises e edições rodam **em segundo plano** (tarefas). O progresso aparece no canto da tela.
+
+---
+
+## 5. Publicação automática com n8n
+
+1. No n8n: fluxo com nó **Webhook** (POST)
+2. Copie a URL e cole em **Configurações → Webhook**
+3. No n8n, adicione a publicação (Instagram Graph API / TikTok Content Posting API)
+4. O app envia: `pagina`, `legenda`, `videoArquivo`, `videoUrl`, `agendadoPara`
 
 ---
 
 ## 6. Erros comuns
 
-| Erro | Causa | Solução |
-|---|---|---|
-| `Não encontrei o programa "ffmpeg"` | FFmpeg não instalado ou VS Code não reiniciado | Instale (passo 1.2) e reabra o VS Code |
-| `'npm' não é reconhecido` | Node.js não instalado | Instale o Node (passo 1.1) e reabra o VS Code |
-| `EADDRINUSE: address already in use :::3000` | Já tem um servidor rodando | Feche o outro terminal ou mude `PORT=3001` no `.env` |
-| Vídeo sai sem título | Fonte não encontrada | Coloque no `.env`: `FONT_FILE=C:/Windows/Fonts/arialbd.ttf` |
-| `401 authentication_error` | Chave da IA errada | Gere outra chave e cole no `.env` sem espaços |
-| Upload não aceita o arquivo | Formato diferente | Use mp4, mov, webm, mkv ou avi (máx. 500 MB) |
+| Erro | Solução |
+|---|---|
+| `Não encontrei o programa "ffmpeg"` ou `"yt-dlp"` | Instale (passo 1) e **reabra o VS Code** |
+| Download do YouTube falha | Atualize: `yt-dlp -U` (o YouTube muda sempre) |
+| Vídeo sem título/legenda | Configurações → Fonte: `C:/Windows/Fonts/arialbd.ttf` |
+| `EADDRINUSE :::3000` | O app já está aberto em outro terminal. Feche ou mude `PORT` no `.env` |
+| Corte "sem legenda" | O vídeo não tinha legenda. Os cortes saem pelas pausas da fala, sem legenda animada |
+| Erro 401 da IA | Chave errada. Gere outra no console |
 
 ---
 
@@ -105,24 +125,32 @@ Sem chave, as ideias usam modelos prontos (funciona, mas é genérico).
 ```
 viralforge-studio/
 ├── backend/
-│   ├── server.js            → liga tudo (servidor + agendador)
-│   ├── config.js            → configurações (.env, pastas, fonte)
-│   ├── db.js                → banco de dados em arquivo JSON
-│   ├── routes/              → endereços da API (/api/...)
+│   ├── server.js              → liga tudo
+│   ├── config.js / db.js      → configurações e banco (JSON)
+│   ├── routes/                → API: paginas, midias, minerar, cortes, videos,
+│   │                            agendamentos, afiliados, ideias, sistema
 │   └── services/
-│       ├── aiContent.js     → IA que gera ideias
-│       ├── videoEditor.js   → edição com FFmpeg
-│       ├── scheduler.js     → relógio que dispara os posts
-│       └── publisher.js     → publica (pasta ou webhook)
-├── frontend/                → painel (HTML, CSS, JS)
-├── database/db.json         → seus dados (criado sozinho)
-└── storage/                 → vídeos (uploads, editados, prontos)
+│       ├── ytdlp.js           → busca e download
+│       ├── transcript.js      → legenda → falas com horário
+│       ├── clipFinder.js      → escolhe os melhores trechos
+│       ├── videoEditor.js     → FFmpeg: 9:16, textos, legendas
+│       ├── tarefas.js         → trabalhos em segundo plano
+│       ├── scheduler.js       → relógio dos agendamentos
+│       ├── publisher.js       → publica (pasta ou webhook)
+│       ├── aiContent.js       → ideias com IA
+│       └── settings.js        → configurações do painel
+├── frontend/
+│   ├── index.html             → casca do painel
+│   ├── css/app.css            → todo o visual (cores no topo)
+│   └── js/                    → main.js (rotas), api.js, ui.js, pages/*.js
+├── database/db.json           → seus dados (criado sozinho)
+└── storage/                   → midias, editados, prontos, uploads
 ```
 
 ---
 
-## 8. Segurança
+## 8. Segurança e direitos autorais
 
-- Nunca envie o `.env` para o GitHub (o `.gitignore` já bloqueia)
-- O painel **não tem login**: rode só no seu computador. Antes de colocar na internet, é preciso adicionar login
-- Use conteúdo **original ou com permissão**. Repostar vídeo de outros criadores gera denúncia de direitos autorais, derruba alcance e pode banir a conta
+- O painel **não tem login**: use só no seu computador até adicionarmos login.
+- A chave da IA fica em `database/db.json` (não vai para o GitHub, está no `.gitignore`).
+- Corte vídeos **seus**, de criadores com **programa de cortes** ou com licença. Repost sem permissão gera denúncia e derruba a conta.
