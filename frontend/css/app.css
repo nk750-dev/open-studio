@@ -723,3 +723,5 @@ code { overflow-wrap: anywhere; }
 .barra-link .btn, .barra-link select { flex-shrink: 0; white-space: nowrap; }
 .barra-link .btn svg { width: 16px; height: 16px; color: currentColor; }
 @media (max-width: 560px) { .barra-link { flex-wrap: wrap; } .barra-link input { flex-basis: 100%; } }
+/* Ícone dentro de títulos (ex.: "Insights" em Métricas): tamanho de texto, alinhado */
+h1 > svg, h2 > svg, h3 > svg { display: inline-block; width: 1em; height: 1em; vertical-align: -0.12em; margin-right: 6px; color: var(--brasa); }
