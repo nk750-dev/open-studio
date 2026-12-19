@@ -3,11 +3,11 @@
 // Baixe por link (YouTube, TikTok, Twitch, Kick, Instagram...)
 // ou envie um arquivo do computador.
 // ============================================================
-import { api, post, apagar, acompanharTarefa } from '../api.js';
-import { icone, esc, cabecalho, vazio, tc, toast, dataBR } from '../ui.js';
+import { api, post, put, apagar, acompanharTarefa } from '../api.js';
+import { icone, esc, cabecalho, vazio, tc, toast, dataBR, janela } from '../ui.js';
 
 export default async function baixar(el) {
-  const midias = await api('/api/midias');
+  const [midias, cfg] = await Promise.all([api('/api/midias'), api('/api/config')]);
 
   el.innerHTML = `
     ${cabecalho({ icone: 'baixar', rotulo: 'Baixar', titulo: 'Sua biblioteca de vídeos', texto: 'Vídeos brutos que viram cortes e edições. Baixamos também a legenda, quando existe, para gerar as legendas animadas.' })}
@@ -40,13 +40,16 @@ export default async function baixar(el) {
             <h3 title="${esc(m.titulo)}">${esc(m.titulo)}</h3>
             <div class="linha" style="gap:6px">
               <span class="tag">${esc(m.origem)}</span>
-              <span class="tag ${m.legenda ? 'ok' : ''}">${m.legenda ? 'com legenda' : 'sem legenda'}</span>
+              <span class="tag ${m.transcricao || m.legenda ? 'ok' : ''}">${m.transcricao ? 'transcrito' : m.legenda ? 'com legenda' : 'sem fala'}</span>
               <span class="mono muted">${dataBR(m.criadoEm)}</span>
             </div>
             <div class="acoes">
               <a class="btn mini" href="#/cortes?midia=${m.id}">${icone('cortes')} Cortar</a>
               <a class="btn sec mini" href="#/editor?midia=${m.id}">${icone('editor')} Editar</a>
-              <a class="btn fantasma mini" href="/arquivos/midias/${m.arquivo}" download aria-label="Salvar no computador">${icone('baixar')}</a>
+              ${m.transcricao || m.legenda
+                ? `<button class="btn fantasma mini" data-falas="${m.id}" data-dica="Ver e corrigir a transcrição">${icone('legenda')}</button>`
+                : `<button class="btn fantasma mini" data-transcrever="${m.id}" data-dica="${cfg.transcricaoAtiva ? 'Transcrever a fala' : 'Ative a transcrição em Configurações'}">${icone('legenda')}</button>`}
+              <a class="btn fantasma mini" href="/arquivos/midias/${m.arquivo}" download data-dica="Salvar no computador">${icone('baixar')}</a>
               <button class="btn fantasma mini perigo" data-apagar="${m.id}" aria-label="Apagar">${icone('lixo')}</button>
             </div>
           </div>
@@ -87,6 +90,48 @@ export default async function baixar(el) {
   el.querySelectorAll('[data-apagar]').forEach((b) => (b.onclick = async () => {
     if (!confirm('Apagar este vídeo da biblioteca?')) return;
     await apagar(`/api/midias/${b.dataset.apagar}`);
+    toast('Vídeo apagado');
     baixar(el);
+  }));
+
+  // Transcrever a fala (Whisper)
+  el.querySelectorAll('[data-transcrever]').forEach((b) => (b.onclick = async () => {
+    if (!cfg.transcricaoAtiva) {
+      toast('Cole uma chave do Groq ou da OpenAI em Configurações para transcrever.', true);
+      return void (location.hash = '#/configuracoes');
+    }
+    b.disabled = true;
+    try {
+      const t = await post(`/api/midias/${b.dataset.transcrever}/transcrever`, {});
+      toast('Transcrevendo… acompanhe no canto da tela.');
+      await acompanharTarefa(t);
+      toast('Transcrição pronta');
+      if (location.hash.startsWith('#/baixar')) baixar(el);
+    } catch (err) { toast(err.message, true); b.disabled = false; }
+  }));
+
+  // Ver e corrigir a transcrição (corrige nomes e gírias antes de gerar as legendas)
+  el.querySelectorAll('[data-falas]').forEach((b) => (b.onclick = async () => {
+    const m = midias.find((x) => x.id === b.dataset.falas);
+    const { falas, tipo } = await api(`/api/midias/${m.id}/falas`);
+    const j = janela({
+      titulo: `Transcrição · ${esc(m.titulo)}`,
+      corpo: `
+        <p class="sub">${tipo === 'transcricao' ? 'Corrija palavras erradas: as legendas usam este texto.' : 'Esta é a legenda baixada com o vídeo. Você pode corrigir o texto.'}</p>
+        <div class="pilha" style="gap:2px">${falas.map((f, i) => `
+          <div class="fala-edit"><time>${tc(f.inicio)}</time><textarea rows="1" data-i="${i}">${esc(f.texto)}</textarea></div>`).join('') || '<p class="muted">Nenhuma fala encontrada.</p>'}
+        </div>`,
+      rodape: `<button class="btn sec" data-fechar>Cancelar</button><button class="btn" id="salvar-falas">${icone('check')} Salvar correções</button>`,
+    });
+    // Caixas de texto crescem conforme o texto
+    j.querySelectorAll('textarea').forEach((t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; t.oninput = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }; });
+    j.querySelector('#salvar-falas').onclick = async () => {
+      try {
+        await put(`/api/midias/${m.id}/falas`, { falas: [...j.querySelectorAll('textarea')].map((t) => ({ texto: t.value })) });
+        toast('Transcrição salva');
+        j.close();
+        baixar(el);
+      } catch (err) { toast(err.message, true); }
+    };
   }));
 }

@@ -15,6 +15,8 @@ import minerar from './routes/minerar.js';
 import cortes from './routes/cortes.js';
 import afiliados, { redirecionar } from './routes/afiliados.js';
 import sistema from './routes/sistema.js';
+import musicas from './routes/musicas.js';
+import ia from './routes/ia.js';
 import { iniciarAgendador } from './services/scheduler.js';
 import { limparTarefasOrfas } from './services/tarefas.js';
 
@@ -25,6 +27,8 @@ app.use(express.json({ limit: '1mb' }));
 app.use('/', express.static(config.paths.frontend));
 app.use('/arquivos/editados', express.static(config.paths.editados));
 app.use('/arquivos/midias', express.static(config.paths.midias));
+app.use('/arquivos/musicas', express.static(config.paths.musicas));
+app.use('/arquivos/marca', express.static(config.paths.marca));
 
 // ---------- LINK CURTO DE AFILIADO (público) ----------
 app.get('/r/:slug', redirecionar);
@@ -38,6 +42,8 @@ app.use('/api/midias', midias);
 app.use('/api/minerar', minerar);
 app.use('/api/cortes', cortes);
 app.use('/api/afiliados', afiliados);
+app.use('/api/ia', ia);
+app.use('/api', musicas);
 app.use('/api', sistema);
 
 // Endereço de API que não existe

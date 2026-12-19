@@ -40,6 +40,51 @@ const GUIAS = [
       <p>Sem a chave, o app usa regras simples (palavras de impacto e pausas na fala). Com ela, a IA lê a transcrição inteira e escolhe trechos com gancho, história completa e final forte.</p>`,
   },
   {
+    titulo: 'Legendas palavra por palavra (transcrição automática)',
+    html: `
+      <ol>
+        <li>Crie uma conta grátis em <code>console.groq.com</code> → <b>API Keys → Create API Key</b>.</li>
+        <li>Cole a chave em <a href="#/configuracoes">Configurações → Transcrição automática</a> e salve.</li>
+        <li>Pronto: Cortes e Editor transcrevem a fala sozinhos. Na página <a href="#/baixar">Baixar</a>, o botão de legenda mostra a transcrição para você <b>corrigir nomes e gírias</b> antes de gerar os vídeos.</li>
+      </ol>
+      <p>Com a transcrição, você ganha: legendas sincronizadas com cada palavra, corte de "ééé/hummm" e cortes escolhidos pela fala real (não só pelas pausas).</p>`,
+  },
+  {
+    titulo: 'Editor pro: receitas, ritmo, áudio e marca',
+    html: `
+      <ul>
+        <li><b>Receitas:</b> um clique aplica um estilo completo (Viral, Podcast, Storytelling, Neon, Impacto, Minimalista). Depois ajuste o que quiser.</li>
+        <li><b>Remover silêncios:</b> "Natural" tira pausas longas; "Agressivo" deixa o vídeo bem acelerado (estilo jump cut).</li>
+        <li><b>Zoom em pulsos:</b> alterna 100% e 108% a cada 2,5s. Parece que foi gravado com duas câmeras e segura a atenção.</li>
+        <li><b>Áudio de estúdio:</b> tira ruído e nivela a voz no volume padrão das redes (-14 LUFS).</li>
+        <li><b>Música:</b> adicione MP3 na seção Áudio. Ela abaixa sozinha quando alguém fala (ducking). Use músicas livres de direitos.</li>
+        <li><b>Barra de progresso e logo:</b> envie sua logo em Configurações → Kit da marca.</li>
+        <li><b>Capa:</b> nos vídeos prontos, clique no ícone de imagem para criar a capa do post com texto grande.</li>
+      </ul>`,
+  },
+  {
+    titulo: 'Estúdio IA: ganchos, legendas, títulos e análise',
+    html: `
+      <ol>
+        <li>Abra o <a href="#/estudio-ia">Estúdio IA</a> (ou aperte <kbd>Ctrl</kbd> + <kbd>K</kbd> e digite "ganchos").</li>
+        <li>Escolha a ferramenta, preencha e clique em <b>Gerar</b>. Clique no ícone de copiar para levar o texto.</li>
+        <li>Nos <a href="#/cortes">Cortes</a>, o botão <b>Analisar</b> dá uma nota de viralização com gancho, ritmo, emoção, clareza e chamada, além de títulos melhores (um clique aplica).</li>
+        <li>Em <a href="#/metricas">Métricas</a>, os <b>Insights</b> mostram seu melhor horário e dia para postar.</li>
+      </ol>`,
+  },
+  {
+    titulo: 'Transcrição grátis no seu PC (avançado)',
+    html: `
+      <p>Se você não quer pagar nem enviar áudio para fora, rode um servidor Whisper no seu computador:</p>
+      <ol>
+        <li>Instale o <b>Docker Desktop</b> (<code>docker.com</code>).</li>
+        <li>No terminal, ligue o servidor (uma vez):<br><code>docker run --rm --detach --publish 8000:8000 --name speaches --volume hf-hub-cache:/home/ubuntu/.cache/huggingface/hub ghcr.io/speaches-ai/speaches:latest-cpu</code></li>
+        <li>Baixe o modelo de português (uma vez, ~500 MB):<br><code>curl.exe -X POST http://localhost:8000/v1/models/Systran/faster-whisper-small</code> (no Mac/Linux use <code>curl</code>)</li>
+        <li>Em <a href="#/configuracoes">Configurações → Transcrição</a> escolha <b>Servidor próprio</b> e use <code>http://localhost:8000/v1</code>.</li>
+      </ol>
+      <p>É mais lento que o Groq num PC comum, mas é grátis e privado.</p>`,
+  },
+  {
     titulo: 'Publicar sozinho no TikTok/Instagram (n8n)',
     html: `
       <ol>
@@ -79,7 +124,10 @@ const GUIAS = [
         <li><b>Download falha em vídeo do YouTube:</b> atualize o yt-dlp com <code>yt-dlp -U</code> (o YouTube muda sempre).</li>
         <li><b>Vídeo sem texto:</b> nenhuma fonte encontrada. Em Configurações use <code>C:/Windows/Fonts/arialbd.ttf</code>.</li>
         <li><b>“address already in use”:</b> o app já está aberto em outro terminal. Feche-o ou mude <code>PORT</code> no <code>.env</code>.</li>
-        <li><b>Erro 401 da IA:</b> chave errada. Gere outra no console.</li>
+        <li><b>Erro 401 da IA ou da transcrição:</b> chave errada. Gere outra no console do serviço.</li>
+        <li><b>Legenda fora de sincronia:</b> o vídeo usa a legenda baixada do YouTube (frases inteiras). Clique em transcrever para ter o tempo exato de cada palavra.</li>
+        <li><b>“Limite de uso atingido” (429):</b> espere alguns minutos. No plano grátis do Groq há limite por hora.</li>
+        <li><b>Edição lenta:</b> use a qualidade "Normal" ou "Leve" em Exportar. "Alta" demora mais.</li>
       </ul>`,
   },
 ];

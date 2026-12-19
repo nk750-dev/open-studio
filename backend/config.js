@@ -39,11 +39,13 @@ export const config = {
     editados: path.join(raiz, 'storage', 'editados'),      // Vídeos já editados
     prontos: path.join(raiz, 'storage', 'prontos'),        // Vídeos "publicados" (modo manual)
     midias: path.join(raiz, 'storage', 'midias'),          // Vídeos baixados (matéria-prima dos cortes)
+    musicas: path.join(raiz, 'storage', 'musicas'),        // Músicas de fundo (biblioteca de áudio)
+    marca: path.join(raiz, 'storage', 'marca'),            // Logo da marca (marca d'água)
     banco: path.join(raiz, 'database', 'db.json'),         // Nosso banco de dados (arquivo JSON)
   },
 };
 
 // Garante que todas as pastas existam (cria se faltar)
-for (const p of [config.paths.midias, config.paths.uploads, config.paths.editados, config.paths.prontos, path.dirname(config.paths.banco)]) {
+for (const p of [config.paths.musicas, config.paths.marca, config.paths.midias, config.paths.uploads, config.paths.editados, config.paths.prontos, path.dirname(config.paths.banco)]) {
   fs.mkdirSync(p, { recursive: true });
 }

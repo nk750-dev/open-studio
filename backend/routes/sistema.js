@@ -24,6 +24,7 @@ r.get('/dashboard', (req, res) => {
     proximos: ags.filter((a) => a.status === 'agendado' && a.dataHora >= agora).sort((a, b) => a.dataHora.localeCompare(b.dataHora)).slice(0, 5)
       .map((a) => ({ ...a, pagina: db.buscar('paginas', a.paginaId)?.nome, video: db.buscar('videos', a.videoId)?.nome })),
     ia: Boolean(settings.get('anthropicKey')),
+    transcricao: Boolean(settings.transcricao()),
     modoPublicacao: settings.get('webhookUrl') ? 'webhook' : 'manual',
     fonte: Boolean(settings.fonte()),
     logs: db.listar('logs').slice(0, 12),
@@ -89,7 +90,7 @@ r.get('/status', async (req, res) => {
     versao('ffprobe'),
     versao(settings.get('ytdlpPath') || 'yt-dlp', ['--version']),
   ]);
-  res.json({ ffmpeg, ffprobe, ytdlp, ia: Boolean(settings.get('anthropicKey')), fonte: settings.fonte(), webhook: Boolean(settings.get('webhookUrl')) });
+  res.json({ ffmpeg, ffprobe, ytdlp, ia: Boolean(settings.get('anthropicKey')), transcricao: settings.transcricao()?.provedor || null, fonte: settings.fonte(), webhook: Boolean(settings.get('webhookUrl')) });
 });
 
 export default r;

@@ -14,10 +14,18 @@ const padrao = () => ({
   fontFile: config.fontFile || '',
   ytdlpPath: process.env.YTDLP_PATH || 'yt-dlp',
   rodapePadrao: '',
+  // Transcrição automática (fala -> texto com o horário de cada palavra)
+  transcricaoProvedor: process.env.TRANSCRICAO_PROVEDOR || 'groq', // 'groq' (barato/rápido) ou 'openai'
+  groqKey: process.env.GROQ_API_KEY || '',
+  openaiKey: process.env.OPENAI_API_KEY || '',
+  transcricaoUrl: process.env.TRANSCRICAO_URL || '', // servidor Whisper próprio (compatível com a API da OpenAI)
+  // Kit da marca: aplicado em todos os vídeos
+  corDestaque: '#FFE14D',     // cor da palavra em destaque nas legendas
+  logoArquivo: '',            // logo enviada em Configurações (fica em storage/marca)
 });
 
 // Campos secretos: nunca voltam inteiros para o navegador
-const SECRETOS = ['anthropicKey'];
+const SECRETOS = ['anthropicKey', 'groqKey', 'openaiKey'];
 
 export const settings = {
   // Pega UM valor (ex.: settings.get('anthropicKey'))
@@ -40,12 +48,14 @@ export const settings = {
       tudo[s + 'Definida'] = Boolean(tudo[s]);
       tudo[s] = tudo[s] ? `${tudo[s].slice(0, 7)}…${tudo[s].slice(-4)}` : '';
     }
+    tudo.logoUrl = tudo.logoArquivo ? `/arquivos/marca/${tudo.logoArquivo}` : '';
+    tudo.transcricaoAtiva = Boolean(this.transcricao());
     return tudo;
   },
 
   // Salva só os campos permitidos. Segredo vazio = mantém o atual.
   salvar(dados) {
-    const permitidos = ['anthropicKey', 'webhookUrl', 'fontFile', 'ytdlpPath', 'rodapePadrao'];
+    const permitidos = ['anthropicKey', 'groqKey', 'openaiKey', 'transcricaoProvedor', 'transcricaoUrl', 'webhookUrl', 'fontFile', 'ytdlpPath', 'rodapePadrao', 'corDestaque']; // a logo só muda pela rota de upload
     const limpos = {};
     for (const k of permitidos) {
       if (dados[k] === undefined) continue;
@@ -54,6 +64,26 @@ export const settings = {
       limpos[k] = v;
     }
     if (dados.removerChave) limpos.anthropicKey = '';
+    if (dados.removerGroq) limpos.groqKey = '';
+    if (dados.removerOpenai) limpos.openaiKey = '';
+    // Validações simples (evita valores que quebrariam o FFmpeg)
+    if (limpos.corDestaque !== undefined && !/^#[0-9a-f]{6}$/i.test(limpos.corDestaque)) delete limpos.corDestaque;
+    if (limpos.transcricaoProvedor !== undefined && !['groq', 'openai', 'local'].includes(limpos.transcricaoProvedor)) delete limpos.transcricaoProvedor;
     return db.salvarConfig(limpos);
+  },
+
+  // Existe alguma forma de transcrever? Devolve { provedor, chave, url } ou null
+  transcricao() {
+    const preferido = this.get('transcricaoProvedor');
+    if (preferido === 'local') {
+      const url = this.get('transcricaoUrl');
+      return url ? { provedor: 'local', chave: 'local', url: url.replace(/\/+$/, '') } : null; // nunca envia suas chaves para um servidor qualquer
+    }
+    const ordem = preferido === 'openai' ? ['openai', 'groq'] : ['groq', 'openai'];
+    for (const p of ordem) {
+      const chave = this.get(p + 'Key');
+      if (chave) return { provedor: p, chave, url: p === 'groq' ? 'https://api.groq.com/openai/v1' : 'https://api.openai.com/v1' };
+    }
+    return null;
   },
 };

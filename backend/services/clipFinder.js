@@ -91,6 +91,10 @@ function porPausas(pausas, duracao, qtd) {
       inicio = p;
     }
   }
+  // Vídeo curto (ou sem pausas claras): sugere o vídeo inteiro como um corte só
+  if (!cortes.length && duracao >= 8) {
+    cortes.push({ inicio: 0, fim: Math.min(duracao, 60), titulo: 'Vídeo completo', motivo: 'Vídeo curto: vale postar inteiro.', nota: 50, fonte: 'pausas' });
+  }
   return cortes.slice(0, qtd);
 }
 

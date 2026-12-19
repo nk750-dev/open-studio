@@ -16,6 +16,7 @@ const VAZIO = {
   tarefas: [],       // trabalhos demorados em segundo plano (download, análise...)
   afiliados: [],     // seus links de afiliado
   cliques: [],       // cada clique nos links de afiliado
+  musicas: [],       // biblioteca de músicas de fundo
   configuracoes: {}, // configurações salvas pelo painel
 };
 

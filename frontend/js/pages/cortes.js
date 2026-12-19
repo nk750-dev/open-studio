@@ -5,7 +5,8 @@
 // 3) Ajuste títulos/tempos, marque os melhores e gere os MP4
 // ============================================================
 import { api, post, patch, apagar, acompanharTarefa, mostrarErro } from '../api.js';
-import { icone, esc, tc, deTc, toast, cabecalho, vazio, parametros } from '../ui.js';
+import { icone, esc, tc, deTc, toast, cabecalho, vazio, parametros, copiar } from '../ui.js';
+import { opcoesHTML, previaHTML, ligarOpcoes } from '../componentes/opcoes.js';
 
 export default async function cortes(el) {
   const p = parametros();
@@ -112,7 +113,7 @@ async function desenharMeus(el, ativoId, filtro = 'todos') {
 
 // ---------- DETALHE: FITA + LISTA DE CORTES ----------
 async function desenharDetalhe(el, id) {
-  const [c, cfg] = await Promise.all([api(`/api/cortes/${id}`), api('/api/config')]);
+  const [c, cfg, musicas] = await Promise.all([api(`/api/cortes/${id}`), api('/api/config'), api('/api/musicas')]);
   const duracao = c.midia?.duracao || Math.max(...c.sugestoes.map((s) => s.fim), 1);
   const marcados = new Set(c.sugestoes.filter((s) => !s.videoId).map((s) => s.id));
   const fonte = c.sugestoes[0]?.fonte;
@@ -162,13 +163,11 @@ async function desenharDetalhe(el, id) {
     </section>
 
     <section class="painel">
-      <h2>Como os cortes vão sair</h2>
-      <p class="sub">Vertical 1080×1920, com o vídeo no centro e fundo desfocado.</p>
-      <div class="form-grade">
-        <label class="check"><input type="checkbox" id="op-legendas" ${c.temTranscricao ? 'checked' : 'disabled'} /> Legendas animadas ${c.temTranscricao ? '' : '<span class="muted">(vídeo sem legenda)</span>'}</label>
-        <label class="check"><input type="checkbox" id="op-titulo" checked /> Título no topo</label>
-        <label class="campo">Rodapé (@ da página)<input id="op-rodape" placeholder="@suapagina" value="${esc(cfg.rodapePadrao || '')}" /></label>
-      </div>
+      <div class="linha entre"><div><h2>Estilo dos cortes</h2><p class="sub" style="margin:0">Escolha uma receita ou ajuste cada detalhe. A prévia mostra o corte em foco.</p></div></div>
+      <form id="form-estilo" class="estudio compacto mt" onsubmit="return false">
+        <div>${opcoesHTML({ cfg, musicas, modo: 'cortes', temFala: c.temTranscricao, transcricaoAtiva: cfg.transcricaoAtiva })}</div>
+        ${previaHTML()}
+      </form>
       <div class="linha entre mt">
         <span class="muted" id="resumo"></span>
         <button class="btn grande" id="gerar">${icone('cortes')} Gerar cortes</button>
@@ -178,6 +177,8 @@ async function desenharDetalhe(el, id) {
   const player = el.querySelector('#player');
   const lista = el.querySelector('#lista');
   let fimPrevia = null;
+  let focado = c.sugestoes[0] || null;
+  const estilo = ligarOpcoes(el.querySelector('#form-estilo').parentElement, { cfg, tituloExemplo: () => focado?.titulo || '' });
 
   // Lista de cortes
   function desenharLista() {
@@ -197,8 +198,10 @@ async function desenharDetalhe(el, id) {
         <div class="pilha" style="align-items:flex-end">
           <span class="nota" title="Potencial viral (1 a 99)">${s.nota}</span>
           <button class="btn sec mini previa">${icone('play')} Prévia</button>
+          <button class="btn fantasma mini analisar-ia" data-dica="Nota de viralização detalhada">${icone('brilho')} Analisar</button>
           ${s.videoId ? `<a class="gerado" href="#/agendador?video=${s.videoId}">${icone('check')} Gerado · Agendar</a>` : ''}
         </div>
+        ${s.analise ? analiseHTML(s.analise) : ''}
       </article>`).join('');
     atualizarResumo();
   }
@@ -214,6 +217,12 @@ async function desenharDetalhe(el, id) {
   // Destaca o corte na fita e na lista ao mesmo tempo
   function focar(idCorte) {
     el.querySelectorAll('.fita-trecho, .corte').forEach((x) => x.classList.toggle('foco', x.dataset.id === idCorte));
+    const s = c.sugestoes.find((x) => x.id === idCorte);
+    if (s && focado !== s) {
+      focado = s;
+      estilo.definirVideo(c.video, s.inicio, s.fim);
+      estilo.atualizarPrevia();
+    }
   }
 
   function previa(s) {
@@ -250,6 +259,14 @@ async function desenharDetalhe(el, id) {
     if (!art) return;
     const s = c.sugestoes.find((x) => x.id === art.dataset.id);
     if (e.target.closest('.previa')) previa(s);
+    if (e.target.closest('.analisar-ia')) analisarIA(s, art, e.target.closest('button'));
+    const usar = e.target.closest('[data-usar-titulo]');
+    if (usar) {
+      art.querySelector('.titulo-corte').value = usar.dataset.usarTitulo;
+      art.querySelector('.titulo-corte').dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    const cop = e.target.closest('[data-copiar]');
+    if (cop) copiar(cop.dataset.copiar, 'Copiado');
     if (e.target.classList.contains('marca')) {
       e.target.checked ? marcados.add(s.id) : marcados.delete(s.id);
       atualizarResumo();
@@ -297,11 +314,12 @@ async function desenharDetalhe(el, id) {
     const botao = e.currentTarget;
     botao.disabled = true;
     try {
+      const op = estilo.ler();
       const tarefa = await post(`/api/cortes/${c.id}/gerar`, {
+        ...op,
         ids: [...marcados],
-        legendas: el.querySelector('#op-legendas').checked,
-        titulo: el.querySelector('#op-titulo').checked,
-        rodape: el.querySelector('#op-rodape').value,
+        legendas: op.legendas === 'sim',
+        titulo: op.titulo !== 'nao',
       });
       toast('Gerando os cortes…');
       await acompanharTarefa(tarefa);
@@ -313,9 +331,47 @@ async function desenharDetalhe(el, id) {
     }
   };
 
+  // Nota de viralização (IA ou regras)
+  async function analisarIA(s, art, botao) {
+    botao.disabled = true;
+    botao.innerHTML = `<span class="ondas"><i></i><i></i><i></i><i></i></span> Analisando`;
+    try {
+      s.analise = await post(`/api/ia/cortes/${c.id}/${s.id}`, {});
+      art.querySelector('.analise-ia')?.remove();
+      art.insertAdjacentHTML('beforeend', analiseHTML(s.analise));
+      if (s.analise.aviso) toast(s.analise.aviso, true);
+    } catch (err) { toast(err.message, true); }
+    botao.disabled = false;
+    botao.innerHTML = `${icone('brilho')} Analisar`;
+  }
+
+  if (focado) estilo.definirVideo(c.video, focado.inicio, focado.fim);
+
   el.querySelector('#apagar-analise').onclick = async () => {
     if (!confirm('Apagar esta análise? Os cortes já gerados continuam no Editor.')) return;
     await apagar(`/api/cortes/${c.id}`);
     location.hash = '#/cortes';
   };
+}
+
+// ---------- BLOCO DA ANÁLISE (nota + critérios + sugestões) ----------
+export function analiseHTML(a) {
+  const nomes = { gancho: 'Gancho', ritmo: 'Ritmo', emocao: 'Emoção', clareza: 'Clareza', cta: 'Chamada' };
+  const cor = a.nota >= 75 ? 'var(--menta)' : a.nota >= 50 ? 'var(--brasa)' : 'var(--rosa)';
+  return `
+    <div class="analise-ia">
+      <div class="linha" style="gap:20px;align-items:center">
+        <div class="anel-nota" style="--p:${a.nota};--cor:${cor}"><b>${a.nota}</b><small>NOTA</small></div>
+        <div class="criterios">${Object.entries(a.criterios || {}).map(([k, v]) => `
+          <div class="criterio"><span>${nomes[k] || k}</span><div class="trilha"><i style="width:${v * 10}%"></i></div><b>${v}</b></div>`).join('')}
+        </div>
+      </div>
+      ${a.resumo ? `<p class="muted" style="margin:14px 0 0;font-size:13.5px">${esc(a.resumo)} <span class="tag">${a.fonte === 'ia' ? 'análise da IA' : 'análise por regras'}</span></p>` : ''}
+      ${a.melhorias?.length ? `<span class="rotulo-mini mt" style="margin-top:14px">Como melhorar</span><ul style="margin:0;padding-left:18px;font-size:13.5px">${a.melhorias.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
+      ${a.titulos?.length > 1 || a.fonte === 'ia' ? `<span class="rotulo-mini" style="margin-top:14px">Títulos sugeridos (clique para usar)</span>
+        <div class="linha" style="gap:6px">${(a.titulos || []).map((t) => `<button type="button" class="btn sec mini" data-usar-titulo="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
+      ${a.legenda ? `<span class="rotulo-mini" style="margin-top:14px">Legenda do post</span>
+        <div class="item-copiar"><div class="txt">${esc(a.legenda)}<small>${esc((a.hashtags || []).join(' '))}</small></div>
+        <button type="button" class="btn fantasma mini" data-copiar="${esc(`${a.legenda}\n\n${(a.hashtags || []).join(' ')}`)}" data-dica="Copiar">${icone('copiar')}</button></div>` : ''}
+    </div>`;
 }

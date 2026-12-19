@@ -57,3 +57,16 @@ export async function duracaoVideo(arquivo) {
   const out = await rodar('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', arquivo]);
   return Number(out.trim()) || 0;
 }
+
+// O vídeo tem faixa de áudio? (vídeos de tela/GIF muitas vezes não têm)
+export async function temAudio(arquivo) {
+  const out = await rodar('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', arquivo]);
+  return out.trim().length > 0;
+}
+
+// Tamanho do vídeo em pixels: { largura, altura }
+export async function tamanhoVideo(arquivo) {
+  const out = await rodar('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0:s=x', arquivo]);
+  const [largura, altura] = out.trim().split('x').map(Number);
+  return { largura: largura || 1920, altura: altura || 1080 };
+}

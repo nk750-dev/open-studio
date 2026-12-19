@@ -8,11 +8,13 @@ import path from 'path';
 import crypto from 'crypto';
 import { db } from '../db.js';
 import { config } from '../config.js';
-import { lerVTT, pausasDoAudio } from '../services/transcript.js';
+import { pausasDoAudio } from '../services/transcript.js';
+import { carregarFalas } from '../services/falas.js';
+import { opcoesDeEdicao } from '../services/opcoesEdicao.js';
 import { encontrarCortes } from '../services/clipFinder.js';
 import { editarVideo, gerarMiniatura } from '../services/videoEditor.js';
 import { criarTarefa } from '../services/tarefas.js';
-import { tarefaDownload } from './midias.js';
+import { tarefaDownload, transcreverMidia } from './midias.js';
 import { settings } from '../services/settings.js';
 
 const r = Router();
@@ -21,8 +23,16 @@ const r = Router();
 async function analisar(midia, quantidade, atualizar) {
   const corte = db.criar('cortes', { midiaId: midia.id, titulo: midia.titulo, status: 'analisando', sugestoes: [] });
   try {
-    atualizar(93, 'Lendo a transcrição…');
-    const falas = midia.legenda ? lerVTT(path.join(config.paths.midias, midia.legenda)) : [];
+    atualizar(90, 'Lendo a fala do vídeo…');
+    let { falas, tipo } = carregarFalas(midia);
+    // Sem transcrição palavra por palavra? Transcreve agora (se houver chave): cortes e legendas ficam muito melhores
+    if (tipo !== 'transcricao' && settings.transcricao()) {
+      try {
+        falas = await transcreverMidia(midia, atualizar, [90, 95]);
+      } catch (e) {
+        console.warn('Transcrição falhou, seguindo com o que tem:', e.message);
+      }
+    }
     const pausas = falas.length ? [] : await pausasDoAudio(path.join(config.paths.midias, midia.arquivo));
     atualizar(95, settings.get('anthropicKey') && falas.length ? 'A IA está escolhendo os melhores trechos…' : 'Escolhendo os melhores trechos…');
     const sugestoes = await encontrarCortes({ falas, pausas, duracao: midia.duracao, quantidade });
@@ -95,22 +105,26 @@ r.post('/:id/gerar', (req, res) => {
 
   const tarefa = criarTarefa('cortes', `Gerar ${escolhidos.length} corte(s)`, async (atualizar) => {
     const entrada = path.join(config.paths.midias, midia.arquivo);
-    const falas = req.body.legendas !== false && midia.legenda ? lerVTT(path.join(config.paths.midias, midia.legenda)) : [];
+    const { falas } = carregarFalas(midia);
+    const legendas = req.body.legendas !== false;
+    const op = opcoesDeEdicao(req.body);
     const gerados = [];
     for (const [i, s] of escolhidos.entries()) {
       const id = crypto.randomUUID();
       const passo = 100 / escolhidos.length;
       atualizar(i * passo, `Corte ${i + 1} de ${escolhidos.length}: ${s.titulo}`);
-      await editarVideo(entrada, path.join(config.paths.editados, `${id}.mp4`), {
+      const r2 = await editarVideo(entrada, path.join(config.paths.editados, `${id}.mp4`), {
+        ...op,
         inicio: s.inicio,
         duracao: s.fim - s.inicio,
         titulo: req.body.titulo !== false ? s.titulo : '',
         rodape: req.body.rodape ?? settings.get('rodapePadrao'),
-        legendas: falas,
+        legendas: legendas ? falas : falas.length && op.removerVicios === 'sim' ? falas : [],
+        legendaSomenteCortes: !legendas,
         onProgresso: (p) => atualizar(i * passo + (p / 100) * passo, `Corte ${i + 1} de ${escolhidos.length}: ${s.titulo}`),
       });
       await gerarMiniatura(path.join(config.paths.editados, `${id}.mp4`), path.join(config.paths.editados, `${id}.jpg`));
-      db.criar('videos', { id, nome: s.titulo, arquivo: `${id}.mp4`, miniatura: `${id}.jpg`, origem: 'corte', corteId: c.id, duracao: s.fim - s.inicio });
+      db.criar('videos', { id, nome: s.titulo, arquivo: `${id}.mp4`, miniatura: `${id}.jpg`, origem: 'corte', corteId: c.id, midiaId: midia.id, duracao: r2.duracao, formato: op.formato || 'vertical', titulo: s.titulo, nota: s.nota });
       s.videoId = id;
       db.atualizar('cortes', c.id, { sugestoes: c.sugestoes });
       gerados.push(id);

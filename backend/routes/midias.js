@@ -14,6 +14,9 @@ import { baixar, info, validarLink } from '../services/ytdlp.js';
 import { duracaoVideo } from '../services/exec.js';
 import { gerarMiniatura } from '../services/videoEditor.js';
 import { criarTarefa } from '../services/tarefas.js';
+import { transcrever } from '../services/transcriber.js';
+import { carregarFalas, arquivoTranscricao } from '../services/falas.js';
+import { settings } from '../services/settings.js';
 
 const r = Router();
 
@@ -54,6 +57,65 @@ export function tarefaDownload(url, aoTerminar) {
 
 // GET /api/midias
 r.get('/', (req, res) => res.json(db.listar('midias').slice().reverse()));
+
+/**
+ * Transcreve uma mídia e salva o resultado (usado aqui, nos Cortes e no Editor).
+ * Devolve as falas. "atualizar(p, msg)" recebe o progresso.
+ */
+export async function transcreverMidia(midia, atualizar = () => {}, faixa = [0, 100]) {
+  const [de, ate] = faixa;
+  const r = await transcrever(path.join(config.paths.midias, midia.arquivo), (p, msg) => atualizar(de + (p / 100) * (ate - de), msg));
+  if (!r.falas.length) throw new Error('Não encontrei fala neste vídeo.');
+  const arq = arquivoTranscricao(midia);
+  fs.writeFileSync(arq, JSON.stringify({ provedor: r.provedor, idioma: r.idioma, criadoEm: new Date().toISOString(), falas: r.falas }));
+  db.atualizar('midias', midia.id, { transcricao: path.basename(arq), idioma: r.idioma });
+  db.log('transcricao', `Transcrito (${r.provedor}): ${midia.titulo}`);
+  return r.falas;
+}
+
+// POST /api/midias/:id/transcrever -> tarefa
+r.post('/:id/transcrever', (req, res) => {
+  const m = db.buscar('midias', req.params.id);
+  if (!m) return res.status(404).json({ erro: 'Vídeo não encontrado.' });
+  if (!settings.transcricao()) return res.status(400).json({ erro: 'Transcrição desligada: cole uma chave do Groq ou da OpenAI em Configurações.' });
+  res.status(202).json(criarTarefa('transcricao', `Transcrever ${m.titulo}`, async (atualizar) => {
+    const falas = await transcreverMidia(m, atualizar);
+    return { midiaId: m.id, falas: falas.length };
+  }));
+});
+
+// GET /api/midias/:id/falas -> o que é falado no vídeo (transcrição ou legenda)
+r.get('/:id/falas', (req, res) => {
+  const m = db.buscar('midias', req.params.id);
+  if (!m) return res.status(404).json({ erro: 'Vídeo não encontrado.' });
+  res.json(carregarFalas(m));
+});
+
+// PUT /api/midias/:id/falas { falas: [{ texto }] } -> corrige o texto (mantém os horários)
+r.put('/:id/falas', (req, res) => {
+  const m = db.buscar('midias', req.params.id);
+  if (!m) return res.status(404).json({ erro: 'Vídeo não encontrado.' });
+  const { falas } = carregarFalas(m);
+  const novas = Array.isArray(req.body.falas) ? req.body.falas : [];
+  if (!falas.length || novas.length !== falas.length) return res.status(400).json({ erro: 'A transcrição mudou. Recarregue a página.' });
+  falas.forEach((f, i) => {
+    const texto = String(novas[i]?.texto ?? f.texto).replace(/\s+/g, ' ').trim().slice(0, 2000);
+    if (texto === f.texto) return;
+    f.texto = texto;
+    const ps = texto.split(' ').filter(Boolean);
+    if (f.palavras?.length === ps.length) f.palavras.forEach((p, k) => (p.texto = ps[k])); // mesmo nº de palavras: só troca o texto
+    else {
+      // nº diferente: redistribui o tempo da frase entre as palavras novas
+      const passo = (f.fim - f.inicio) / Math.max(ps.length, 1);
+      f.palavras = ps.map((t, k) => ({ inicio: f.inicio + k * passo, fim: f.inicio + (k + 1) * passo, texto: t }));
+    }
+  });
+  // Salva como transcrição (mesmo que tenha vindo de uma legenda .vtt)
+  const arq = arquivoTranscricao(m);
+  fs.writeFileSync(arq, JSON.stringify({ provedor: 'editado', criadoEm: new Date().toISOString(), falas }));
+  db.atualizar('midias', m.id, { transcricao: path.basename(arq) });
+  res.json({ ok: true, falas: falas.length });
+});
 
 // POST /api/midias/baixar { url }
 r.post('/baixar', (req, res) => {

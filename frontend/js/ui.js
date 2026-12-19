@@ -34,6 +34,21 @@ const PATHS = {
   filme: '<rect x="2" y="2" width="20" height="20" rx="2.5"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/>',
   relogio: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  'estudio-ia': '<path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>',
+  musica: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  legenda: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/>',
+  audio: '<path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3"/>',
+  efeitos: '<path d="m15 4-1 2-2 1 2 1 1 2 1-2 2-1-2-1z"/><path d="M3 21 14 10"/><path d="m5 3 .7 1.5L7 5l-1.3.5L5 7l-.7-1.5L3 5l1.3-.5z"/><path d="m19 14 .7 1.5 1.3.5-1.3.5L19 18l-.7-1.5L17 16l1.3-.5z"/>',
+  marca: '<path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
+  formato: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 8v8M21 8v8"/>',
+  exportar: '<path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>',
+  busca: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  texto: '<path d="M4 7V4h16v3M9 20h6M12 4v16"/>',
+  raio: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+  olho: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  fechar: '<path d="M18 6 6 18M6 6l12 12"/>',
+  imagem: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+  pausa: '<path d="M7 4h3v16H7zM14 4h3v16h-3z"/>',
 };
 
 export function icone(nome) {
@@ -71,12 +86,27 @@ export function paraCampoData(d = new Date()) {
 }
 
 // ---------- AVISOS ----------
+// Avisos rápidos empilhados (somem sozinhos). Erros ficam mais tempo na tela.
 export function toast(msg, erro = false) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.className = 'mostrar' + (erro ? ' erro' : '');
-  clearTimeout(toast.t);
-  toast.t = setTimeout(() => (el.className = ''), 3600);
+  let pilha = document.getElementById('toasts');
+  if (!pilha) {
+    pilha = document.createElement('div');
+    pilha.id = 'toasts';
+    pilha.setAttribute('role', 'status');
+    pilha.setAttribute('aria-live', 'polite');
+    document.body.appendChild(pilha);
+  }
+  const dur = erro ? 6500 : 3600;
+  const item = document.createElement('div');
+  item.className = 'aviso-rapido' + (erro ? ' erro' : '');
+  item.style.setProperty('--dur', dur + 'ms');
+  item.innerHTML = `<span class="ic">${icone(erro ? 'fechar' : 'check')}</span><span></span>`;
+  item.lastChild.textContent = msg;                    // textContent: nunca interpreta HTML
+  pilha.appendChild(item);
+  while (pilha.children.length > 4) pilha.firstChild.remove();
+  const sair = () => { item.classList.add('sai'); setTimeout(() => item.remove(), 260); };
+  item.onclick = sair;
+  setTimeout(sair, dur);
 }
 
 export async function copiar(texto, msg = 'Copiado') {
@@ -120,4 +150,79 @@ export const dadosForm = (form) => Object.fromEntries(new FormData(form));
 export function parametros() {
   const q = location.hash.split('?')[1] || '';
   return Object.fromEntries(new URLSearchParams(q));
+}
+
+// ---------- MOVIMENTO ----------
+// Faz os números "contarem" do zero até o valor (ex.: dashboard)
+export function contar(raiz = document) {
+  const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  raiz.querySelectorAll('[data-contar]').forEach((el) => {
+    const alvo = Number(el.dataset.contar) || 0;
+    const formatar = el.dataset.formato === 'compacto' ? numeroBR : (n) => Math.round(n).toLocaleString('pt-BR');
+    if (reduzido || alvo === 0) return (el.textContent = formatar(alvo));
+    const inicio = performance.now();
+    const dur = 900;
+    const passo = (agora) => {
+      const p = Math.min(1, (agora - inicio) / dur);
+      el.textContent = formatar(alvo * (1 - Math.pow(1 - p, 3))); // desacelera no fim
+      if (p < 1) requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  });
+}
+
+// Esqueleto mostrado enquanto a página carrega
+export const esqueleto = () => `
+  <div class="esqueleto esq-titulo"></div>
+  <div class="esqueleto esq-bloco"></div>
+  <div class="grade g-2"><div class="esqueleto esq-bloco"></div><div class="esqueleto esq-bloco"></div></div>`;
+
+// ---------- JANELA (MODAL) ----------
+/**
+ * Abre uma janela por cima da página.
+ * @returns {HTMLDialogElement} a janela (use .close() para fechar)
+ */
+export function janela({ titulo, corpo, rodape = '', classe = '' }) {
+  const d = document.createElement('dialog');
+  d.className = `janela ${classe}`;
+  d.innerHTML = `
+    ${titulo ? `<div class="janela-topo"><h2>${titulo}</h2><button class="btn fantasma mini" data-fechar aria-label="Fechar">${icone('fechar')}</button></div>` : ''}
+    <div class="janela-corpo">${corpo}</div>
+    ${rodape ? `<div class="janela-rodape">${rodape}</div>` : ''}`;
+  document.body.appendChild(d);
+  d.addEventListener('click', (e) => {
+    if (e.target === d || e.target.closest('[data-fechar]')) d.close(); // clicar fora fecha
+  });
+  d.addEventListener('close', () => d.remove());
+  d.showModal();
+  return d;
+}
+
+// ---------- CONTROLES PRONTOS ----------
+// Pílulas de escolha única: opcoes = [[valor, rótulo, ícone?], ...]
+export function escolhas(nome, opcoes, atual) {
+  return `<div class="segmentos" role="radiogroup">${opcoes.map(([v, rotulo, ic]) => `
+    <label><input type="radio" name="${nome}" value="${esc(v)}" ${String(v) === String(atual) ? 'checked' : ''} /><span>${ic ? icone(ic) : ''}${rotulo}</span></label>`).join('')}</div>`;
+}
+// Interruptor liga/desliga
+export function chave(nome, titulo, detalhe = '', ligado = false, extra = '') {
+  return `<label class="chave"><span class="txt"><b>${titulo}</b>${detalhe ? `<small>${detalhe}</small>` : ''}</span>
+    <input type="checkbox" name="${nome}" value="sim" ${ligado ? 'checked' : ''} ${extra} /><span class="trilho"></span></label>`;
+}
+// Controle deslizante com valor ao lado
+export function deslizante(nome, rotulo, { min, max, passo = 1, valor, sufixo = '' }) {
+  const p = ((valor - min) / (max - min)) * 100;
+  return `<label class="deslizante">${rotulo}<output>${valor}${sufixo}</output>
+    <input type="range" name="${nome}" min="${min}" max="${max}" step="${passo}" value="${valor}" style="--p:${p}%" data-sufixo="${sufixo}" /></label>`;
+}
+// Liga os deslizantes: atualiza o número e a cor do trilho ao arrastar
+export function ligarDeslizantes(raiz) {
+  raiz.querySelectorAll('.deslizante input').forEach((r) => {
+    const atualizar = () => {
+      r.style.setProperty('--p', `${((r.value - r.min) / (r.max - r.min)) * 100}%`);
+      r.closest('.deslizante').querySelector('output').textContent = r.value + (r.dataset.sufixo || '');
+    };
+    r.addEventListener('input', atualizar);
+    atualizar();
+  });
 }

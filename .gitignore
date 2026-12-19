@@ -4,6 +4,8 @@ database/db.json
 storage/uploads/*
 storage/editados/*
 storage/prontos/*
-!storage/**/.gitkeep
 storage/midias/*
 *.zip
+storage/musicas/*
+storage/marca/*
+!storage/**/.gitkeep

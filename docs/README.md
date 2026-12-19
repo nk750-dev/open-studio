@@ -6,18 +6,21 @@ Plataforma própria para **páginas dark** (perfis sem rosto). Tudo roda no seu 
 |---|---|
 | **Dashboard** | Resumo do dia, próximos posts e atividades |
 | **Páginas** | Cadastro dos seus perfis (TikTok, Reels, Shorts, Kwai…) |
-| **Métricas** | Posts e cliques por dia, views por página, origem dos cliques |
+| **Métricas** | Posts, cliques, engajamento, melhor horário/dia e recomendações automáticas |
 | **Minerar** | Busca vídeos em alta no YouTube por palavra-chave |
 | **Baixar** | Baixa vídeos por link (YouTube, TikTok, Twitch, Kick…) com legenda |
-| **Cortes** | Um vídeo longo vira vários cortes 9:16 com legenda animada |
-| **Editor** | Deixa qualquer vídeo vertical, com título, @ e legenda |
+| **Cortes** | Um vídeo longo vira vários cortes 9:16 com legenda animada + **análise de viralização por IA** (nota, critérios, títulos) |
+| **Editor (pro)** | Legenda palavra por palavra (6 estilos), corte de silêncios e "ééé", zoom dinâmico, áudio de estúdio, música com ducking, filtros de cor, logo, barra de progresso, capa |
+| **Estúdio IA** | Ganchos, legenda+hashtags, títulos, análise de roteiro, reescrita e plano de conteúdo |
 | **Ideias com IA** | Título, gancho, roteiro, legenda e hashtags por nicho |
 | **Agendador** | Agenda ou posta agora (pasta pronta ou webhook n8n) |
 | **Calendário** | Visão do mês com todos os posts |
 | **Histórico** | Posts publicados, erros e anotação de views/curtidas |
 | **Afiliados** | Links curtos com contador de cliques e origem |
 | **Tutoriais** | Guias dentro do app |
-| **Configurações** | Chave da IA, webhook, fonte e status dos programas |
+| **Configurações** | Chave da IA, transcrição, kit da marca (cor, @, logo), webhook e status |
+
+> Dica: aperte **Ctrl + K** em qualquer tela para buscar e pular para qualquer ferramenta.
 
 ![Tela de cortes](tela-cortes.png)
 
@@ -71,6 +74,22 @@ Sem ela, o app usa regras simples: palavras de impacto e pausas na fala.
 
 ---
 
+## 3.1 Ligar a transcrição (legendas em QUALQUER vídeo)
+
+Sem transcrição, só vídeos que já têm legenda ganham legenda animada.
+Com ela, o app "ouve" o vídeo e sabe o horário de **cada palavra**.
+
+| Opção | Custo | Como |
+|---|---|---|
+| **Groq** (recomendado) | Grátis com limite generoso | https://console.groq.com → API Keys → cole em Configurações → Transcrição |
+| **OpenAI** | Pago por minuto | https://platform.openai.com/api-keys → cole em Configurações |
+| **Servidor próprio** | Grátis, roda no seu PC | Docker + Speaches (veja Tutoriais dentro do app) |
+
+Também dá para usar o `.env`: `TRANSCRICAO_PROVEDOR=groq` e `GROQ_API_KEY=...`.
+Na tela **Baixar**, cada vídeo tem o botão **Transcrever** e o **editor de transcrição** (corrija palavras erradas antes de gerar).
+
+---
+
 ## 4. Como funcionam os Cortes (por dentro)
 
 ```
@@ -117,6 +136,11 @@ Downloads, análises e edições rodam **em segundo plano** (tarefas). O progres
 | `EADDRINUSE :::3000` | O app já está aberto em outro terminal. Feche ou mude `PORT` no `.env` |
 | Corte "sem legenda" | O vídeo não tinha legenda. Os cortes saem pelas pausas da fala, sem legenda animada |
 | Erro 401 da IA | Chave errada. Gere outra no console |
+| "Transcrição: chave inválida (401)" | Chave do Groq/OpenAI errada ou apagada. Gere outra |
+| "Limite de uso (429)" na transcrição | Muitos vídeos seguidos no plano grátis. Espere 1 minuto |
+| Legenda com palavra errada | Baixar → ícone de texto → corrija e salve. A legenda usa o texto corrigido |
+| Música não envia | Use mp3, wav, m4a, aac, ogg ou flac de até 50 MB |
+| Logo não aparece | Configurações → Kit da marca → envie PNG e ligue "Logo" em Cor e marca |
 
 ---
 
@@ -128,12 +152,18 @@ open-studio/
 │   ├── server.js              → liga tudo
 │   ├── config.js / db.js      → configurações e banco (JSON)
 │   ├── routes/                → API: paginas, midias, minerar, cortes, videos,
-│   │                            agendamentos, afiliados, ideias, sistema
+│   │                            agendamentos, afiliados, ideias, ia, musicas, sistema
 │   └── services/
 │       ├── ytdlp.js           → busca e download
 │       ├── transcript.js      → legenda → falas com horário
 │       ├── clipFinder.js      → escolhe os melhores trechos
-│       ├── videoEditor.js     → FFmpeg: 9:16, textos, legendas
+│       ├── videoEditor.js     → FFmpeg: formatos, zoom, cor, áudio, música, logo
+│       ├── legendas.js        → legendas animadas palavra por palavra (ASS)
+│       ├── transcriber.js     → transcrição Whisper (Groq/OpenAI/local)
+│       ├── falas.js           → junta transcrição e legenda baixada
+│       ├── opcoesEdicao.js    → valida as opções do editor
+│       ├── aiTools.js         → Estúdio IA, análise de cortes, insights
+│       ├── claude.js          → conexão com a IA
 │       ├── tarefas.js         → trabalhos em segundo plano
 │       ├── scheduler.js       → relógio dos agendamentos
 │       ├── publisher.js       → publica (pasta ou webhook)
@@ -142,9 +172,10 @@ open-studio/
 ├── frontend/
 │   ├── index.html             → casca do painel
 │   ├── css/app.css            → todo o visual (cores no topo)
-│   └── js/                    → main.js (rotas), api.js, ui.js, pages/*.js
+│   └── js/                    → main.js (rotas + Ctrl+K), api.js, ui.js,
+│                                componentes/opcoes.js, pages/*.js
 ├── database/db.json           → seus dados (criado sozinho)
-└── storage/                   → midias, editados, prontos, uploads
+└── storage/                   → midias, editados, prontos, uploads, musicas, marca
 ```
 
 ---
@@ -152,5 +183,6 @@ open-studio/
 ## 8. Segurança e direitos autorais
 
 - O painel **não tem login**: use só no seu computador até adicionarmos login.
-- A chave da IA fica em `database/db.json` (não vai para o GitHub, está no `.gitignore`).
+- As chaves (IA, Groq, OpenAI) ficam em `database/db.json` e nunca voltam para a tela (não vão para o GitHub, estão no `.gitignore`).
+- No modo "Servidor próprio", o app **não** envia suas chaves para o endereço configurado.
 - Corte vídeos **seus**, de criadores com **programa de cortes** ou com licença. Repost sem permissão gera denúncia e derruba a conta.
