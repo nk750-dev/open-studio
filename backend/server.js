@@ -51,7 +51,7 @@ app.use((err, req, res, next) => {
 });
 
 app.listen(config.port, () => {
-  console.log(`🚀 ViralForge Studio rodando em http://localhost:${config.port}`);
+  console.log(`🚀 Open Studio rodando em http://localhost:${config.port}`);
   if (!settings.get('anthropicKey')) console.log('ℹ️  IA desligada: configure a chave em Configurações.');
   if (!settings.fonte()) console.log('⚠️  Nenhuma fonte encontrada: vídeos sairão sem texto.');
   limparTarefasOrfas();

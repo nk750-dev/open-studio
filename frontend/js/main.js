@@ -38,7 +38,7 @@ async function navegar() {
 
   document.querySelectorAll('.menu-item').forEach((a) => a.classList.toggle('ativo', a.dataset.rota === pagina));
   sidebar.classList.remove('aberta');
-  document.title = `${document.querySelector(`.menu-item[data-rota="${pagina}"]`)?.textContent.trim() || 'ViralForge'} · ViralForge`;
+  document.title = `${document.querySelector(`.menu-item[data-rota="${pagina}"]`)?.textContent.trim() || 'Open Studio'} · Open Studio`;
 
   // Cada navegação ganha um número: se o usuário trocar de página no meio
   // do carregamento, a página antiga não sobrescreve a nova.

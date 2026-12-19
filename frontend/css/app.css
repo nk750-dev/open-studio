@@ -1,6 +1,6 @@
 /* ============================================================
-   app.css — Identidade visual do ViralForge Studio
-   Conceito: "forja" — grafite arroxeado + brasa laranja.
+   app.css — Identidade visual do Open Studio
+   Conceito: estúdio de gravação à noite — grafite arroxeado + luz "REC" laranja.
    Todas as cores e tamanhos saem das variáveis abaixo:
    para mudar o visual inteiro, mexa só aqui.
    ============================================================ */
@@ -54,8 +54,10 @@ img, video { max-width: 100%; display: block; }
 .marca { display: flex; align-items: center; gap: 10px; text-decoration: none; padding: 4px 8px 18px; }
 .marca-icone svg { width: 30px; height: 30px; }
 .marca-icone rect { fill: var(--brasa); }
-.marca-icone path { fill: var(--tinta); }
+.marca-icone .anel { fill: none; stroke: var(--tinta); stroke-width: 3.5; }
+.marca-icone .ponto-rec { fill: var(--tinta); }
 .marca-nome { font: 800 20px/1 var(--f-titulo); letter-spacing: -.02em; }
+.marca-nome b { font-weight: 500; color: var(--cinza); margin-left: 3px; }
 
 .grupo-menu { margin-top: 14px; }
 .grupo-menu > span {

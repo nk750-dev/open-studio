@@ -1,4 +1,4 @@
-# ViralForge Studio — Guia completo (para iniciantes)
+# Open Studio — Guia completo (para iniciantes)
 
 Plataforma própria para **páginas dark** (perfis sem rosto). Tudo roda no seu computador.
 
@@ -47,7 +47,7 @@ Mac: `brew install node ffmpeg yt-dlp` · Linux: `sudo apt install nodejs ffmpeg
 
 ## 2. Rodar o projeto
 
-1. No VS Code: **File → Open Folder** → escolha a pasta `viralforge-studio`
+1. No VS Code: **File → Open Folder** → escolha a pasta `open-studio`
 2. No terminal:
    ```
    npm install
@@ -123,7 +123,7 @@ Downloads, análises e edições rodam **em segundo plano** (tarefas). O progres
 ## 7. Estrutura do projeto
 
 ```
-viralforge-studio/
+open-studio/
 ├── backend/
 │   ├── server.js              → liga tudo
 │   ├── config.js / db.js      → configurações e banco (JSON)
