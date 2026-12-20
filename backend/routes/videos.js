@@ -10,13 +10,13 @@ import fs from 'fs';
 import crypto from 'crypto';
 import { db } from '../db.js';
 import { config } from '../config.js';
-import { editarVideo, gerarMiniatura, gerarCapa } from '../services/videoEditor.js';
+import { gerarCapa } from '../services/videoEditor.js';
 import { criarTarefa } from '../services/tarefas.js';
-import { carregarFalas } from '../services/falas.js';
 import { opcoesDeEdicao } from '../services/opcoesEdicao.js';
-import { transcrever } from '../services/transcriber.js';
 import { settings } from '../services/settings.js';
-import { transcreverMidia } from './midias.js';
+import { editarArquivo } from '../services/producao.js';
+import { gerarMiniatura } from '../services/videoEditor.js';
+import { montarVideos, TRANSICOES } from '../services/montagem.js';
 
 const r = Router();
 
@@ -57,38 +57,44 @@ r.post('/editar', upload.single('video'), async (req, res) => {
   const op = opcoesDeEdicao(req.body);
   const tarefa = criarTarefa('edicao', `Editar ${nome}`, async (atualizar) => {
     try {
-      // 1) Fala do vídeo (para legendas e para cortar vícios de linguagem)
-      let falas = [];
-      if (querLegendas || op.removerVicios === 'sim') {
-        if (midia) {
-          falas = carregarFalas(midia).falas;
-          if (!falas.length && settings.transcricao()) falas = await transcreverMidia(midia, atualizar, [0, 30]);
-        } else if (settings.transcricao()) {
-          falas = (await transcrever(entrada, (p, msg) => atualizar(p * 0.3, msg))).falas;
-        }
-      }
-      // 2) Edição
-      const id = crypto.randomUUID();
-      const saida = path.join(config.paths.editados, `${id}.mp4`);
-      const ini = falas.length ? 30 : 1;
-      atualizar(ini, 'Editando…');
-      const r2 = await editarVideo(entrada, saida, {
-        ...op,
-        legendas: querLegendas ? falas : [],
-        // vícios precisam das palavras mesmo sem legenda na tela
-        ...(op.removerVicios === 'sim' && !querLegendas ? { legendas: falas, legendaSomenteCortes: true } : {}),
-        onProgresso: (p) => atualizar(ini + (p / 100) * (99 - ini), 'Editando…'),
-      });
-      await gerarMiniatura(saida, path.join(config.paths.editados, `${id}.jpg`));
-      const video = db.criar('videos', {
-        id, nome, arquivo: `${id}.mp4`, miniatura: `${id}.jpg`, origem: 'editor', midiaId: midia?.id || null,
-        duracao: r2.duracao, formato: op.formato || 'vertical', titulo: op.titulo || '',
-      });
-      db.log('video', `Vídeo editado: ${nome}${r2.cortados > 0.5 ? ` (${r2.cortados.toFixed(1)}s de silêncio removidos)` : ''}`);
-      return { videoId: video.id, cortados: r2.cortados };
+      const { video, cortados } = await editarArquivo({ entrada, midia, nome, op, querLegendas, atualizar });
+      return { videoId: video.id, cortados };
     } finally {
       if (req.file) fs.rmSync(entrada, { force: true });
     }
+  });
+  res.status(202).json(tarefa);
+});
+
+// GET /api/videos/transicoes -> lista para o painel
+r.get('/transicoes', (req, res) => res.json(Object.entries(TRANSICOES).map(([id, nome]) => ({ id, nome }))));
+
+// POST /api/videos/montagem { ids[], transicao, duracao, whoosh, nome } -> tarefa
+r.post('/montagem', (req, res) => {
+  const ids = Array.isArray(req.body.ids) ? req.body.ids : [];
+  const videos = ids.map((id) => db.buscar('videos', id)).filter(Boolean);
+  if (videos.length < 2) return res.status(400).json({ erro: 'Escolha pelo menos 2 vídeos prontos (na ordem em que devem aparecer).' });
+  if (videos.length > 50) return res.status(400).json({ erro: 'Máximo de 50 vídeos por montagem.' });
+  const faltando = videos.find((v) => !fs.existsSync(path.join(config.paths.editados, v.arquivo)));
+  if (faltando) return res.status(404).json({ erro: `O arquivo de "${faltando.nome}" não existe mais.` });
+  const nome = String(req.body.nome || '').slice(0, 120) || `Montagem de ${videos.length} vídeos`;
+  const transicao = TRANSICOES[req.body.transicao] ? req.body.transicao : 'fade';
+
+  const tarefa = criarTarefa('montagem', `Montar ${nome}`, async (atualizar) => {
+    const id = crypto.randomUUID();
+    const saida = path.join(config.paths.editados, `${id}.mp4`);
+    atualizar(1, 'Juntando os vídeos…');
+    const r2 = await montarVideos(videos.map((v) => path.join(config.paths.editados, v.arquivo)), saida, {
+      transicao, duracao: Number(req.body.duracao) || 0.5, whoosh: [true, 'sim', 'true'].includes(req.body.whoosh),
+      onProgresso: (p) => atualizar(p, 'Aplicando transições…'),
+    });
+    await gerarMiniatura(saida, path.join(config.paths.editados, `${id}.jpg`));
+    db.criar('videos', {
+      id, nome, arquivo: `${id}.mp4`, miniatura: `${id}.jpg`, origem: 'montagem', duracao: r2.duracao,
+      formato: videos[0].formato || 'vertical', titulo: '', partes: videos.map((v) => v.id), transicao,
+    });
+    db.log('video', `Montagem criada: ${nome} (${videos.length} vídeos, transição ${TRANSICOES[transicao]})`);
+    return { videoId: id };
   });
   res.status(202).json(tarefa);
 });

@@ -42,6 +42,28 @@ r.post('/', (req, res) => {
   res.status(201).json(completar(ag));
 });
 
+// POST /api/agendamentos/varios { paginaId, videoIds[], inicio, intervaloMin, legenda, hashtags }
+// Agenda uma fila de vídeos: o 1º no horário de início, os outros a cada "intervaloMin" minutos
+r.post('/varios', (req, res) => {
+  const { paginaId, legenda, hashtags } = req.body;
+  const ids = Array.isArray(req.body.videoIds) ? [...new Set(req.body.videoIds)] : [];
+  if (!paginaId || !db.buscar('paginas', paginaId)) return res.status(400).json({ erro: 'Escolha a página.' });
+  const videos = ids.map((id) => db.buscar('videos', id)).filter(Boolean);
+  if (!videos.length) return res.status(400).json({ erro: 'Nenhum vídeo para agendar.' });
+  const inicio = new Date(req.body.inicio);
+  if (isNaN(inicio)) return res.status(400).json({ erro: 'Escolha data e hora do primeiro post.' });
+  const intervalo = Math.min(Math.max(Number(req.body.intervaloMin) || 180, 10), 7 * 24 * 60);
+  const tags = Array.isArray(hashtags) ? hashtags : String(hashtags || '').split(/\s+/).filter(Boolean);
+  const criados = videos.map((v, i) => db.criar('agendamentos', {
+    paginaId, videoId: v.id,
+    dataHora: new Date(inicio.getTime() + i * intervalo * 60000).toISOString(),
+    legenda: String(legenda || v.titulo || v.nome || '').slice(0, 2200),
+    hashtags: tags, status: 'agendado',
+  }));
+  db.log('agenda', `${criados.length} posts agendados em sequência (a cada ${intervalo} min)`);
+  res.status(201).json({ total: criados.length, primeiro: criados[0].dataHora, ultimo: criados.at(-1).dataHora });
+});
+
 // PATCH /api/agendamentos/:id -> reagendar, tentar de novo ou anotar métricas
 r.patch('/:id', (req, res) => {
   const a = db.buscar('agendamentos', req.params.id);

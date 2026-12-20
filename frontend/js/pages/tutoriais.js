@@ -63,6 +63,29 @@ const GUIAS = [
       </ul>`,
   },
   {
+    titulo: 'Produção em massa: dezenas de vídeos de uma vez',
+    html: `
+      <ol>
+        <li>Abra <a href="#/massa">Em massa</a>. Marque os vídeos da biblioteca ou envie até 30 do computador de uma vez.</li>
+        <li><b>Editar vários:</b> escolha uma receita (Cinema, Aesthetic, Viral…) e clique em <b>Começar produção</b>.</li>
+        <li><b>Cortar vários:</b> cada vídeo vira até 10 cortes. Use a <b>nota mínima</b> para ficar só com os melhores.</li>
+        <li>A fila roda sozinha, um vídeo por vez. Pode fechar a página. <b>Cancelar</b> termina o atual; <b>Retomar</b> continua de onde parou.</li>
+        <li><b>Agendar todos:</b> escolha a página, o primeiro horário e o intervalo. Uma semana inteira de posts em 1 clique.</li>
+      </ol>
+      <p>Dica: vídeos com menos de 8 segundos ou sem fala não geram cortes. O app avisa no item.</p>`,
+  },
+  {
+    titulo: 'Montagem com transições e estética de cinema',
+    html: `
+      <ol>
+        <li>Em <a href="#/massa?aba=montagem">Em massa → Montagem</a>, clique nos vídeos prontos <b>na ordem</b> desejada.</li>
+        <li>Escolha a transição (cada cartão mostra uma prévia animada) e a duração. Entre 0,3 e 0,5 s fica mais fluido.</li>
+        <li>Deixe o <b>whoosh</b> ligado: um som sutil de passagem, sem direitos autorais.</li>
+        <li>No Editor, a seção <b>Estética e marca</b> tem 10 looks de cor, <b>grão de filme</b>, <b>fade</b> ou <b>zoom punch</b> na entrada e fade na saída.</li>
+      </ol>
+      <p><b>Regra de ouro:</b> efeito demais cansa. Use transições para mudar de assunto e deixe o resto em corte seco.</p>`,
+  },
+  {
     titulo: 'Estúdio IA: ganchos, legendas, títulos e análise',
     html: `
       <ol>

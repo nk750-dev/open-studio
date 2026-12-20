@@ -140,6 +140,25 @@ r.post('/enviar', upload.single('video'), async (req, res) => {
   }
 });
 
+// POST /api/midias/enviar-varios (até 30 arquivos de uma vez — para a produção em massa)
+r.post('/enviar-varios', upload.array('videos', 30), async (req, res) => {
+  const arquivos = req.files || [];
+  if (!arquivos.length) return res.status(400).json({ erro: 'Escolha um ou mais arquivos de vídeo (mp4, mov, webm, mkv ou avi).' });
+  const criadas = [];
+  const falhas = [];
+  for (const f of arquivos) {
+    try {
+      const id = path.parse(f.filename).name;
+      criadas.push(await registrar({ id, arquivo: f.filename, legenda: null, titulo: path.parse(f.originalname).name, origem: 'upload' }));
+    } catch (e) {
+      fs.rmSync(f.path, { force: true });
+      falhas.push({ arquivo: f.originalname, erro: e.message });
+    }
+  }
+  if (criadas.length) db.log('upload', `${criadas.length} vídeo(s) enviado(s) de uma vez`);
+  res.status(criadas.length ? 201 : 400).json({ midias: criadas, falhas, ...(criadas.length ? {} : { erro: 'Nenhum arquivo pôde ser lido como vídeo.' }) });
+});
+
 // DELETE /api/midias/:id (apaga vídeo, legenda e miniatura)
 r.delete('/:id', (req, res) => {
   const m = db.buscar('midias', req.params.id);

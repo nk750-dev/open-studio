@@ -10,7 +10,8 @@ Plataforma própria para **páginas dark** (perfis sem rosto). Tudo roda no seu 
 | **Minerar** | Busca vídeos em alta no YouTube por palavra-chave |
 | **Baixar** | Baixa vídeos por link (YouTube, TikTok, Twitch, Kick…) com legenda |
 | **Cortes** | Um vídeo longo vira vários cortes 9:16 com legenda animada + **análise de viralização por IA** (nota, critérios, títulos) |
-| **Editor (pro)** | Legenda palavra por palavra (6 estilos), corte de silêncios e "ééé", zoom dinâmico, áudio de estúdio, música com ducking, filtros de cor, logo, barra de progresso, capa |
+| **Em massa** | Edita ou corta **dezenas de vídeos de uma vez** (fila que roda sozinha), envia até 30 arquivos juntos, agenda tudo em sequência e monta vídeos com **transições** + whoosh |
+| **Editor (pro)** | Legenda palavra por palavra (6 estilos), corte de silêncios e "ééé", zoom dinâmico, áudio de estúdio, música com ducking, 10 looks de cinema (teal & orange, filme, noir, sonho…), grão de filme, fade/zoom de entrada e saída, logo, barra de progresso, capa |
 | **Estúdio IA** | Ganchos, legenda+hashtags, títulos, análise de roteiro, reescrita e plano de conteúdo |
 | **Ideias com IA** | Título, gancho, roteiro, legenda e hashtags por nicho |
 | **Agendador** | Agenda ou posta agora (pasta pronta ou webhook n8n) |
@@ -117,6 +118,35 @@ Downloads, análises e edições rodam **em segundo plano** (tarefas). O progres
 
 ---
 
+## 4.1 Produção em massa e montagem (página **Em massa**)
+
+1. Abra **Em massa** no menu (ou `Ctrl + K` → "massa").
+2. **Editar vários:** marque os vídeos, escolha uma receita (ex.: *Cinema*) e clique em **Começar produção**.
+   Todos saem com a mesma edição. Com "Nome de cada vídeo como título" ligado, cada um ganha o próprio título.
+3. **Cortar vários:** cada vídeo vira até 10 cortes. A IA dá uma nota de 1 a 99 e você escolhe a **nota mínima**.
+4. A **Fila de produção** mostra o progresso ao vivo e processa um vídeo por vez (para não travar o PC).
+   - **Cancelar** termina o vídeo atual e para o resto.
+   - **Retomar** continua de onde parou, até depois de desligar o servidor.
+   - Se um vídeo der erro, os outros continuam.
+5. **Agendar todos:** escolha a página, o primeiro horário e o intervalo (1h, 2h, 3h… 1 dia). Pronto, uma semana de posts agendada.
+6. **Montagem:** clique nos vídeos prontos **na ordem**, escolha a transição (16 opções com prévia animada) e ligue o *whoosh*.
+   - O app ajusta tamanhos diferentes sozinho (vertical + horizontal).
+   - Vídeos sem som recebem silêncio.
+
+### Fluidez: o que o motor faz por você
+- **Micro-fades de 10 ms em cada corte de silêncio:** sem "clique" no áudio (técnica de editores profissionais).
+- **Cortes alinhados aos quadros (30 fps):** sem quadro piscando.
+- **Sincronia testada:** 0 ms de atraso em 1x, ±16 ms (meio quadro) em 1,25x e 1,5x. O "áudio de estúdio" tem o atraso do filtro de ruído medido e compensado (−1 ms).
+- **Zoom "respiração"** lento, **punch-in** de entrada, **fade** de entrada e saída.
+- **Transições** feitas com `xfade` + `acrossfade` (o som também cruza, sem buraco).
+- **Whoosh** gerado na hora: sem direitos autorais.
+
+> Regra de ouro da pesquisa: transição e zoom **com moderação**. Edição demais cansa quem assiste. Corte quando a fala pedir.
+
+Lista de repositórios úteis (20 mil+ estrelas), com licença e veredito: **[REPOSITORIOS.md](REPOSITORIOS.md)**.
+
+---
+
 ## 5. Publicação automática com n8n
 
 1. No n8n: fluxo com nó **Webhook** (POST)
@@ -152,12 +182,15 @@ open-studio/
 │   ├── server.js              → liga tudo
 │   ├── config.js / db.js      → configurações e banco (JSON)
 │   ├── routes/                → API: paginas, midias, minerar, cortes, videos,
-│   │                            agendamentos, afiliados, ideias, ia, musicas, sistema
+│   │                            agendamentos, afiliados, ideias, ia, musicas, lotes, sistema
 │   └── services/
 │       ├── ytdlp.js           → busca e download
 │       ├── transcript.js      → legenda → falas com horário
 │       ├── clipFinder.js      → escolhe os melhores trechos
-│       ├── videoEditor.js     → FFmpeg: formatos, zoom, cor, áudio, música, logo
+│       ├── videoEditor.js     → FFmpeg: formatos, zoom, looks, grão, fades, áudio, música, logo
+│       ├── producao.js        → editar/analisar/cortar (usado pelo Editor, Cortes e lotes)
+│       ├── lotes.js           → fila de produção em massa (cancelar/retomar)
+│       ├── montagem.js        → junta vídeos com transições xfade + whoosh
 │       ├── legendas.js        → legendas animadas palavra por palavra (ASS)
 │       ├── transcriber.js     → transcrição Whisper (Groq/OpenAI/local)
 │       ├── falas.js           → junta transcrição e legenda baixada

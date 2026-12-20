@@ -5,49 +5,16 @@
 // ============================================================
 import { Router } from 'express';
 import path from 'path';
-import crypto from 'crypto';
 import { db } from '../db.js';
-import { config } from '../config.js';
-import { pausasDoAudio } from '../services/transcript.js';
-import { carregarFalas } from '../services/falas.js';
 import { opcoesDeEdicao } from '../services/opcoesEdicao.js';
-import { encontrarCortes } from '../services/clipFinder.js';
-import { editarVideo, gerarMiniatura } from '../services/videoEditor.js';
 import { criarTarefa } from '../services/tarefas.js';
-import { tarefaDownload, transcreverMidia } from './midias.js';
-import { settings } from '../services/settings.js';
+import { tarefaDownload } from './midias.js';
+import { analisarMidia, gerarCortes } from '../services/producao.js';
 
 const r = Router();
 
-// Analisa uma mídia já baixada e salva as sugestões
-async function analisar(midia, quantidade, atualizar) {
-  const corte = db.criar('cortes', { midiaId: midia.id, titulo: midia.titulo, status: 'analisando', sugestoes: [] });
-  try {
-    atualizar(90, 'Lendo a fala do vídeo…');
-    let { falas, tipo } = carregarFalas(midia);
-    // Sem transcrição palavra por palavra? Transcreve agora (se houver chave): cortes e legendas ficam muito melhores
-    if (tipo !== 'transcricao' && settings.transcricao()) {
-      try {
-        falas = await transcreverMidia(midia, atualizar, [90, 95]);
-      } catch (e) {
-        console.warn('Transcrição falhou, seguindo com o que tem:', e.message);
-      }
-    }
-    const pausas = falas.length ? [] : await pausasDoAudio(path.join(config.paths.midias, midia.arquivo));
-    atualizar(95, settings.get('anthropicKey') && falas.length ? 'A IA está escolhendo os melhores trechos…' : 'Escolhendo os melhores trechos…');
-    const sugestoes = await encontrarCortes({ falas, pausas, duracao: midia.duracao, quantidade });
-    db.atualizar('cortes', corte.id, {
-      status: 'pronto',
-      temTranscricao: falas.length > 0,
-      sugestoes: sugestoes.map((s) => ({ ...s, id: crypto.randomUUID(), videoId: null })),
-    });
-    db.log('cortes', `${sugestoes.length} cortes encontrados em "${midia.titulo}"`);
-    return { corteId: corte.id };
-  } catch (e) {
-    db.atualizar('cortes', corte.id, { status: 'erro', erro: e.message });
-    throw e;
-  }
-}
+// Analisa uma mídia já baixada e salva as sugestões (lógica em services/producao.js)
+const analisar = analisarMidia;
 
 // GET /api/cortes -> análises (com miniatura da mídia)
 r.get('/', (req, res) => {
@@ -104,33 +71,11 @@ r.post('/:id/gerar', (req, res) => {
   if (!escolhidos.length) return res.status(400).json({ erro: 'Marque pelo menos um corte.' });
 
   const tarefa = criarTarefa('cortes', `Gerar ${escolhidos.length} corte(s)`, async (atualizar) => {
-    const entrada = path.join(config.paths.midias, midia.arquivo);
-    const { falas } = carregarFalas(midia);
-    const legendas = req.body.legendas !== false;
-    const op = opcoesDeEdicao(req.body);
-    const gerados = [];
-    for (const [i, s] of escolhidos.entries()) {
-      const id = crypto.randomUUID();
-      const passo = 100 / escolhidos.length;
-      atualizar(i * passo, `Corte ${i + 1} de ${escolhidos.length}: ${s.titulo}`);
-      const r2 = await editarVideo(entrada, path.join(config.paths.editados, `${id}.mp4`), {
-        ...op,
-        inicio: s.inicio,
-        duracao: s.fim - s.inicio,
-        titulo: req.body.titulo !== false ? s.titulo : '',
-        rodape: req.body.rodape ?? settings.get('rodapePadrao'),
-        legendas: legendas ? falas : falas.length && op.removerVicios === 'sim' ? falas : [],
-        legendaSomenteCortes: !legendas,
-        onProgresso: (p) => atualizar(i * passo + (p / 100) * passo, `Corte ${i + 1} de ${escolhidos.length}: ${s.titulo}`),
-      });
-      await gerarMiniatura(path.join(config.paths.editados, `${id}.mp4`), path.join(config.paths.editados, `${id}.jpg`));
-      db.criar('videos', { id, nome: s.titulo, arquivo: `${id}.mp4`, miniatura: `${id}.jpg`, origem: 'corte', corteId: c.id, midiaId: midia.id, duracao: r2.duracao, formato: op.formato || 'vertical', titulo: s.titulo, nota: s.nota });
-      s.videoId = id;
-      db.atualizar('cortes', c.id, { sugestoes: c.sugestoes });
-      gerados.push(id);
-    }
-    db.log('cortes', `${gerados.length} corte(s) gerado(s) de "${midia.titulo}"`);
-    return { videos: gerados };
+    const videos = await gerarCortes({
+      corteId: c.id, midia, ids: escolhidos.map((s) => s.id), op: opcoesDeEdicao(req.body),
+      legendas: req.body.legendas !== false, usarTitulo: req.body.titulo !== false, rodape: req.body.rodape, atualizar,
+    });
+    return { videos };
   });
   res.status(202).json(tarefa);
 });

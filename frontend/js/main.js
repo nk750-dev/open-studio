@@ -9,7 +9,7 @@ import { mostrarErro } from './api.js';
 // Estrutura do menu (grupos e páginas)
 const MENU = [
   { grupo: 'Visão geral', itens: [['dashboard', 'Dashboard'], ['paginas', 'Páginas'], ['metricas', 'Métricas']] },
-  { grupo: 'Produção', itens: [['minerar', 'Minerar'], ['baixar', 'Baixar'], ['cortes', 'Cortes'], ['editor', 'Editor'], ['estudio-ia', 'Estúdio IA'], ['ideias', 'Ideias com IA']] },
+  { grupo: 'Produção', itens: [['minerar', 'Minerar'], ['baixar', 'Baixar'], ['cortes', 'Cortes'], ['massa', 'Em massa'], ['editor', 'Editor'], ['estudio-ia', 'Estúdio IA'], ['ideias', 'Ideias com IA']] },
   { grupo: 'Publicação', itens: [['agendador', 'Agendador'], ['calendario', 'Calendário'], ['historico', 'Histórico']] },
   { grupo: 'Monetização', itens: [['afiliados', 'Afiliados']] },
   { grupo: 'Aprender', itens: [['tutoriais', 'Tutoriais']] },
@@ -19,6 +19,8 @@ const ROTAS = new Set([...MENU.flatMap((g) => g.itens.map(([r]) => r)), 'configu
 // Ações rápidas da paleta (além das páginas)
 const ACOES = [
   ['#/cortes', 'Novo corte a partir de um link', 'cortes'],
+  ['#/massa', 'Editar ou cortar vários vídeos de uma vez', 'massa'],
+  ['#/massa?aba=montagem', 'Montagem com transições (juntar vídeos)', 'filme'],
   ['#/baixar', 'Enviar vídeo do computador', 'enviar'],
   ['#/editor', 'Editar vídeo com legendas animadas', 'editor'],
   ['#/estudio-ia?f=ganchos', 'Gerar ganchos virais', 'brilho'],

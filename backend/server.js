@@ -19,6 +19,8 @@ import musicas from './routes/musicas.js';
 import ia from './routes/ia.js';
 import { iniciarAgendador } from './services/scheduler.js';
 import { limparTarefasOrfas } from './services/tarefas.js';
+import { lotesInterrompidos } from './services/lotes.js';
+import lotes from './routes/lotes.js';
 
 const app = express();
 app.use(express.json({ limit: '1mb' }));
@@ -43,6 +45,7 @@ app.use('/api/minerar', minerar);
 app.use('/api/cortes', cortes);
 app.use('/api/afiliados', afiliados);
 app.use('/api/ia', ia);
+app.use('/api/lotes', lotes);
 app.use('/api', musicas);
 app.use('/api', sistema);
 
@@ -53,6 +56,8 @@ app.use('/api', (req, res) => res.status(404).json({ erro: `Rota ${req.method} $
 app.use((err, req, res, next) => {
   db.log('erro', err.message);
   const grande = err.code === 'LIMIT_FILE_SIZE';
+  const muitos = err.code === 'LIMIT_UNEXPECTED_FILE' || err.code === 'LIMIT_FILE_COUNT';
+  if (muitos) return res.status(400).json({ erro: 'Arquivos demais de uma vez (máximo 30). Envie em partes.' });
   res.status(grande ? 413 : 500).json({ erro: grande ? 'Arquivo grande demais.' : err.message });
 });
 
@@ -61,5 +66,6 @@ app.listen(config.port, () => {
   if (!settings.get('anthropicKey')) console.log('ℹ️  IA desligada: configure a chave em Configurações.');
   if (!settings.fonte()) console.log('⚠️  Nenhuma fonte encontrada: vídeos sairão sem texto.');
   limparTarefasOrfas();
+  lotesInterrompidos();
   iniciarAgendador();
 });

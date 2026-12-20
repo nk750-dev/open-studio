@@ -16,21 +16,33 @@ const PADRAO = {
   legendas: 'sim', legendaEstilo: 'pop', legendaPosicao: 'centro', legendaPalavras: 3, legendaMaiusculas: 'sim',
   tituloDuracao: 'sempre', removerSilencios: 'natural', removerVicios: 'sim', melhorarAudio: 'sim', normalizar: 'sim',
   volume: 100, velocidade: '1', musicaId: '', musicaVolume: 25, barraProgresso: 'sim', usarLogo: 'nao', qualidade: 'normal',
+  grao: 'nao', entrada: 'nenhuma', saida: 'nenhuma',
 };
-const INTERRUPTORES = ['legendas', 'legendaMaiusculas', 'removerVicios', 'melhorarAudio', 'normalizar', 'barraProgresso', 'usarLogo', 'titulo'];
+const INTERRUPTORES = ['legendas', 'legendaMaiusculas', 'removerVicios', 'melhorarAudio', 'normalizar', 'barraProgresso', 'usarLogo', 'titulo', 'usarTitulo'];
+
+// Estética "neutra": toda receita parte daqui, para não herdar grão/fade da receita anterior
+const LIMPO = { grao: 'nao', entrada: 'nenhuma', saida: 'nenhuma' };
 
 // Receitas: várias opções de uma vez (como os "templates" dos apps pagos)
 export const RECEITAS = [
-  { id: 'viral', nome: 'Viral', desc: 'Palavra que salta, zoom em pulsos, sem pausas', op: { legendaEstilo: 'pop', cor: 'vivo', zoom: 'pulsos', removerSilencios: 'agressivo', removerVicios: 'sim', barraProgresso: 'sim', melhorarAudio: 'sim', tituloDuracao: 'gancho', legendaPalavras: 2, legendaPosicao: 'centro' } },
-  { id: 'podcast', nome: 'Podcast', desc: 'Karaokê limpo, áudio de estúdio', op: { legendaEstilo: 'karaoke', cor: 'nenhum', zoom: 'suave', removerSilencios: 'natural', removerVicios: 'sim', melhorarAudio: 'sim', legendaPalavras: 3, legendaPosicao: 'centro', barraProgresso: 'nao' } },
-  { id: 'historia', nome: 'Storytelling', desc: 'Tom de cinema, legenda em faixa', op: { legendaEstilo: 'caixa', cor: 'cinema', zoom: 'suave', removerSilencios: 'natural', legendaPosicao: 'baixo', legendaPalavras: 4, tituloDuracao: 'sempre' } },
-  { id: 'neon', nome: 'Neon', desc: 'Brilho colorido e cores frias', op: { legendaEstilo: 'neon', cor: 'frio', zoom: 'pulsos', legendaPalavras: 3, legendaPosicao: 'centro' } },
-  { id: 'impacto', nome: 'Impacto', desc: 'Uma palavra gigante por vez', op: { legendaEstilo: 'impacto', cor: 'vivo', zoom: 'pulsos', removerSilencios: 'agressivo', barraProgresso: 'sim' } },
-  { id: 'minimal', nome: 'Minimalista', desc: 'Discreto, sem efeitos', op: { legendaEstilo: 'classico', cor: 'nenhum', zoom: 'nenhum', barraProgresso: 'nao', legendaPosicao: 'baixo', legendaMaiusculas: 'nao' } },
+  { id: 'viral', nome: 'Viral', desc: 'Palavra que salta, zoom em pulsos, sem pausas', op: { ...LIMPO, entrada: 'zoom', legendaEstilo: 'pop', cor: 'vivo', zoom: 'pulsos', removerSilencios: 'agressivo', removerVicios: 'sim', barraProgresso: 'sim', melhorarAudio: 'sim', tituloDuracao: 'gancho', legendaPalavras: 2, legendaPosicao: 'centro' } },
+  { id: 'podcast', nome: 'Podcast', desc: 'Karaokê limpo, áudio de estúdio', op: { ...LIMPO, legendaEstilo: 'karaoke', cor: 'nenhum', zoom: 'respirar', removerSilencios: 'natural', removerVicios: 'sim', melhorarAudio: 'sim', legendaPalavras: 3, legendaPosicao: 'centro', barraProgresso: 'nao' } },
+  { id: 'cinema', nome: 'Cinema', desc: 'Teal & orange, grão de filme, fades', op: { grao: 'leve', entrada: 'fade', saida: 'fade', legendaEstilo: 'classico', cor: 'teal', zoom: 'suave', removerSilencios: 'natural', legendaPosicao: 'baixo', legendaPalavras: 4, legendaMaiusculas: 'nao', barraProgresso: 'nao', tituloDuracao: 'gancho' } },
+  { id: 'historia', nome: 'Storytelling', desc: 'Película vintage, legenda em faixa', op: { grao: 'leve', entrada: 'fade', saida: 'fade', legendaEstilo: 'caixa', cor: 'filme', zoom: 'respirar', removerSilencios: 'natural', legendaPosicao: 'baixo', legendaPalavras: 4, tituloDuracao: 'sempre' } },
+  { id: 'neon', nome: 'Neon', desc: 'Brilho colorido e cores frias', op: { ...LIMPO, entrada: 'zoom', legendaEstilo: 'neon', cor: 'frio', zoom: 'pulsos', legendaPalavras: 3, legendaPosicao: 'centro' } },
+  { id: 'impacto', nome: 'Impacto', desc: 'Uma palavra gigante por vez', op: { ...LIMPO, entrada: 'zoom', legendaEstilo: 'impacto', cor: 'vivo', zoom: 'pulsos', removerSilencios: 'agressivo', barraProgresso: 'sim' } },
+  { id: 'sonho', nome: 'Aesthetic', desc: 'Tons suaves, clima calmo e sonhador', op: { grao: 'leve', entrada: 'fade', saida: 'fade', legendaEstilo: 'classico', cor: 'sonho', zoom: 'respirar', legendaPosicao: 'baixo', legendaMaiusculas: 'nao', barraProgresso: 'nao' } },
+  { id: 'minimal', nome: 'Minimalista', desc: 'Discreto, sem efeitos', op: { ...LIMPO, legendaEstilo: 'classico', cor: 'nenhum', zoom: 'nenhum', barraProgresso: 'nao', legendaPosicao: 'baixo', legendaMaiusculas: 'nao' } },
 ];
 
 const ESTILOS = [['pop', 'Pop'], ['karaoke', 'Karaokê'], ['caixa', 'Caixa'], ['neon', 'Neon'], ['impacto', 'Impacto'], ['classico', 'Clássico']];
-const FILTROS_CSS = { vivo: 'saturate(1.35) contrast(1.06)', cinema: 'contrast(1.1) saturate(.85) sepia(.12)', quente: 'sepia(.22) saturate(1.2)', frio: 'saturate(1.05) hue-rotate(-12deg) brightness(1.02)', pb: 'grayscale(1) contrast(1.15)' };
+// Aproximação dos filtros do FFmpeg no navegador (só para a prévia)
+const FILTROS_CSS = {
+  vivo: 'saturate(1.35) contrast(1.06)', cinema: 'contrast(1.1) saturate(.85) sepia(.12)',
+  teal: 'contrast(1.08) saturate(1.15) hue-rotate(-8deg) sepia(.08)', filme: 'sepia(.28) contrast(1.05) saturate(.9) brightness(1.03)',
+  quente: 'sepia(.22) saturate(1.2)', frio: 'saturate(1.05) hue-rotate(-12deg) brightness(1.02)',
+  sonho: 'contrast(.9) brightness(1.06) saturate(.9) sepia(.08)', pb: 'grayscale(1) contrast(1.15)', noir: 'grayscale(1) contrast(1.35) brightness(.95)',
+};
 
 // Texto de exemplo da legenda, com cada palavra num <span> (para animar)
 const legendaDemo = (estilo, palavras = ['ISSO', 'MUDA', 'TUDO']) =>
@@ -45,7 +57,7 @@ function salvas() {
  * HTML das seções de opções.
  * @param {object} p { cfg, musicas, modo: 'editor'|'cortes', temFala, transcricaoAtiva }
  */
-export function opcoesHTML({ cfg = {}, musicas = [], modo = 'editor', temFala = true, transcricaoAtiva = false }) {
+export function opcoesHTML({ cfg = {}, musicas = [], modo = 'editor', temFala = true, transcricaoAtiva = false, tituloMassa = '' }) {
   const o = salvas();
   const semFala = !temFala && !transcricaoAtiva;
   return `
@@ -79,7 +91,7 @@ export function opcoesHTML({ cfg = {}, musicas = [], modo = 'editor', temFala = 
         <div class="secao-corpo">
           ${escolhas('formato', [['vertical', '9:16 desfocado', 'formato'], ['vertical-preencher', '9:16 tela cheia', 'formato'], ['quadrado', '1:1 quadrado'], ['horizontal', '16:9 horizontal']], o.formato)}
           <div id="campo-enquadramento">${deslizante('enquadramento', 'Enquadramento (esquerda ↔ direita)', { min: 0, max: 100, valor: o.enquadramento, sufixo: '%' })}</div>
-          <div><span class="rotulo-mini">Zoom dinâmico</span>${escolhas('zoom', [['nenhum', 'Sem zoom'], ['suave', 'Aproximação suave'], ['pulsos', 'Pulsos (estilo jump cut)']], o.zoom)}</div>
+          <div><span class="rotulo-mini">Zoom dinâmico</span>${escolhas('zoom', [['nenhum', 'Sem zoom'], ['suave', 'Aproximação suave'], ['respirar', 'Respiração (lento)'], ['pulsos', 'Pulsos (estilo jump cut)']], o.zoom)}</div>
         </div>
       </details>
 
@@ -88,7 +100,9 @@ export function opcoesHTML({ cfg = {}, musicas = [], modo = 'editor', temFala = 
         <div class="secao-corpo">
           ${modo === 'editor'
             ? `<label class="campo">Título no topo<input name="titulo" maxlength="90" placeholder="Ex.: 3 fatos que ninguém te conta" /></label>`
-            : chave('titulo', 'Título de cada corte no topo', 'Usa o título que você escreveu em cada corte', true)}
+            : modo === 'massa'
+              ? chave('usarTitulo', tituloMassa || 'Título no topo de cada vídeo', 'Usa o nome de cada vídeo (ou o título que a IA deu a cada corte)', true)
+              : chave('titulo', 'Título de cada corte no topo', 'Usa o título que você escreveu em cada corte', true)}
           <div><span class="rotulo-mini">Quanto tempo o título fica</span>${escolhas('tituloDuracao', [['sempre', 'O vídeo todo'], ['gancho', 'Só os 4 primeiros segundos']], o.tituloDuracao)}</div>
           <label class="campo">Rodapé (@ da página)<input name="rodape" placeholder="@suapagina" value="${esc(cfg.rodapePadrao || '')}" /></label>
         </div>
@@ -122,9 +136,14 @@ export function opcoesHTML({ cfg = {}, musicas = [], modo = 'editor', temFala = 
       </details>
 
       <details class="secao">
-        <summary><span class="ic">${icone('efeitos')}</span><span><b>Cor e marca</b><small>Filtros · barra de progresso · logo</small></span></summary>
+        <summary><span class="ic">${icone('efeitos')}</span><span><b>Estética e marca</b><small>Looks de cinema · grão · transições · logo</small></span></summary>
         <div class="secao-corpo">
-          <div><span class="rotulo-mini">Filtro de cor</span>${escolhas('cor', [['nenhum', 'Original'], ['vivo', 'Vivo'], ['cinema', 'Cinema'], ['quente', 'Quente'], ['frio', 'Frio'], ['pb', 'P&B']], o.cor)}</div>
+          <div><span class="rotulo-mini">Look (cor)</span>${escolhas('cor', [['nenhum', 'Original'], ['vivo', 'Vivo'], ['cinema', 'Cinema'], ['teal', 'Teal & Orange'], ['filme', 'Filme'], ['quente', 'Quente'], ['frio', 'Frio'], ['sonho', 'Sonho'], ['pb', 'P&B'], ['noir', 'Noir']], o.cor)}</div>
+          <div><span class="rotulo-mini">Grão de filme</span>${escolhas('grao', [['nao', 'Sem grão'], ['leve', 'Leve'], ['forte', 'Forte']], o.grao)}</div>
+          <div class="form-grade" style="grid-template-columns:1fr 1fr">
+            <div><span class="rotulo-mini">Entrada</span>${escolhas('entrada', [['nenhuma', 'Direto'], ['fade', 'Fade'], ['zoom', 'Zoom punch']], o.entrada)}</div>
+            <div><span class="rotulo-mini">Saída</span>${escolhas('saida', [['nenhuma', 'Direto'], ['fade', 'Fade']], o.saida)}</div>
+          </div>
           ${chave('barraProgresso', 'Barra de progresso', 'Mostra quanto falta: segura a pessoa até o fim', o.barraProgresso === 'sim')}
           ${chave('usarLogo', "Logo (marca d'água)", cfg.logoUrl ? 'No canto superior direito' : 'Envie sua logo em Configurações', o.usarLogo === 'sim' && Boolean(cfg.logoUrl), cfg.logoUrl ? '' : 'disabled')}
         </div>
@@ -191,7 +210,7 @@ export function ligarOpcoes(raiz, { cfg = {}, tituloExemplo = () => '' } = {}) {
   // Lê tudo como o servidor espera (porcentagens viram 0–1, etc.)
   function ler() {
     const op = {};
-    for (const nome of [...Object.keys(PADRAO), 'legendaCor', 'titulo', 'rodape']) {
+    for (const nome of [...Object.keys(PADRAO), 'legendaCor', 'titulo', 'usarTitulo', 'rodape']) {
       const v = valor(nome);
       if (v !== undefined) op[nome] = v;
     }
@@ -218,11 +237,16 @@ export function ligarOpcoes(raiz, { cfg = {}, tituloExemplo = () => '' } = {}) {
     tela.className = `tela f-${formato}${formato === 'vertical-preencher' ? ' preencher' : ''}`;
     tela.style.setProperty('--ox', `${valor('enquadramento')}%`);
     const camada = tela.querySelector('.camada-video');
+    const anim = [...camada.classList].filter((c) => c.startsWith('anim-')); // não interrompe a transição tocando
     camada.className = `camada-video zoom-${valor('zoom')}`;
+    camada.classList.add(...anim);
     camada.style.filter = FILTROS_CSS[valor('cor')] || 'none';
+    tela.dataset.grao = valor('grao') || 'nao';                    // grão animado por cima (CSS)
     raiz.querySelector('#campo-enquadramento')?.toggleAttribute('hidden', formato !== 'vertical-preencher');
 
-    const titulo = valor('titulo') === 'sim' ? tituloExemplo() : valor('titulo') === 'nao' ? '' : valor('titulo') || '';
+    const usar = valor('usarTitulo');
+    const titulo = usar !== undefined ? (usar === 'sim' ? tituloExemplo() : '')
+      : valor('titulo') === 'sim' ? tituloExemplo() : valor('titulo') === 'nao' ? '' : valor('titulo') || '';
     tela.querySelector('.t-titulo').hidden = !titulo;
     tela.querySelector('.t-titulo span').textContent = titulo;
     const rodape = valor('rodape') || '';
@@ -256,7 +280,19 @@ export function ligarOpcoes(raiz, { cfg = {}, tituloExemplo = () => '' } = {}) {
     });
   }, 600);
 
+  // Mostra a transição escolhida na prévia (toca uma vez)
+  const tocarTransicao = (tipo) => {
+    if (!tela || !tipo || tipo === 'nenhuma') return;
+    const camada = tela.querySelector('.camada-video');
+    camada.classList.remove('anim-fade', 'anim-zoom', 'anim-saida');
+    void camada.offsetWidth; // reinicia a animação
+    camada.classList.add(tipo === 'zoom' ? 'anim-zoom' : tipo === 'saida' ? 'anim-saida' : 'anim-fade');
+  };
   form.addEventListener('input', () => { atualizarPrevia(); guardar(); });
+  form.addEventListener('change', (e) => {
+    if (e.target.name === 'entrada') tocarTransicao(e.target.value);
+    if (e.target.name === 'saida' && e.target.value === 'fade') tocarTransicao('saida');
+  });
   form.addEventListener('change', (e) => {
     if (e.target.name === 'musicaId') raiz.querySelectorAll('.musica').forEach((m) => m.classList.toggle('ativa', m.contains(e.target)));
     atualizarPrevia();

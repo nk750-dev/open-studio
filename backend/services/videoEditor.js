@@ -12,10 +12,15 @@
 //  • Áudio de estúdio (tira ruído + compressor) e volume padrão das redes (-14 LUFS)
 //  • Música de fundo com "ducking" (abaixa sozinha quando alguém fala)
 //  • Barra de progresso (aumenta retenção) e logo/marca d'água
+//  • Fluidez: micro-fades de 10 ms em cada jump cut (sem "clique" no áudio),
+//    cortes alinhados ao quadro (áudio e vídeo nunca dessincronizam),
+//    zoom com aceleração suave e transição de entrada/saída
+//  • Estética: looks de cinema (teal & orange, filme, noir, sonho) e grão de filme
 // ============================================================
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+import { spawn } from 'child_process';
 import { rodar, temAudio, duracaoVideo, tamanhoVideo } from './exec.js';
 import { settings } from './settings.js';
 import { nomeDaFonte } from './fontInfo.js';
@@ -29,6 +34,14 @@ const num = (v, padrao, min, max) => {
 };
 const sim = (v) => v === true || v === 'sim' || v === 'true' || v === 'on' || v === '1';
 
+// Quadros por segundo da saída. Todos os cortes são alinhados a esta grade.
+const FPS = 30;
+const naGrade = (t) => Math.round(t * FPS) / FPS;
+// Duração do micro-fade em cada emenda de áudio (evita o "clique")
+const MICRO_FADE = 0.01;
+// Grão de filme (ruído que muda a cada quadro)
+const GRAO = { leve: 'noise=alls=7:allf=t', forte: 'noise=alls=14:allf=t' };
+
 // Tamanho de saída de cada formato
 export const FORMATOS = {
   'vertical': { W: 1080, H: 1920 },          // 9:16 com fundo desfocado
@@ -40,6 +53,14 @@ export const FORMATOS = {
 // Filtros de cor prontos
 const CORES = {
   vivo: 'eq=saturation=1.35:contrast=1.06',
+  // "Teal & orange": sombras azuladas e pele/luzes alaranjadas (look de Hollywood)
+  teal: 'colorbalance=rs=-0.08:bs=0.10:rm=-0.02:bm=0.03:rh=0.10:gh=0.02:bh=-0.10,eq=saturation=1.15:contrast=1.06',
+  // "Filme": curva vintage + menos saturação (cara de película)
+  filme: 'curves=preset=vintage,eq=saturation=0.92:contrast=1.04',
+  // "Noir": preto e branco dramático com vinheta
+  noir: 'hue=s=0,eq=contrast=1.35:brightness=-0.03,vignette=PI/4',
+  // "Sonho": contraste baixo, tons rosados e claros (estética suave/aesthetic)
+  sonho: 'eq=contrast=0.9:brightness=0.04:saturation=0.9,colorbalance=rh=0.05:bh=0.04:gm=-0.02',
   cinema: 'eq=contrast=1.1:saturation=0.88,colorbalance=rs=-0.05:bs=0.06:rh=0.06:bh=-0.04,vignette=PI/5',
   quente: 'colorbalance=rm=0.08:gm=0.02:bm=-0.08,eq=saturation=1.1',
   frio: 'colorbalance=rm=-0.06:bm=0.08,eq=saturation=1.05',
@@ -85,6 +106,32 @@ function drawtext(texto, estilo, temporarios) {
   ].filter(Boolean).join(':');
 }
 
+// ---------- LATÊNCIA DO REDUTOR DE RUÍDO ----------
+// O filtro "afftdn" (tira chiado) atrasa o som ~25 ms. Parece pouco, mas a boca
+// fica fora de sincronia com a voz. Medimos o atraso UMA vez (um "clique" de teste
+// passa pelo filtro) e cortamos exatamente essas amostras. Funciona em qualquer
+// versão do FFmpeg, mesmo que o atraso mude.
+const FILTRO_RUIDO = 'afftdn=nf=-25';
+let latenciaRuido = null; // em amostras a 48 kHz
+function medirLatenciaRuido() {
+  if (latenciaRuido !== null) return Promise.resolve(latenciaRuido);
+  return new Promise((ok) => {
+    const p = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', "aevalsrc='if(eq(n,24000),0.9,0)':s=48000:d=1.5",
+      '-af', FILTRO_RUIDO, '-f', 'f32le', '-ac', '1', 'pipe:1']);
+    const partes = [];
+    p.stdout.on('data', (d) => partes.push(d));
+    p.on('error', () => ok((latenciaRuido = 0)));
+    p.on('close', () => {
+      const b = Buffer.concat(partes);
+      const amostras = new Float32Array(b.buffer, b.byteOffset, Math.floor(b.length / 4));
+      let maior = 0, pos = 24000;
+      for (let i = 0; i < amostras.length; i++) if (Math.abs(amostras[i]) > maior) { maior = Math.abs(amostras[i]); pos = i; }
+      const atraso = pos - 24000;
+      ok((latenciaRuido = atraso > 0 && atraso < 9600 ? atraso : 0)); // valor absurdo? não compensa
+    });
+  });
+}
+
 // ---------- JUMP CUTS ----------
 /**
  * Descobre os trechos de SILÊNCIO dentro do corte.
@@ -125,7 +172,11 @@ function trechosMantidos(cortes, total) {
     cursor = Math.max(cursor, c.fim);
   }
   if (cursor < total) ficam.push({ ini: cursor, fim: total });
-  return ficam.filter((t) => t.fim - t.ini > 0.05);
+  // Alinha cada trecho à grade de quadros: assim o vídeo (quadros) e o áudio
+  // (amostras) cortam EXATAMENTE no mesmo ponto e nunca saem de sincronia.
+  return ficam
+    .map((t) => ({ ini: naGrade(t.ini), fim: Math.min(naGrade(t.fim), Math.floor(total * FPS) / FPS) }))
+    .filter((t) => t.fim - t.ini >= 2 / FPS);
 }
 
 // Converte um horário do trecho original para o horário depois dos cortes
@@ -145,11 +196,12 @@ function mapearTempo(t, ficam) {
  * @param {string} saida    onde salvar (.mp4)
  * @param {object} op       opções (todas opcionais):
  *   inicio, duracao, velocidade, volume, titulo, tituloDuracao('sempre'|'gancho'), rodape,
- *   formato, enquadramento(0–1), zoom('nenhum'|'suave'|'pulsos'), cor,
+ *   formato, enquadramento(0–1), zoom('nenhum'|'suave'|'pulsos'|'respirar'), cor,
  *   legendas: falas [{inicio,fim,texto,palavras?}] no tempo do vídeo ORIGINAL,
  *   legendaEstilo, legendaCor, legendaPosicao, legendaPalavras, legendaMaiusculas,
  *   removerSilencios('nao'|'natural'|'agressivo'), removerVicios, melhorarAudio, normalizar,
  *   musica (caminho), musicaVolume(0–1), barraProgresso, logo (caminho), qualidade('alta'|'normal'|'leve'),
+ *   grao('nao'|'leve'|'forte'), entrada('nenhuma'|'fade'|'zoom'), saida('nenhuma'|'fade'),
  *   onProgresso(0–100)
  */
 export async function editarVideo(entrada, saida, op = {}) {
@@ -177,17 +229,33 @@ export async function editarVideo(entrada, saida, op = {}) {
         }
       }
     }
-    const ficam = cortes.length ? trechosMantidos(cortes, duracao) : [{ ini: 0, fim: duracao }];
+    let ficam = cortes.length ? trechosMantidos(cortes, duracao) : [];
+    if (!ficam.length) ficam = [{ ini: 0, fim: duracao }]; // nada para cortar (ou o vídeo é só silêncio)
     const duracaoCortada = ficam.reduce((t, f) => t + f.fim - f.ini, 0);
     const D = duracaoCortada / velocidade; // duração final do vídeo
     const temCortes = ficam.length > 1 || ficam[0].ini > 0.01 || ficam[0].fim < duracao - 0.01;
-    const selecao = ficam.map((f) => `between(t,${f.ini.toFixed(3)},${f.fim.toFixed(3)})`).join('+');
+    // gte/lt (e não between): cada trecho pega exatamente (fim-ini)*30 quadros, igual ao áudio
+    const meio = 0.5 / FPS;
+    const selecao = ficam.map((f) => `gte(t,${(f.ini - meio).toFixed(4)})*lt(t,${(f.fim - meio).toFixed(4)})`).join('+');
 
     // ---------- 2) VÍDEO ----------
     const partes = [];
-    let base = `[0:v]fps=30${temCortes ? `,select='${selecao}',setpts=N/FRAME_RATE/TB` : ''},setpts=PTS/${velocidade}`;
-    // Zoom: "pulsos" alterna 100%/108% a cada 2,5s (parece corte de câmera); "suave" aproxima devagar
-    const Z = { suave: `(1+0.10*min(t/${D.toFixed(2)},1))`, pulsos: `(1+0.08*mod(floor(t/2.5),2))` }[op.zoom];
+    // Velocidade: muda o tempo dos quadros e volta para 30 qps DENTRO do filtro
+    // (arredonda para o quadro mais próximo: a imagem não atrasa em relação ao som)
+    const acelerar = velocidade !== 1 ? `,setpts=PTS/${velocidade},fps=${FPS}` : '';
+    let base = `[0:v]fps=${FPS}${temCortes ? `,select='${selecao}',setpts=N/FRAME_RATE/TB` : ''}${acelerar}`;
+    // Zoom:
+    //  • "suave": aproxima até 10% com aceleração e freio (curva cosseno = movimento de câmera real)
+    //  • "pulsos": alterna 100%/108% a cada 2,5s (parece troca de câmera)
+    //  • "respirar": vai e volta 4% bem devagar (vídeo parado ganha vida sem cansar)
+    const zooms = {
+      suave: `(1+0.10*(1-cos(PI*min(t/${D.toFixed(2)},1)))/2)`,
+      pulsos: `(1+0.08*mod(floor(t/2.5),2))`,
+      respirar: `(1+0.04*(1-cos(2*PI*t/6))/2)`,
+    };
+    // Entrada "zoom": começa 14% mais perto e assenta em 0,5s (efeito "punch-in")
+    const punch = op.entrada === 'zoom' ? `(1+0.14*pow(max(0,1-t/0.5),3))` : '';
+    const Z = [zooms[op.zoom], punch].filter(Boolean).join('*');
     const zoom = (w, h) => (Z ? `,scale=w='trunc(${w}*${Z}/2)*2':h='trunc(${h}*${Z}/2)*2':eval=frame,crop=${w}:${h}` : '');
 
     if (formato === 'vertical-preencher') {
@@ -209,6 +277,7 @@ export async function editarVideo(entrada, saida, op = {}) {
     // Efeitos por cima: cor -> legendas -> textos
     const efeitos = [];
     if (CORES[op.cor]) efeitos.push(CORES[op.cor]);
+    if (GRAO[op.grao]) efeitos.push(GRAO[op.grao]); // antes das legendas: o texto fica limpo
 
     // Legendas animadas (.ass)
     const fonte = settings.fonte();
@@ -267,19 +336,45 @@ export async function editarVideo(entrada, saida, op = {}) {
       partes.push(`${ultimo}[logo]overlay=W-w-40:48[comLogo]`);
       ultimo = '[comLogo]';
     }
-    partes.push(`${ultimo}format=yuv420p[v]`);
+    // Transições de entrada e saída (fade do/para o preto)
+    const fades = [];
+    if (op.entrada === 'fade') fades.push('fade=t=in:st=0:d=0.4');
+    if (op.saida === 'fade' && D > 1.2) fades.push(`fade=t=out:st=${(D - 0.5).toFixed(3)}:d=0.5`);
+    partes.push(`${ultimo}${fades.length ? fades.join(',') + ',' : ''}format=yuv420p[v]`);
 
     // ---------- 3) ÁUDIO ----------
     let saidaAudio = null;
     if (audio) {
       const filtros = [];
-      if (temCortes) filtros.push(`aselect='${selecao}'`, 'asetpts=N/SR/TB');
-      filtros.push(`atempo=${velocidade}`, `volume=${volume}`);
-      if (sim(op.melhorarAudio)) filtros.push('highpass=f=80', 'afftdn=nf=-25', 'acompressor=threshold=-20dB:ratio=3:attack=5:release=80:makeup=2');
+      let entradaAudio = '[0:a]';
+      if (temCortes) {
+        // Cada trecho é recortado com precisão de amostra e ganha um micro-fade
+        // de 10 ms no começo e no fim: a emenda fica inaudível (sem "clique").
+        const n = ficam.length;
+        partes.push(`[0:a]aresample=48000,asplit=${n}${ficam.map((_, i) => `[s${i}]`).join('')}`);
+        ficam.forEach((f, i) => {
+          const dur = f.fim - f.ini;
+          partes.push(`[s${i}]atrim=start=${f.ini.toFixed(4)}:end=${f.fim.toFixed(4)},asetpts=PTS-STARTPTS,` +
+            `afade=t=in:d=${MICRO_FADE},afade=t=out:st=${(dur - MICRO_FADE).toFixed(4)}:d=${MICRO_FADE}[t${i}]`);
+        });
+        partes.push(`${ficam.map((_, i) => `[t${i}]`).join('')}concat=n=${n}:v=0:a=1[emendado]`);
+        entradaAudio = '[emendado]';
+      }
+      // atempo só quando a velocidade muda: na velocidade normal ele adiantaria o som em ~20 ms
+      if (velocidade !== 1) filtros.push(`atempo=${velocidade}`);
+      filtros.push(`volume=${volume}`);
+      if (sim(op.melhorarAudio)) {
+        const atraso = await medirLatenciaRuido();
+        filtros.push('aresample=48000', 'highpass=f=80', FILTRO_RUIDO);
+        if (atraso) filtros.push(`atrim=start_sample=${atraso}`, 'asetpts=PTS-STARTPTS'); // devolve a sincronia
+        filtros.push('acompressor=threshold=-20dB:ratio=3:attack=5:release=80:makeup=2');
+      }
       if (sim(op.normalizar) || sim(op.melhorarAudio)) filtros.push('loudnorm=I=-14:TP=-1.5:LRA=11');
       filtros.push('aresample=48000', 'aformat=sample_fmts=fltp:channel_layouts=stereo');
-      if (D > 1) filtros.push(`afade=t=out:st=${(D - 0.3).toFixed(2)}:d=0.3`);
-      partes.push(`[0:a]${filtros.join(',')}[voz]`);
+      if (op.entrada === 'fade') filtros.push('afade=t=in:d=0.4');
+      const fimAudio = op.saida === 'fade' ? 0.5 : 0.3;
+      if (D > 1.2) filtros.push(`afade=t=out:st=${(D - fimAudio).toFixed(3)}:d=${fimAudio}`);
+      partes.push(`${entradaAudio}${filtros.join(',')}[voz]`);
       saidaAudio = '[voz]';
     }
     if (musica) {

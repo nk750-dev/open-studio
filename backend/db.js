@@ -17,6 +17,7 @@ const VAZIO = {
   afiliados: [],     // seus links de afiliado
   cliques: [],       // cada clique nos links de afiliado
   musicas: [],       // biblioteca de músicas de fundo
+  lotes: [],         // produção em massa (fila de edição e cortes)
   configuracoes: {}, // configurações salvas pelo painel
 };
 

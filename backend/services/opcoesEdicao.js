@@ -12,8 +12,11 @@ import { settings } from './settings.js';
 // Valores aceitos em cada campo de escolha
 const PERMITIDOS = {
   formato: ['vertical', 'vertical-preencher', 'quadrado', 'horizontal'],
-  zoom: ['nenhum', 'suave', 'pulsos'],
-  cor: ['nenhum', 'vivo', 'cinema', 'quente', 'frio', 'pb'],
+  zoom: ['nenhum', 'suave', 'pulsos', 'respirar'],
+  cor: ['nenhum', 'vivo', 'cinema', 'teal', 'filme', 'quente', 'frio', 'sonho', 'pb', 'noir'],
+  grao: ['nao', 'leve', 'forte'],
+  entrada: ['nenhuma', 'fade', 'zoom'],
+  saida: ['nenhuma', 'fade'],
   legendaEstilo: ['karaoke', 'pop', 'caixa', 'neon', 'impacto', 'classico'],
   legendaPosicao: ['cima', 'centro', 'baixo'],
   removerSilencios: ['nao', 'natural', 'agressivo'],
