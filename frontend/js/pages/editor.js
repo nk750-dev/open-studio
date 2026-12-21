@@ -137,6 +137,7 @@ export default async function editor(el) {
           <div class="pilha" style="gap:14px">
             <label class="deslizante">Quadro do vídeo<output>0s</output><input type="range" id="segundo" min="0" max="${Math.max(0, (v.duracao || 1) - 0.2).toFixed(1)}" step="0.1" value="0" /></label>
             <label class="campo">Texto da capa<input id="texto-capa" maxlength="60" value="${esc(v.titulo || v.nome)}" /></label>
+            <label class="chave" id="linha-limpo" hidden><span class="txt"><b>Quadro limpo</b><small>Sem a legenda, o título e a logo do vídeo por trás do texto da capa</small></span><input type="checkbox" id="capa-limpa" checked /><span class="trilho"></span></label>
             <p class="sub" style="margin:0">Capas com 2 a 5 palavras grandes funcionam melhor no perfil.</p>
           </div>
         </div>`,
@@ -150,10 +151,12 @@ export default async function editor(el) {
       seg.style.setProperty('--p', `${(seg.value / seg.max) * 100}%`);
     };
     seg.oninput();
+    // Quadro limpo: só quando o app sabe de onde o vídeo veio (original ainda na biblioteca)
+    api(`/api/videos/${v.id}/capa-limpa`).then((r) => { j.querySelector('#linha-limpo').hidden = !r.disponivel; }).catch(() => {});
     j.querySelector('#gerar-capa').onclick = async (e) => {
       e.currentTarget.disabled = true;
       try {
-        const r = await api(`/api/videos/${v.id}/capa`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ segundo: seg.value, titulo: j.querySelector('#texto-capa').value }) });
+        const r = await api(`/api/videos/${v.id}/capa`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ segundo: seg.value, titulo: j.querySelector('#texto-capa').value, limpo: j.querySelector('#capa-limpa').checked && !j.querySelector('#linha-limpo').hidden }) });
         const img = j.querySelector('#capa-pronta');
         img.src = r.capa;
         img.hidden = false;

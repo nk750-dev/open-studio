@@ -294,7 +294,7 @@ export async function editarVideo(entrada, saida, op = {}) {
         const arqASS = path.join(os.tmpdir(), `os-legenda-${process.pid}-${Date.now()}.ass`);
         fs.writeFileSync(arqASS, gerarASS(palavras, {
           estilo: op.legendaEstilo, cor: op.legendaCor || settings.get('corDestaque'), posicao: op.legendaPosicao,
-          porBloco: op.legendaPalavras, maiusculas: op.legendaMaiusculas === undefined ? true : sim(op.legendaMaiusculas),
+          porBloco: op.legendaPalavras, tamanho: op.legendaTamanho, maiusculas: op.legendaMaiusculas === undefined ? true : sim(op.legendaMaiusculas),
           fonte: nomeDaFonte(fonte), largura: W, altura: H,
         }), 'utf8');
         temporarios.push(arqASS);
@@ -392,7 +392,12 @@ export async function editarVideo(entrada, saida, op = {}) {
     fs.writeFileSync(arqFiltro, partes.join(';\n'), 'utf8');
     temporarios.push(arqFiltro);
 
-    const qualidade = { alta: ['-preset', 'medium', '-crf', '18'], leve: ['-preset', 'veryfast', '-crf', '28'] }[op.qualidade] || ['-preset', 'veryfast', '-crf', '23'];
+    // Qualidade com TETO de bitrate: sem teto, o grão de filme (ruído) faz um vídeo de 1 min passar de 700 MB.
+    // 12 Mbps em 1080x1920 já é o máximo que TikTok/Reels/Shorts aproveitam (eles recomprimem depois).
+    const qualidade = {
+      alta: ['-preset', 'medium', '-crf', '18', '-maxrate', '12M', '-bufsize', '24M'],
+      leve: ['-preset', 'veryfast', '-crf', '28', '-maxrate', '4M', '-bufsize', '8M'],
+    }[op.qualidade] || ['-preset', 'veryfast', '-crf', '23', '-maxrate', '8M', '-bufsize', '16M'];
     const args = ['-y', '-hide_banner'];
     if (inicio > 0) args.push('-ss', String(inicio));
     args.push('-t', String(duracao), '-i', entrada, ...entradas, '-filter_complex_script', arqFiltro, '-map', '[v]');
@@ -406,7 +411,8 @@ export async function editarVideo(entrada, saida, op = {}) {
         if (m && op.onProgresso) op.onProgresso(Math.min(99, ((+m[1] * 3600 + +m[2] * 60 + +m[3]) / D) * 100));
       },
     });
-    return { saida, duracao: D, cortados: duracao - duracaoCortada };
+    // "fonte": como achar, no vídeo original, qualquer instante do vídeo final (usado pela capa sem legenda)
+    return { saida, duracao: D, cortados: duracao - duracaoCortada, fonte: { inicio, velocidade, trechos: ficam.map((f) => [f.ini, f.fim]) } };
   } finally {
     for (const t of temporarios) fs.rmSync(t, { force: true });
   }
@@ -418,6 +424,36 @@ export async function gerarMiniatura(video, imagem, segundo = 1) {
   const s = dur ? Math.min(segundo, Math.max(0, dur - 0.1)) : 0;
   await rodar('ffmpeg', ['-y', '-ss', String(s), '-i', video, '-frames:v', '1', '-vf', 'scale=360:-2', imagem]);
   return imagem;
+}
+
+// Opções que definem a IMAGEM do vídeo (sem textos): guardadas para refazer um quadro limpo
+const VISUAIS = ['formato', 'enquadramento', 'zoom', 'cor', 'grao'];
+export const opcoesVisuais = (op = {}) => Object.fromEntries(VISUAIS.filter((k) => op[k] !== undefined).map((k) => [k, op[k]]));
+
+/**
+ * Instante do vídeo FINAL -> instante no vídeo ORIGINAL.
+ * @param {{inicio:number, velocidade:number, trechos:Array<[number,number]>}} fonte
+ */
+export function instanteNaFonte(fonte, segundoFinal) {
+  const t = Math.max(0, Number(segundoFinal) || 0) * (fonte.velocidade || 1);
+  let acumulado = 0;
+  for (const [ini, fim] of fonte.trechos) {
+    if (t <= acumulado + (fim - ini)) return fonte.inicio + ini + (t - acumulado);
+    acumulado += fim - ini;
+  }
+  const ultimo = fonte.trechos.at(-1);
+  return fonte.inicio + (ultimo ? ultimo[1] : 0);
+}
+
+/**
+ * Quadro LIMPO: o mesmo enquadramento, cor e grão do vídeo final, mas sem legenda,
+ * título, @, logo e barra. Renderiza 0,3s do original e devolve um .mp4 curtinho.
+ */
+export async function trechoLimpo(original, segundoNaFonte, visual, saida) {
+  return editarVideo(original, saida, {
+    ...visual, inicio: Math.max(0, segundoNaFonte), duracao: 0.3, legendas: [], titulo: '', rodape: '',
+    barraProgresso: 'nao', removerSilencios: 'nao', removerVicios: 'nao', entrada: 'nenhuma', saida: 'nenhuma', qualidade: 'alta',
+  });
 }
 
 /**

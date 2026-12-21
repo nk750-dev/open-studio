@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@500;700;800&display=swap");html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="720" height="1280"></canvas>
+<script>
+// ============================================================
+// Motor de cenas espaciais (original). desenhar(t) é determinístico:
+// o mesmo t sempre gera o mesmo quadro (para gravar quadro a quadro).
+// ============================================================
+const W = 720, H = 1280, cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const TAU = Math.PI * 2;
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const ease = (x) => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+const lerp = (a, b, k) => a + (b - a) * k;
+
+// ---------- Estrelas (3 camadas) e nebulosa pré-renderizadas ----------
+const R0 = rng(7);
+const estrelas = Array.from({ length: 900 }, () => ({ x: R0() * W * 1.6 - W * .3, y: R0() * H * 1.4 - H * .2, r: Math.pow(R0(), 3) * 1.9 + .35, c: R0(), camada: R0() < .6 ? .2 : R0() < .8 ? .5 : 1, fase: R0() * TAU }));
+function nebulosa(cores, seed) {
+  const o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d'); const r = rng(seed);
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 70; i++) {
+    const x = r() * W, y = r() * H, rad = 80 + r() * 320, cor = cores[Math.floor(r() * cores.length)];
+    const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, cor.replace('A', (.05 + r() * .07).toFixed(3))); gr.addColorStop(1, cor.replace('A', '0'));
+    g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  return o;
+}
+const NEB = {
+  azul: nebulosa(['rgba(40,90,255,A)', 'rgba(0,180,255,A)', 'rgba(90,40,200,A)'], 11),
+  roxo: nebulosa(['rgba(150,40,255,A)', 'rgba(255,40,160,A)', 'rgba(40,80,255,A)'], 12),
+  laranja: nebulosa(['rgba(255,120,40,A)', 'rgba(255,60,30,A)', 'rgba(120,30,160,A)'], 13),
+  frio: nebulosa(['rgba(30,60,140,A)', 'rgba(20,120,160,A)'], 14),
+};
+function fundo(t, { neb = 'azul', vel = 1, zoom = 1, nebA = 1 } = {}) {
+  ctx.fillStyle = '#020208'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.globalAlpha = nebA; ctx.translate(W / 2, H / 2); ctx.scale(zoom * 1.3, zoom * 1.3); ctx.rotate(t * .004); ctx.drawImage(NEB[neb], -W / 2, -H / 2); ctx.restore();
+  for (const s of estrelas) {
+    let x = ((s.x - t * 6 * vel * s.camada) % (W * 1.6) + W * 1.6) % (W * 1.6) - W * .3;
+    const y = s.y;
+    const px = W / 2 + (x - W / 2) * zoom, py = H / 2 + (y - H / 2) * zoom;
+    const brilho = .55 + .45 * Math.sin(t * 2 + s.fase);
+    ctx.fillStyle = s.c < .15 ? `rgba(255,200,160,${brilho})` : s.c < .3 ? `rgba(170,200,255,${brilho})` : `rgba(255,255,255,${brilho * .9})`;
+    ctx.beginPath(); ctx.arc(px, py, s.r * (s.camada === 1 ? 1.2 : .8), 0, TAU); ctx.fill();
+  }
+}
+function brilho(x, y, r, cor, a = 1) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, cor.replace('A', a)); g.addColorStop(.25, cor.replace('A', a * .35)); g.addColorStop(1, cor.replace('A', 0));
+  ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function vinheta(a = .75) {
+  const g = ctx.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, H * .75); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${a})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+
+// ---------- Planeta gasoso com faixas ----------
+function planeta(cx, cy, R, t, { base = ['#3a7bff', '#0b2a8a', '#020b33'], faixa = 'rgba(140,200,255,A)', luz = [-1, -.6], atm = 'rgba(90,170,255,A)', vel = 1, seed = 3 } = {}) {
+  const r = rng(seed);
+  brilho(cx, cy, R * 1.35, atm, .55);
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.clip();
+  const g = ctx.createRadialGradient(cx + luz[0] * R * .45, cy + luz[1] * R * .45, R * .1, cx, cy, R * 1.05);
+  g.addColorStop(0, base[0]); g.addColorStop(.6, base[1]); g.addColorStop(1, base[2]); ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+  // Faixas de nuvens que "giram" (deslocam na horizontal)
+  for (let i = 0; i < 26; i++) {
+    const yy = cy - R + (i + .5) * (2 * R / 26) + Math.sin(i * 1.7) * 6;
+    const amp = 4 + r() * 10, k = .01 + r() * .02, a = .05 + r() * .16, v = (20 + r() * 50) * vel * (r() < .5 ? 1 : -1);
+    ctx.beginPath();
+    for (let x = cx - R; x <= cx + R; x += 8) {
+      const y = yy + Math.sin((x + t * v) * k + i) * amp;
+      x === cx - R ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = faixa.replace('A', a); ctx.lineWidth = 6 + r() * 16; ctx.stroke();
+  }
+  // Lado escuro (terminador)
+  const s = ctx.createLinearGradient(cx + luz[0] * R, cy + luz[1] * R, cx - luz[0] * R, cy - luz[1] * R);
+  s.addColorStop(0, 'rgba(0,0,0,0)'); s.addColorStop(.55, 'rgba(0,0,8,.35)'); s.addColorStop(1, 'rgba(0,0,10,.93)');
+  ctx.fillStyle = s; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+  ctx.restore();
+  // Borda iluminada da atmosfera
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.lineWidth = 3; ctx.strokeStyle = atm.replace('A', .5); ctx.stroke(); ctx.restore();
+}
+function estrelaMae(x, y, r, t) {
+  brilho(x, y, r * 9, 'rgba(255,170,90,A)', .55); brilho(x, y, r * 3, 'rgba(255,230,190,A)', .95);
+  ctx.fillStyle = '#fff8ee'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,210,160,.18)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + t * .05; ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * r * 14, y - Math.sin(a) * r * 14); ctx.lineTo(x + Math.cos(a) * r * 14, y + Math.sin(a) * r * 14); ctx.stroke(); }
+  ctx.restore();
+}
+
+// ============================================================
+// CENAS — cada uma recebe (t local, duração da cena)
+// ============================================================
+const CENAS = {
+  planetaAzul(t, D) {
+    const z = 1 + .12 * ease(t / Math.max(D, 1));
+    fundo(t, { neb: 'azul', zoom: z });
+    estrelaMae(150, 230, 16, t);
+    ctx.save(); ctx.translate(W / 2, H * .56); ctx.scale(z, z); ctx.translate(-W / 2, -H * .56);
+    planeta(W * .55, H * .58, 300, t, { luz: [-.8, -.7] });
+    ctx.restore();
+    // vidro voando de lado na frente do planeta (leve)
+    const r = rng(9); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 55; i++) { const y = H * .3 + r() * H * .6, v = 500 + r() * 700, x = ((r() * 2000 + t * v) % (W + 400)) - 200, l = 40 + r() * 90; const g = ctx.createLinearGradient(x - l, y, x, y); g.addColorStop(0, 'rgba(160,220,255,0)'); g.addColorStop(1, `rgba(220,245,255,${.12 + r() * .25})`); ctx.strokeStyle = g; ctx.lineWidth = 1 + r() * 1.5; ctx.beginPath(); ctx.moveTo(x - l, y + l * .05); ctx.lineTo(x, y); ctx.stroke(); }
+    ctx.restore(); vinheta();
+  },
+  nuvensVidro(t, D) {
+    // dentro da atmosfera: camadas de nuvem azul e cacos de vidro a 8.000 km/h
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#04103a'); g.addColorStop(.5, '#0b3aa8'); g.addColorStop(1, '#02081f'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const r = rng(21);
+    for (let i = 0; i < 40; i++) { const y = r() * H, rad = 120 + r() * 260, v = 200 + r() * 400, x = ((r() * 3000 + t * v) % (W + rad * 2)) - rad; const gr = ctx.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(120,190,255,${.08 + r() * .1})`); gr.addColorStop(1, 'rgba(120,190,255,0)'); ctx.fillStyle = gr; ctx.save(); ctx.translate(x, y); ctx.scale(2.4, .5); ctx.translate(-x, -y); ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2); ctx.restore(); }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 260; i++) {
+      const y = r() * H, v = 900 + r() * 1600, prof = .4 + r() * .9, x = ((r() * 5000 + t * v * prof) % (W + 600)) - 300, l = (50 + r() * 200) * prof;
+      const gg = ctx.createLinearGradient(x - l, y, x, y); gg.addColorStop(0, 'rgba(180,230,255,0)'); gg.addColorStop(1, `rgba(235,250,255,${(.15 + r() * .5) * prof})`);
+      ctx.strokeStyle = gg; ctx.lineWidth = (.8 + r() * 2.2) * prof; ctx.beginPath(); ctx.moveTo(x - l, y - l * .03); ctx.lineTo(x, y); ctx.stroke();
+      if (r() < .12) { ctx.fillStyle = `rgba(255,255,255,${.6 * prof})`; ctx.beginPath(); ctx.arc(x, y, 2 * prof, 0, TAU); ctx.fill(); }
+    }
+    ctx.restore(); vinheta(.6);
+  },
+  pulsar(t, D) {
+    fundo(t, { neb: 'roxo', vel: .3 });
+    const cx = W / 2, cy = H * .5, ang = t * 2.2;
+    // linhas do campo magnético
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(.35); ctx.strokeStyle = 'rgba(150,120,255,.18)'; ctx.lineWidth = 1.5;
+    for (let i = 1; i <= 6; i++) { ctx.beginPath(); ctx.ellipse(0, 0, 30 + i * 34, 12 + i * 70, 0, 0, TAU); ctx.stroke(); }
+    ctx.restore();
+    // feixes girando (cone)
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(cx, cy);
+    for (const lado of [0, Math.PI]) {
+      const a = ang + lado, L = 900, ab = .09;
+      const g = ctx.createLinearGradient(0, 0, Math.cos(a) * L, Math.sin(a) * L); g.addColorStop(0, 'rgba(190,220,255,.75)'); g.addColorStop(.35, 'rgba(120,160,255,.25)'); g.addColorStop(1, 'rgba(120,160,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a - ab) * L, Math.sin(a - ab) * L); ctx.lineTo(Math.cos(a + ab) * L, Math.sin(a + ab) * L); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    const flash = Math.pow(Math.max(0, Math.cos(ang * 2)), 40);
+    brilho(cx, cy, 260, 'rgba(120,170,255,A)', .5 + flash * .5);
+    brilho(cx, cy, 70, 'rgba(230,240,255,A)', 1);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 14, 0, TAU); ctx.fill();
+    if (flash > .05) { ctx.fillStyle = `rgba(200,220,255,${flash * .25})`; ctx.fillRect(0, 0, W, H); }
+    vinheta();
+  },
+  supernova(t, D) {
+    fundo(t, { neb: 'laranja', vel: .4, nebA: .7 });
+    const cx = W / 2, cy = H * .5, k = t / D;
+    const inch = ease(k / .3), exp = Math.max(0, (k - .3) / .7);
+    if (exp <= 0) {
+      const R = 60 + inch * 70, tremor = Math.sin(t * 40) * inch * 3;
+      brilho(cx, cy, R * 4, 'rgba(255,120,50,A)', .6); ctx.fillStyle = '#ffd7a8'; ctx.beginPath(); ctx.arc(cx + tremor, cy, R, 0, TAU); ctx.fill();
+      brilho(cx, cy, R * 1.3, 'rgba(255,240,220,A)', .8);
+    } else {
+      const fl = Math.max(0, 1 - exp * 6);
+      if (fl > 0) { ctx.fillStyle = `rgba(255,250,240,${fl})`; ctx.fillRect(0, 0, W, H); }
+      const R = 40 + Math.pow(exp, .6) * 620, r = rng(31);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 520; i++) { const a = r() * TAU, d = R * (.75 + r() * .35), x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d; ctx.fillStyle = r() < .5 ? `rgba(255,150,70,${.5 * (1 - exp * .6)})` : `rgba(120,170,255,${.45 * (1 - exp * .6)})`; ctx.beginPath(); ctx.arc(x, y, 1 + r() * 3.5, 0, TAU); ctx.fill(); }
+      ctx.lineWidth = 18; ctx.strokeStyle = `rgba(255,160,90,${.35 * (1 - exp)})`; ctx.beginPath(); ctx.arc(cx, cy, R * .9, 0, TAU); ctx.stroke();
+      ctx.restore();
+      brilho(cx, cy, 60, 'rgba(200,220,255,A)', .9); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, TAU); ctx.fill();
+    }
+    vinheta();
+  },
+  radar(t, D) {
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#01030c'); g.addColorStop(.75, '#0a1330'); g.addColorStop(1, '#152040'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.globalAlpha = .9; for (const s of estrelas.slice(0, 500)) { if (s.y > H * .72) continue; ctx.fillStyle = `rgba(255,255,255,${.4 + .4 * Math.sin(t + s.fase)})`; ctx.beginPath(); ctx.arc((s.x + t * 3) % W, s.y * .7, s.r * .8, 0, TAU); ctx.fill(); } ctx.restore();
+    // antena (silhueta) e colinas
+    ctx.fillStyle = '#03050c'; ctx.beginPath(); ctx.moveTo(0, H * .8); for (let x = 0; x <= W; x += 20) ctx.lineTo(x, H * .8 - Math.sin(x * .01) * 25 - Math.sin(x * .03) * 8); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    ctx.save(); ctx.translate(W * .38, H * .74); ctx.rotate(-.5); ctx.fillStyle = '#03050c'; ctx.beginPath(); ctx.ellipse(0, 0, 150, 55, 0, Math.PI, TAU); ctx.fill(); ctx.strokeStyle = '#03050c'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-90, -20); ctx.lineTo(0, -150); ctx.lineTo(90, -20); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = '#03050c'; ctx.fillRect(W * .38 - 8, H * .74, 16, H * .1);
+    // pulso a cada 1,33 s (como o primeiro pulsar)
+    const per = 1.337, fase = (t % per) / per;
+    brilho(W * .65, H * .22, 120 * (1 + fase), 'rgba(120,255,180,A)', (1 - fase) * .35);
+    ctx.fillStyle = 'rgba(0,10,8,.8)'; ctx.fillRect(40, H * .84, W - 80, 150); ctx.strokeStyle = 'rgba(120,255,180,.35)'; ctx.lineWidth = 2; ctx.strokeRect(40, H * .84, W - 80, 150);
+    ctx.strokeStyle = 'rgba(120,255,170,.95)'; ctx.lineWidth = 2.5; ctx.beginPath();
+    const r = rng(5);
+    for (let x = 0; x <= W - 80; x += 3) { const tt = t - (W - 80 - x) / 260; const f = ((tt % per) + per) % per; const pico = f < .06 ? Math.sin(f / .06 * Math.PI) * 55 : 0; const y = H * .84 + 85 - pico - (r() - .5) * 7; x === 0 ? ctx.moveTo(40 + x, y) : ctx.lineTo(40 + x, y); }
+    ctx.stroke(); vinheta(.5);
+  },
+  voyager(t, D) {
+    fundo(t, { neb: 'frio', vel: .5, nebA: .6 });
+    brilho(W * .2, H * .16, 18, 'rgba(120,180,255,A)', .9); ctx.fillStyle = '#9cc4ff'; ctx.beginPath(); ctx.arc(W * .2, H * .16, 2.5, 0, TAU); ctx.fill(); // pálido ponto azul
+    const cx = W * .55 + Math.sin(t * .2) * 15, cy = H * .55 + Math.cos(t * .17) * 10, s = 1 + t * .006;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); ctx.rotate(-.25 + Math.sin(t * .1) * .05);
+    ctx.strokeStyle = '#c9cdd6'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-320, 150); ctx.stroke(); // magnetômetro
+    ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 30); ctx.lineTo(160, 170); ctx.stroke(); ctx.fillStyle = '#6b6f7a'; ctx.fillRect(150, 160, 34, 60); // RTG
+    ctx.fillStyle = '#b8902f'; ctx.fillRect(-40, 10, 80, 50); ctx.fillStyle = '#d9b45a'; ctx.fillRect(-40, 10, 80, 12); // corpo
+    const g = ctx.createRadialGradient(-20, -60, 10, 0, -40, 140); g.addColorStop(0, '#ffffff'); g.addColorStop(.7, '#cfd5e0'); g.addColorStop(1, '#7b8190');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, -40, 130, 46, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#8d93a1'; ctx.lineWidth = 2; ctx.stroke(); // antena
+    ctx.fillStyle = '#d4af37'; ctx.beginPath(); ctx.arc(-25, 38, 12, 0, TAU); ctx.fill(); // disco de ouro
+    ctx.restore();
+    brilho(W - 40, H * .5, 500, 'rgba(255,190,120,A)', .08); vinheta(.8);
+  },
+  sinal(t, D) {
+    fundo(t, { neb: 'frio', vel: .2, nebA: .5 });
+    const ex = W * .22, ey = H * .78, vx = W * .8, vy = H * .2;
+    planeta(ex, ey, 70, t, { base: ['#5aa0ff', '#1e4fb0', '#061a4a'], faixa: 'rgba(255,255,255,A)', luz: [.7, -.7], atm: 'rgba(120,190,255,A)', vel: .3, seed: 4 });
+    ctx.setLineDash([4, 10]); ctx.strokeStyle = 'rgba(160,200,255,.3)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(vx, vy); ctx.stroke(); ctx.setLineDash([]);
+    const a = Math.atan2(vy - ey, vx - ex), L = Math.hypot(vx - ex, vy - ey);
+    for (let i = 0; i < 4; i++) {
+      const k = ((t * .18 + i / 4) % 1), px = ex + Math.cos(a) * L * k, py = ey + Math.sin(a) * L * k;
+      ctx.strokeStyle = `rgba(140,255,200,${.9 * (1 - Math.abs(k - .5) * 1.2)})`; ctx.lineWidth = 3;
+      for (let j = 0; j < 3; j++) { ctx.beginPath(); ctx.arc(px, py, 14 + j * 11, a - .6, a + .6); ctx.stroke(); }
+    }
+    brilho(vx, vy, 40, 'rgba(255,220,160,A)', .7); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(vx, vy, 4, 0, TAU); ctx.fill();
+    vinheta(.6);
+  },
+  disco(t, D) {
+    fundo(t, { neb: 'laranja', vel: .2, nebA: .45 });
+    const cx = W / 2, cy = H * .5, R = 280, ang = t * .5;
+    brilho(cx, cy, R * 1.5, 'rgba(255,190,80,A)', .25);
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, .92 + Math.sin(t * .3) * .05); ctx.rotate(ang);
+    const g = ctx.createRadialGradient(0, 0, 20, 0, 0, R); g.addColorStop(0, '#8a6a1c'); g.addColorStop(.3, '#e7c25a'); g.addColorStop(.7, '#b8902f'); g.addColorStop(1, '#6d5214');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
+    for (let i = 0; i < 70; i++) { ctx.strokeStyle = `rgba(60,40,5,${i % 3 ? .12 : .22})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, 100 + i * 2.6, 0, TAU); ctx.stroke(); }
+    ctx.fillStyle = '#c9a443'; ctx.beginPath(); ctx.arc(0, 0, 90, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(70,50,10,.7)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(-30, -25, 18, 0, TAU); ctx.stroke(); for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(25, -45 + i * 8); ctx.lineTo(60, -45 + i * 8); ctx.stroke(); }
+    for (let i = 0; i < 14; i++) { const a = i * TAU / 14; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 10 + 0, Math.sin(a) * 10 + 30); ctx.lineTo(Math.cos(a) * (20 + (i % 4) * 8), Math.sin(a) * (20 + (i % 4) * 8) + 30); ctx.stroke(); }
+    ctx.fillStyle = '#2a1d05'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.fill();
+    ctx.restore();
+    // reflexo que passa
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.clip();
+    const hx = cx + Math.cos(t * .6) * R * .8; const hg = ctx.createLinearGradient(hx - 120, cy - R, hx + 120, cy + R); hg.addColorStop(0, 'rgba(255,255,255,0)'); hg.addColorStop(.5, 'rgba(255,245,210,.35)'); hg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = hg; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    ctx.restore(); vinheta();
+  },
+  buracoNegro(t, D, op = {}) {
+    const z = op.zoom ?? (1 + .1 * ease(t / Math.max(D, 1)));
+    fundo(t, { neb: 'laranja', vel: .25, zoom: z, nebA: .5 });
+    buraco(W / 2, H * .5, 120 * z, t, op.escala ?? 1);
+    vinheta(.8);
+  },
+  espaguete(t, D) {
+    fundo(t, { neb: 'laranja', vel: .3, nebA: .4 });
+    const cx = W / 2, cy = H * .7;
+    buraco(cx, cy, 85, t, .8);
+    // um "fio" de matéria esticado, em espiral, caindo
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 700; i++) {
+      const k = ((i / 700) + t * .08) % 1; // 0 = longe, 1 = horizonte
+      const a = -1.2 + k * 7.5, rr = lerp(560, 95, Math.pow(k, .7));
+      const x = cx + Math.cos(a) * rr * .9, y = cy + Math.sin(a) * rr * .35 - (1 - k) * 380;
+      const esticar = 1 + k * 7;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 2); ctx.scale(1, esticar);
+      ctx.fillStyle = `rgba(255,${Math.round(lerp(230, 120, k))},${Math.round(lerp(200, 60, k))},${.55 * (1 - k * .5)})`; ctx.beginPath(); ctx.arc(0, 0, lerp(2.6, 1, k), 0, TAU); ctx.fill(); ctx.restore();
+    }
+    ctx.restore(); vinheta(.8);
+  },
+  relogio(t, D) {
+    fundo(t, { neb: 'laranja', vel: .1, nebA: .35 });
+    const k = ease(t / D);
+    buraco(W / 2, H * 1.02, 260, t, 1.2);
+    const cx = W / 2, cy = H * .42, R = 190;
+    const tempo = 6 * (1 - Math.exp(-t * .45)) / .45; // ponteiros desacelerando
+    const vermelho = Math.round(lerp(255, 255, k)), verde = Math.round(lerp(240, 90, k)), azul = Math.round(lerp(230, 50, k));
+    ctx.save(); ctx.globalAlpha = 1 - k * .55;
+    brilho(cx, cy, R * 1.6, `rgba(${vermelho},${verde},${azul},A)`, .18);
+    ctx.strokeStyle = `rgb(${vermelho},${verde},${azul})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
+    for (let i = 0; i < 60; i++) { const a = i * TAU / 60, l = i % 5 ? 10 : 24; ctx.lineWidth = i % 5 ? 2 : 4; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (R - 8), cy + Math.sin(a) * (R - 8)); ctx.lineTo(cx + Math.cos(a) * (R - 8 - l), cy + Math.sin(a) * (R - 8 - l)); ctx.stroke(); }
+    const ponteiro = (a, l, w) => { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a - Math.PI / 2) * l, cy + Math.sin(a - Math.PI / 2) * l); ctx.stroke(); };
+    ponteiro(tempo * TAU / 60 * 6, R * .85, 2); ponteiro(tempo * TAU / 60 * .5, R * .7, 5); ponteiro(tempo * TAU / 720 * .5, R * .5, 8);
+    ctx.fillStyle = `rgb(${vermelho},${verde},${azul})`; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, TAU); ctx.fill();
+    ctx.restore(); vinheta(.75);
+  },
+  terraGps(t, D) {
+    fundo(t, { neb: 'azul', vel: .2, nebA: .4 });
+    const cx = W / 2, cy = H * .55, R = 210;
+    planeta(cx, cy, R, t, { base: ['#4f9cff', '#1c56c4', '#041a4f'], faixa: 'rgba(255,255,255,A)', luz: [-.6, -.7], atm: 'rgba(110,190,255,A)', vel: .25, seed: 8 });
+    // continentes simples
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.clip(); const r = rng(44);
+    for (let i = 0; i < 9; i++) { const x = cx - R + ((r() * 2 * R + t * 14) % (2 * R + 200)) - 100, y = cy - R * .7 + r() * R * 1.4; ctx.fillStyle = 'rgba(60,140,80,.55)'; ctx.beginPath(); ctx.ellipse(x, y, 40 + r() * 70, 25 + r() * 45, r() * 3, 0, TAU); ctx.fill(); }
+    const s = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R); s.addColorStop(.45, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgba(0,0,10,.85)'); ctx.fillStyle = s; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    ctx.restore();
+    const alvo = [cx - 40, cy - 60];
+    for (let i = 0; i < 6; i++) {
+      const a = t * (.25 + i * .03) + i * 1.05, rx = R * 1.7, ry = R * (.45 + (i % 3) * .2), rot = i * .5;
+      const x = cx + Math.cos(a) * rx * Math.cos(rot) - Math.sin(a) * ry * Math.sin(rot), y = cy + Math.cos(a) * rx * Math.sin(rot) + Math.sin(a) * ry * Math.cos(rot);
+      ctx.strokeStyle = 'rgba(150,200,255,.12)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, rot, 0, TAU); ctx.stroke();
+      const pulso = (Math.sin(t * 3 + i) + 1) / 2;
+      ctx.strokeStyle = `rgba(120,255,200,${.15 + pulso * .35})`; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(alvo[0], alvo[1]); ctx.stroke();
+      ctx.fillStyle = '#dfe8ff'; ctx.fillRect(x - 3, y - 3, 6, 6); ctx.fillStyle = '#3f6fd8'; ctx.fillRect(x - 14, y - 2, 9, 4); ctx.fillRect(x + 5, y - 2, 9, 4);
+    }
+    brilho(alvo[0], alvo[1], 30, 'rgba(120,255,200,A)', .9);
+    vinheta(.6);
+  },
+  evaporacao(t, D) {
+    fundo(t, { neb: 'frio', vel: .15, nebA: .35 });
+    const k = ease(t / D), esc = lerp(1.15, .55, k);
+    buraco(W / 2, H * .5, 120 * esc, t, esc);
+    const r = rng(61); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 160; i++) { const a = r() * TAU, v = 30 + r() * 70, f = ((r() * 10 + t) * v) % 520, d = 140 * esc + f; ctx.fillStyle = `rgba(200,220,255,${.5 * (1 - f / 520)})`; ctx.beginPath(); ctx.arc(W / 2 + Math.cos(a) * d, H * .5 + Math.sin(a) * d * .9, 1.4, 0, TAU); ctx.fill(); }
+    ctx.restore(); vinheta(.8);
+  },
+  galaxia(t, D) {
+    const k = t / D;
+    ctx.fillStyle = '#010106'; ctx.fillRect(0, 0, W, H);
+    for (const s of estrelas.slice(0, 300)) { ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(s.x % W, s.y % H, s.r * .7, 0, TAU); ctx.fill(); }
+    const cx = W / 2, cy = H * .48, z = lerp(1.25, .85, ease(k)), r = rng(77);
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(z, z * .62); ctx.rotate(t * .06); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 4200; i++) {
+      const braco = i % 2, d = Math.pow(r(), 1.6) * 420, a = Math.log(d + 15) * 2.3 + braco * Math.PI + (r() - .5) * (.9 - d / 900), x = Math.cos(a) * d, y = Math.sin(a) * d;
+      const c = d < 70 ? `rgba(255,220,170,${.5})` : r() < .25 ? `rgba(255,160,200,.35)` : `rgba(170,200,255,.45)`;
+      ctx.fillStyle = c; ctx.fillRect(x, y, 1.6, 1.6);
+    }
+    ctx.restore();
+    brilho(cx, cy, 160 * z, 'rgba(255,210,150,A)', .55); brilho(cx, cy, 40 * z, 'rgba(255,245,230,A)', .95);
+    // as estrelas vão apagando no fim
+    if (k > .55) { ctx.fillStyle = `rgba(0,0,0,${ease((k - .55) / .45) * .85})`; ctx.fillRect(0, 0, W, H); }
+    vinheta(.8);
+  },
+};
+
+
+// ============================================================
+// CENAS DE MARKETING (telas do app, capas, perfil, guia, cartão final)
+// ============================================================
+const IMGS = {};
+window.carregarImagens = (lista) => Promise.all([document.fonts.load('700 54px "Space Grotesk"'), document.fonts.load('500 30px "Space Grotesk"'), document.fonts.load('500 30px Inter'), document.fonts.load('800 32px Inter')].concat(lista.map((src) => new Promise((ok) => { const i = new Image(); i.onload = () => { IMGS[src] = i; ok(); }; i.onerror = () => ok(); i.src = src; }))));
+const BR = '#ff7a3d';
+function fundoOS(t) {
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#16121f'); g.addColorStop(1, '#0b0910'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  brilho(W * .85, H * .1, 520, 'rgba(255,122,61,A)', .22); brilho(W * .1, H * .9, 520, 'rgba(120,80,255,A)', .16);
+  ctx.strokeStyle = 'rgba(255,255,255,.035)'; ctx.lineWidth = 1;
+  for (let x = ((t * 8) % 48); x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = ((t * 8) % 48); y < H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+function retArred(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function marcaOS(x, y, s) { retArred(x, y, s, s, s * .26); ctx.fillStyle = BR; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = s * .1; ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, s * .24, 0, TAU); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, s * .07, 0, TAU); ctx.fill(); }
+Object.assign(CENAS, {
+  // Tela do app numa janela de navegador, com zoom lento até a área de foco
+  tela(t, D, c) {
+    fundoOS(t);
+    const img = IMGS[c.img]; if (!img) return;
+    const entra = t < .55 ? 1 - Math.pow(1 - t / .55, 3) : 1; ctx.save(); ctx.translate(W / 2, H * .45); ctx.scale(.9 + .1 * entra + (t < .55 ? Math.sin(t / .55 * Math.PI) * .02 : 0), .9 + .1 * entra); ctx.translate(-W / 2, -H * .45);
+    const k = ease(t / Math.max(D, .1));
+    const [cx, cy, wf] = c.foco || [0.5, 0.5, 1];
+    const jw = W * .94, jx = (W - jw) / 2, jy = H * .145, jh = H * .6;
+    // janela
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 20; retArred(jx, jy, jw, jh, 18); ctx.fillStyle = '#121019'; ctx.fill(); ctx.restore();
+    retArred(jx, jy, jw, jh, 18); ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#1d1828'; retArred(jx, jy, jw, 34, 18); ctx.fill(); ctx.fillRect(jx, jy + 18, jw, 16);
+    ['#ff5f57', '#febc2e', '#28c840'].forEach((cor, i) => { ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(jx + 22 + i * 18, jy + 17, 5.5, 0, TAU); ctx.fill(); });
+    ctx.fillStyle = 'rgba(255,255,255,.07)'; retArred(jx + 90, jy + 8, jw - 180, 18, 9); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.font = '500 11px Inter'; ctx.textAlign = 'center'; ctx.fillText('localhost:3000 · Open Studio', W / 2, jy + 21);
+    // conteúdo: a "câmera" aproxima devagar até a área de foco (sempre preenchendo a janela)
+    const area = { x: jx + 6, y: jy + 38, w: jw - 12, h: jh - 44 }, ar = area.w / area.h, iw = img.width, ih = img.height;
+    const recorte = (w) => { let rw = w * iw, rh = rw / ar; if (rh > ih) { rh = ih; rw = ih * ar; } return { w: rw, h: rh, x: Math.min(Math.max(0, cx * iw - rw / 2), iw - rw), y: Math.min(Math.max(0, cy * ih - rh / 2), ih - rh) }; };
+    const r0 = recorte(Math.min(1, wf * 1.5)), r1 = recorte(wf);
+    const sx = lerp(r0.x, r1.x, k), sy = lerp(r0.y, r1.y, k), sw = lerp(r0.w, r1.w, k), sh = lerp(r0.h, r1.h, k);
+    ctx.save(); retArred(area.x, area.y, area.w, area.h, 10); ctx.clip();
+    ctx.drawImage(img, sx, sy, sw, sh, area.x, area.y, area.w, area.h);
+    // ---- INTERAÇÃO: cursor que clica, holofote e balão em cada alvo ----
+    const naTela = (fx, fy) => [area.x + (fx * iw - sx) / sw * area.w, area.y + (fy * ih - sy) / sh * area.h];
+    const alvos = (c.alvos || []).map((al, i, arr) => ({ x: al[0], y: al[1], txt: al[2], t: D * (arr.length === 1 ? .38 : .25 + i * .42) }));
+    let ativo = null, cursor = [W * .9, H * .9];
+    for (let i = 0; i < alvos.length; i++) {
+      const al = alvos[i], prev = i ? naTela(alvos[i - 1].x, alvos[i - 1].y) : [W * .92, H * .82];
+      const [px, py] = naTela(al.x, al.y), ini = al.t - .75;
+      if (t >= ini) { const e = ease((t - ini) / .75); cursor = [lerp(prev[0], px, e), lerp(prev[1], py, e) ]; }
+      if (t >= al.t) ativo = { ...al, px, py, dt: t - al.t };
+    }
+    if (ativo) {
+      const fora = alvos.find((x) => x.t > ativo.t);
+      const vis = ease(ativo.dt / .35) * (fora ? 1 - ease((t - (fora.t - .75)) / .3) : 1);
+      // holofote: escurece tudo, menos um círculo em volta do alvo
+      ctx.save(); ctx.globalAlpha = vis * .62; ctx.fillStyle = '#05040a'; ctx.beginPath(); ctx.rect(area.x, area.y, area.w, area.h);
+      ctx.arc(ativo.px, ativo.py, 92, 0, TAU, true); ctx.fill('evenodd'); ctx.restore();
+      ctx.save(); ctx.globalAlpha = vis; ctx.strokeStyle = BR; ctx.lineWidth = 4; ctx.shadowColor = BR; ctx.shadowBlur = 24;
+      ctx.beginPath(); ctx.arc(ativo.px, ativo.py, 92 + Math.sin(t * 5) * 3, 0, TAU); ctx.stroke(); ctx.restore();
+      // onda do clique
+      if (ativo.dt < .6) { const k = ativo.dt / .6; ctx.strokeStyle = `rgba(255,255,255,${1 - k})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ativo.px, ativo.py, 10 + k * 60, 0, TAU); ctx.stroke(); }
+    }
+    ctx.restore();
+    // balão (fora do recorte, pode sair da janela)
+    if (ativo) {
+      const fora = alvos.find((x) => x.t > ativo.t);
+      const vis = fora ? 1 - ease((t - (fora.t - .75)) / .3) : 1;
+      const mola = ativo.dt < .5 ? 1 + Math.sin(ativo.dt / .5 * Math.PI) * .12 * (1 - ativo.dt / .5) : 1, esc2 = ease(ativo.dt / .25) * mola;
+      ctx.save(); ctx.font = '800 30px Inter'; const tw = ctx.measureText(ativo.txt).width + 48, th = 62;
+      let bx = Math.min(Math.max(20, ativo.px - tw / 2), W - tw - 20), by = ativo.py + 112; if (by + th > jy + jh + 40) by = ativo.py - 112 - th;
+      ctx.globalAlpha = Math.max(0, vis); ctx.translate(bx + tw / 2, by + th / 2); ctx.scale(esc2, esc2);
+      ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; retArred(-tw / 2, -th / 2, tw, th, th / 2); ctx.fillStyle = BR; ctx.fill();
+      ctx.shadowColor = 'transparent'; ctx.fillStyle = '#1b0d05'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ativo.txt, 0, 2);
+      ctx.restore();
+    }
+    // cursor (seta)
+    if (alvos.length) {
+      const [cx2, cy2] = cursor, aperta = ativo && ativo.dt < .15 ? .85 : 1;
+      ctx.save(); ctx.translate(cx2, cy2); ctx.scale(1.5 * aperta, 1.5 * aperta); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 22); ctx.lineTo(6, 17); ctx.lineTo(10, 26); ctx.lineTo(14, 24); ctx.lineTo(10, 15); ctx.lineTo(17, 15); ctx.closePath();
+      ctx.fillStyle = '#fff'; ctx.fill(); ctx.shadowColor = 'transparent'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore();
+    }
+    // selo do passo
+    if (c.passo) {
+      ctx.save(); ctx.font = '700 24px "Space Grotesk"'; const txt = `PASSO ${c.passo}`, tw = ctx.measureText(txt).width + 36;
+      ctx.globalAlpha = ease(t / .4); retArred(W / 2 - tw / 2, jy - 62, tw, 42, 21); ctx.fillStyle = 'rgba(255,122,61,.16)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,122,61,.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#ffb37a'; ctx.textAlign = 'center'; ctx.fillText(txt, W / 2, jy - 33); ctx.restore();
+    }
+    ctx.restore();
+    // marca no topo
+    marcaOS(W / 2 - 112, H * .045, 40); ctx.fillStyle = "#efeaf6"; ctx.font = "700 34px \"Space Grotesk\""; ctx.textAlign = "left"; ctx.fillText("Open Studio", W / 2 - 60, H * .045 + 31);
+  },
+  // Mosaico das 6 capas entrando uma a uma
+  mosaico(t, D) {
+    fundoOS(t);
+    const capas = Object.keys(IMGS).filter((k) => k.startsWith('capas/'));
+    const cw = 200, ch = cw * 16 / 9, gap = 18, x0 = (W - 3 * cw - 2 * gap) / 2, y0 = H * .5 - ch - gap / 2 - 40;
+    capas.slice(0, 6).forEach((k, i) => {
+      const atraso = i * .22, e = ease((t - atraso) / .6), col = i % 3, lin = Math.floor(i / 3);
+      if (e <= 0) return;
+      const x = x0 + col * (cw + gap), y = y0 + lin * (ch + gap) + (1 - e) * 60, z = 1 + .03 * Math.sin(t * .8 + i);
+      ctx.save(); ctx.globalAlpha = e; ctx.translate(x + cw / 2, y + ch / 2); ctx.scale(z, z); ctx.translate(-cw / 2, -ch / 2);
+      ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 12;
+      retArred(0, 0, cw, ch, 14); ctx.save(); ctx.clip(); ctx.drawImage(IMGS[k], 0, 0, cw, ch); ctx.restore();
+      ctx.shadowColor = 'transparent'; retArred(0, 0, cw, ch, 14); ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.restore();
+    });
+  },
+  // Perfil: foto, @ e trilha
+  perfil(t, D) {
+    fundo(t, { neb: 'laranja', vel: .3, nebA: .6 });
+    const av = IMGS['marca/avatar.png'], e = ease(t / .7), r = 150 * (0.8 + .2 * e);
+    if (av) { ctx.save(); ctx.globalAlpha = e; ctx.beginPath(); ctx.arc(W / 2, H * .38, r, 0, TAU); ctx.clip(); ctx.drawImage(av, W / 2 - r, H * .38 - r, r * 2, r * 2); ctx.restore(); }
+    ctx.strokeStyle = `rgba(255,179,122,${.8 * e})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(W / 2, H * .38, r + 6, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = ease((t - .4) / .6); ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff'; ctx.font = '700 54px "Space Grotesk"'; ctx.fillText('ABISMO CÓSMICO', W / 2, H * .38 + r + 80);
+    ctx.fillStyle = '#ffb37a'; ctx.font = '500 30px "Space Grotesk"'; ctx.fillText('@abismo.cosmico', W / 2, H * .38 + r + 124);
+    // ondas da trilha
+    ctx.strokeStyle = 'rgba(255,179,122,.6)'; ctx.lineWidth = 3;
+    for (let i = 0; i < 26; i++) { const x = W / 2 - 200 + i * 16, h = 8 + Math.abs(Math.sin(t * 3 + i * .7)) * 34; ctx.beginPath(); ctx.moveTo(x, H * .38 + r + 200 - h / 2); ctx.lineTo(x, H * .38 + r + 200 + h / 2); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  },
+  // Guia grátis (capa do PDF inclinada) + chamada
+  guia(t, D) {
+    fundo(t, { neb: 'laranja', vel: .3, nebA: .6 });
+    const g = IMGS['guia/capa-1.png'], e = ease(t / .8);
+    if (g) {
+      const gw = 360, gh = gw * g.height / g.width;
+      ctx.save(); ctx.translate(W / 2, H * .43 + (1 - e) * 80); ctx.rotate(-.06 + Math.sin(t * .7) * .015); ctx.globalAlpha = e;
+      ctx.shadowColor = 'rgba(255,122,61,.45)'; ctx.shadowBlur = 60; retArred(-gw / 2, -gh / 2, gw, gh, 14); ctx.fillStyle = '#000'; ctx.fill();
+      ctx.shadowColor = 'transparent'; ctx.save(); retArred(-gw / 2, -gh / 2, gw, gh, 14); ctx.clip(); ctx.drawImage(g, -gw / 2, -gh / 2, gw, gh); ctx.restore();
+      ctx.restore();
+    }
+    ctx.globalAlpha = ease((t - .5) / .6); ctx.textAlign = 'center';
+    const y = H * .79; retArred(W / 2 - 230, y - 46, 460, 76, 38); ctx.fillStyle = BR; ctx.fill();
+    ctx.fillStyle = '#1b0d05'; ctx.font = '800 32px Inter'; ctx.fillText('GUIA GRÁTIS · LINK NA BIO', W / 2, y + 2);
+    ctx.globalAlpha = 1;
+  },
+  // Cartão final do Open Studio
+  fimOS(t, D) {
+    fundoOS(t);
+    const e = ease(t / .8), s = 120 * (0.7 + .3 * e);
+    ctx.globalAlpha = e; marcaOS(W / 2 - s / 2, H * .32 - s / 2, s);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#efeaf6'; ctx.font = '700 72px "Space Grotesk"'; ctx.fillText('Open Studio', W / 2, H * .32 + s / 2 + 90);
+    ctx.globalAlpha = ease((t - .6) / .7);
+    ctx.fillStyle = '#c9c1d9'; ctx.font = '500 30px Inter'; ctx.fillText('Mineração · Cortes com IA · Edição em massa', W / 2, H * .32 + s / 2 + 150);
+    ctx.fillText('Legendas · Capas · Agendamento', W / 2, H * .32 + s / 2 + 192);
+    ctx.globalAlpha = 1;
+  },
+});
+
+// Buraco negro com disco de acreção e lente gravitacional (estilo cinema)
+// Disco = vários anéis elípticos, cada um quebrado em segmentos com brilho "turbulento"
+// que gira (as partes de dentro giram mais rápido). Lado esquerdo mais brilhante (Doppler).
+function anelDisco(cx, cy, R, t, a0, a1, achatar) {
+  for (let k = 0; k < 34; k++) {
+    const f = k / 33, rx = R * (1.45 + f * 2.1), ry = rx * achatar, w = 1.5 + (1 - f) * 3.4;
+    const vel = 1.3 / Math.pow(rx / R, 1.5), N = 64;
+    for (let j = 0; j < N; j++) {
+      const a = a0 + (a1 - a0) * j / N, b = a0 + (a1 - a0) * (j + 1) / N;
+      const fase = a - t * vel;
+      const tex = .55 + .45 * Math.sin(fase * 5 + k * 1.3) * Math.sin(fase * 3 - k * .7 + 2);
+      const dop = 1 + .55 * Math.cos(a);               // um lado vem na nossa direção
+      const calor = Math.pow(1 - f, 1.6);
+      const al = (.07 + calor * .62) * tex * dop * (1 - f * .5);
+      ctx.strokeStyle = `rgba(255,${Math.round(140 + calor * 110)},${Math.round(60 + calor * 170)},${Math.max(0, Math.min(1, al))})`;
+      ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, a, b); ctx.stroke();
+    }
+  }
+}
+function buraco(cx, cy, R, t, escala = 1) {
+  brilho(cx, cy, R * 4.5, 'rgba(255,140,60,A)', .3);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  // metade de trás do disco (por cima do buraco, na linha do horizonte)
+  anelDisco(cx, cy, R, t, Math.PI, TAU, .16);
+  // lente: a parte de trás do disco aparece dobrada por cima e por baixo do buraco
+  for (let k = 0; k < 22; k++) {
+    const f = k / 21, rr = R * (1.08 + f * .75), al = .6 * Math.pow(1 - f, 1.8);
+    for (let j = 0; j < 40; j++) {
+      const a = Math.PI + Math.PI * j / 40, fase = a + t * 1.1 / (1 + f);
+      const tex = .6 + .4 * Math.sin(fase * 6 + k);
+      ctx.strokeStyle = `rgba(255,${Math.round(200 + 50 * (1 - f))},${Math.round(150 + 90 * (1 - f))},${al * tex})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(cx, cy - R * .02, rr, rr * .98, 0, a, a + Math.PI / 40); ctx.stroke();
+    }
+    ctx.strokeStyle = `rgba(255,210,170,${al * .45})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(cx, cy + R * .05, rr * .92, rr * .7, 0, .15, Math.PI - .15); ctx.stroke();
+  }
+  ctx.restore();
+  // horizonte de eventos + anel de fótons
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba(255,235,200,.9)'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(cx, cy, R * 1.025, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,200,140,.25)'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(cx, cy, R * 1.05, 0, TAU); ctx.stroke();
+  // metade da frente do disco (passa NA FRENTE do buraco)
+  anelDisco(cx, cy, R, t, 0, Math.PI, .16);
+  ctx.restore();
+}
+
+// ---------- Linha do tempo: cenas + transição suave de 0,6 s ----------
+let ROTEIRO = { cenas: [{ cena: 'buracoNegro', inicio: 0, fim: 10 }], duracao: 10 };
+const off = document.createElement('canvas'); off.width = W; off.height = H; const octx = off.getContext('2d');
+function desenharCena(c, t) { CENAS[c.cena](t - c.inicio, c.fim - c.inicio, c); }
+window.carregar = (r) => {
+  // junta blocos seguidos com a mesma cena (a animação continua sem "pulo")
+  const cenas = [];
+  for (const c of r.cenas) { const u = cenas.at(-1); const igual = u && u.cena === c.cena && u.img === c.img; if (igual) u.fim = c.fim; else cenas.push({ ...c }); }
+  ROTEIRO = { ...r, cenas };
+};
+window.desenhar = (t) => {
+  const cs = ROTEIRO.cenas, i = Math.max(0, cs.findIndex((c) => t < c.fim)), atual = cs[i === -1 ? cs.length - 1 : i];
+  desenharCena(atual, t);
+  const prox = cs[i + 1], X = .6;
+  // as cenas iguais em sequência continuam sem transição
+  if (prox && (prox.cena !== atual.cena || prox.img !== atual.img) && t > atual.fim - X) {
+    const k = ease((t - (atual.fim - X)) / X);
+    octx.drawImage(cv, 0, 0); desenharCena(prox, t);
+    ctx.save(); ctx.globalAlpha = 1 - k; ctx.drawImage(off, 0, 0); ctx.restore();
+  }
+  // fade de entrada/saída do vídeo bruto
+  const fim = ROTEIRO.duracao;
+  const fade = Math.min(1, t / .5, (fim - t) / .5);
+  if (fade < 1) { ctx.fillStyle = `rgba(0,0,0,${1 - Math.max(0, fade)})`; ctx.fillRect(0, 0, W, H); }
+};
+window.quadro = () => cv.toDataURL('image/jpeg', .92);
+</script></body></html>

@@ -1,0 +1,357 @@
+{
+ "voz": "pm_alex",
+ "velocidade": 1.08,
+ "videos": [
+  {
+   "arquivo": "Neste planeta chove VIDRO de lado",
+   "blocos": [
+    {
+     "cena": "planetaAzul",
+     "falas": [
+      [
+       "Existe um planeta onde chove vidro.",
+       "Existe um planeta onde chove vidro."
+      ],
+      [
+       "E de lado.",
+       "E de lado."
+      ]
+     ]
+    },
+    {
+     "cena": "planetaAzul",
+     "falas": [
+      [
+       "Ele se chama agá dê, um oito nove sete três três bê, e fica a sessenta e quatro anos-luz daqui.",
+       "Ele se chama HD 189733b e fica a 64 anos-luz daqui."
+      ],
+      [
+       "De longe, parece a Terra: um ponto azul, lindo.",
+       "De longe, parece a Terra: um ponto azul, lindo."
+      ]
+     ]
+    },
+    {
+     "cena": "nuvensVidro",
+     "falas": [
+      [
+       "Mas esse azul vem de nuvens cheias de silicato, o material do vidro.",
+       "Mas esse azul vem de nuvens cheias de silicato, o material do vidro."
+      ],
+      [
+       "Lá, os ventos passam de oito mil quilômetros por hora.",
+       "Lá, os ventos passam de 8 mil quilômetros por hora."
+      ],
+      [
+       "Sete vezes a velocidade do som.",
+       "Sete vezes a velocidade do som."
+      ],
+      [
+       "Então o vidro não cai. Ele voa na horizontal.",
+       "Então o vidro não cai. Ele voa na horizontal."
+      ]
+     ]
+    },
+    {
+     "cena": "planetaAzul",
+     "falas": [
+      [
+       "E a temperatura chega a mil graus.",
+       "E a temperatura chega a mil graus."
+      ],
+      [
+       "Lindo de ver. Impossível de sobreviver.",
+       "Lindo de ver. Impossível de sobreviver."
+      ],
+      [
+       "Siga o Abismo Cósmico para mais segredos do universo.",
+       "Siga o Abismo Cósmico para mais segredos do universo."
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "arquivo": "Uma colher disso pesa 1 BILHÃO de toneladas",
+   "blocos": [
+    {
+     "cena": "pulsar",
+     "falas": [
+      [
+       "Uma colher de chá deste material pesa um bilhão de toneladas.",
+       "Uma colher de chá deste material pesa 1 bilhão de toneladas."
+      ],
+      [
+       "Mais do que todos os seres humanos da Terra juntos.",
+       "Mais do que todos os seres humanos da Terra juntos."
+      ],
+      [
+       "Isso é uma estrela de nêutrons.",
+       "Isso é uma estrela de nêutrons."
+      ]
+     ]
+    },
+    {
+     "cena": "supernova",
+     "falas": [
+      [
+       "Ela nasce quando uma estrela gigante morre e explode, numa supernova.",
+       "Ela nasce quando uma estrela gigante morre e explode, numa supernova."
+      ],
+      [
+       "O que sobra é esmagado até virar uma bola de uns vinte quilômetros. Menor que a cidade de São Paulo.",
+       "O que sobra é esmagado até virar uma bola de uns 20 quilômetros. Menor que a cidade de São Paulo."
+      ],
+      [
+       "Só que com mais massa que o nosso Sol inteiro.",
+       "Só que com mais massa que o nosso Sol inteiro."
+      ]
+     ]
+    },
+    {
+     "cena": "pulsar",
+     "falas": [
+      [
+       "A gravidade lá é tão forte que um objeto solto de um metro de altura bateria no chão a milhões de quilômetros por hora.",
+       "A gravidade lá é tão forte que um objeto solto de 1 metro de altura bateria no chão a milhões de km por hora."
+      ],
+      [
+       "E algumas giram rápido demais. A mais rápida conhecida dá setecentas e dezesseis voltas por segundo.",
+       "E algumas giram rápido demais. A mais rápida conhecida dá 716 voltas por segundo."
+      ],
+      [
+       "Elas disparam feixes de radiação, como um farol.",
+       "Elas disparam feixes de radiação, como um farol."
+      ],
+      [
+       "Quando o feixe passa pela Terra, a gente recebe um pulso. Por isso, são chamadas de pulsares.",
+       "Quando o feixe passa pela Terra, a gente recebe um pulso. Por isso, são chamadas de pulsares."
+      ]
+     ]
+    },
+    {
+     "cena": "radar",
+     "falas": [
+      [
+       "Quando o primeiro foi descoberto, em mil novecentos e sessenta e sete, o sinal era tão regular que ganhou um apelido.",
+       "Quando o primeiro foi descoberto, em 1967, o sinal era tão regular que ganhou um apelido."
+      ],
+      [
+       "Éle, gê, ême, um. Homenzinhos verdes.",
+       "LGM-1. Homenzinhos verdes."
+      ],
+      [
+       "Não eram alienígenas. Era algo ainda mais estranho.",
+       "Não eram alienígenas. Era algo ainda mais estranho."
+      ],
+      [
+       "Hoje, os astrônomos já conhecem mais de três mil pulsares. E cada um é o cadáver de uma estrela.",
+       "Hoje, os astrônomos já conhecem mais de 3 mil pulsares. E cada um é o cadáver de uma estrela."
+      ],
+      [
+       "Siga o Abismo Cósmico. Amanhã tem mais.",
+       "Siga o Abismo Cósmico. Amanhã tem mais."
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "arquivo": "A nave mais distante da Terra acaba de bater 1 DIA-LUZ",
+   "blocos": [
+    {
+     "cena": "voyager",
+     "falas": [
+      [
+       "Agora, no fim de dois mil e vinte e seis, um objeto feito por humanos chegou a um dia-luz de distância da Terra.",
+       "Agora, no fim de 2026, um objeto feito por humanos chegou a 1 dia-luz de distância da Terra."
+      ],
+      [
+       "É a Voyager Um.",
+       "É a Voyager 1."
+      ],
+      [
+       "Lançada em mil novecentos e setenta e sete, ela viaja há quase cinquenta anos.",
+       "Lançada em 1977, ela viaja há quase 50 anos."
+      ]
+     ]
+    },
+    {
+     "cena": "sinal",
+     "falas": [
+      [
+       "Uma mensagem enviada daqui leva vinte e quatro horas para chegar até ela.",
+       "Uma mensagem enviada daqui leva 24 horas para chegar até ela."
+      ],
+      [
+       "E mais vinte e quatro para a resposta voltar.",
+       "E mais 24 para a resposta voltar."
+      ]
+     ]
+    },
+    {
+     "cena": "disco",
+     "falas": [
+      [
+       "Ela carrega um disco de ouro, com sons da Terra, músicas e saudações em cinquenta e cinco idiomas. Inclusive o português.",
+       "Ela carrega um disco de ouro, com sons da Terra, músicas e saudações em 55 idiomas. Inclusive o português."
+      ],
+      [
+       "Daqui a quarenta mil anos, ela vai passar perto de outra estrela.",
+       "Daqui a 40 mil anos, ela vai passar perto de outra estrela."
+      ]
+     ]
+    },
+    {
+     "cena": "voyager",
+     "falas": [
+      [
+       "Até lá, segue em silêncio, levando a nossa voz.",
+       "Até lá, segue em silêncio, levando a nossa voz."
+      ],
+      [
+       "Siga o Abismo Cósmico.",
+       "Siga o Abismo Cósmico."
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "arquivo": "Buracos negros - 3 coisas que ninguém te conta (episódio completo)",
+   "longo": true,
+   "blocos": [
+    {
+     "cena": "buracoNegro",
+     "pausaDepois": 1.0,
+     "falas": [
+      [
+       "Três coisas sobre buracos negros que ninguém te conta.",
+       "Três coisas sobre buracos negros que ninguém te conta."
+      ],
+      [
+       "E a terceira muda tudo.",
+       "E a terceira muda tudo."
+      ]
+     ]
+    },
+    {
+     "cena": "espaguete",
+     "falas": [
+      [
+       "Se você caísse num buraco negro, não seria esmagado de uma vez.",
+       "Se você caísse num buraco negro, não seria esmagado de uma vez."
+      ],
+      [
+       "Você seria esticado.",
+       "Você seria esticado."
+      ],
+      [
+       "A gravidade nos seus pés seria muito mais forte do que na sua cabeça.",
+       "A gravidade nos seus pés seria muito mais forte do que na sua cabeça."
+      ],
+      [
+       "Seu corpo viraria um fio fino, como um espaguete.",
+       "Seu corpo viraria um fio fino, como um espaguete."
+      ]
+     ]
+    },
+    {
+     "cena": "espaguete",
+     "pausaDepois": 1.2,
+     "falas": [
+      [
+       "Os cientistas chamam isso, literalmente, de espaguetificação.",
+       "Os cientistas chamam isso, literalmente, de espaguetificação."
+      ],
+      [
+       "E num buraco negro pequeno, isso acontece antes mesmo de você cruzar o horizonte de eventos.",
+       "E num buraco negro pequeno, isso acontece antes mesmo de você cruzar o horizonte de eventos."
+      ],
+      [
+       "O ponto sem volta.",
+       "O ponto sem volta."
+      ]
+     ]
+    },
+    {
+     "cena": "relogio",
+     "falas": [
+      [
+       "Perto de um buraco negro, o tempo quase para.",
+       "Perto de um buraco negro, o tempo quase para."
+      ],
+      [
+       "Para quem olha de longe, você nunca termina de cair.",
+       "Para quem olha de longe, você nunca termina de cair."
+      ],
+      [
+       "Vai ficando mais lento, mais vermelho, até sumir.",
+       "Vai ficando mais lento, mais vermelho, até sumir."
+      ],
+      [
+       "Mas, para você, a queda continua normal.",
+       "Mas, para você, a queda continua normal."
+      ]
+     ]
+    },
+    {
+     "cena": "terraGps",
+     "pausaDepois": 1.2,
+     "falas": [
+      [
+       "Parece ficção, mas é ciência real: a gravidade atrasa o tempo.",
+       "Parece ficção, mas é ciência real: a gravidade atrasa o tempo."
+      ],
+      [
+       "Até o GPS do seu celular precisa corrigir esse efeito, todos os dias.",
+       "Até o GPS do seu celular precisa corrigir esse efeito, todos os dias."
+      ],
+      [
+       "Sem essa correção, ele erraria a sua posição em quilômetros.",
+       "Sem essa correção, ele erraria a sua posição em quilômetros."
+      ]
+     ]
+    },
+    {
+     "cena": "evaporacao",
+     "falas": [
+      [
+       "Buracos negros não são eternos.",
+       "Buracos negros não são eternos."
+      ],
+      [
+       "Stephen Hawking mostrou que eles evaporam, bem devagar, soltando radiação.",
+       "Stephen Hawking mostrou que eles evaporam, bem devagar, soltando radiação."
+      ],
+      [
+       "O do centro da nossa galáxia tem quatro milhões de vezes a massa do Sol.",
+       "O do centro da nossa galáxia tem 4 milhões de vezes a massa do Sol."
+      ]
+     ]
+    },
+    {
+     "cena": "galaxia",
+     "falas": [
+      [
+       "Para evaporar, ele vai levar um tempo com oitenta e sete dígitos, em anos.",
+       "Para evaporar, ele vai levar um tempo com 87 dígitos, em anos."
+      ],
+      [
+       "Quando todas as estrelas apagarem, os buracos negros serão as últimas coisas que restam no universo.",
+       "Quando todas as estrelas apagarem, os buracos negros serão as últimas coisas que restam no universo."
+      ],
+      [
+       "E até eles vão sumir.",
+       "E até eles vão sumir."
+      ],
+      [
+       "Siga o Abismo Cósmico.",
+       "Siga o Abismo Cósmico."
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

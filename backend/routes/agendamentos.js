@@ -64,7 +64,7 @@ r.post('/varios', (req, res) => {
   res.status(201).json({ total: criados.length, primeiro: criados[0].dataHora, ultimo: criados.at(-1).dataHora });
 });
 
-// PATCH /api/agendamentos/:id -> reagendar, tentar de novo ou anotar métricas
+// PATCH /api/agendamentos/:id -> reagendar, editar legenda/hashtags, tentar de novo ou anotar métricas
 r.patch('/:id', (req, res) => {
   const a = db.buscar('agendamentos', req.params.id);
   if (!a) return res.status(404).json({ erro: 'Agendamento não encontrado.' });
@@ -74,6 +74,13 @@ r.patch('/:id', (req, res) => {
     if (isNaN(d)) return res.status(400).json({ erro: 'Data inválida.' });
     mud.dataHora = d.toISOString();
     if (a.status !== 'publicado') mud.status = 'agendado'; // reagendar um erro = tentar de novo
+  }
+  // Legenda e hashtags: dá para corrigir até a hora de publicar
+  if (a.status !== 'publicado') {
+    if (req.body.legenda !== undefined) mud.legenda = String(req.body.legenda).slice(0, 2200);
+    if (req.body.hashtags !== undefined) {
+      mud.hashtags = Array.isArray(req.body.hashtags) ? req.body.hashtags : String(req.body.hashtags).split(/\s+/).filter(Boolean);
+    }
   }
   for (const k of ['views', 'curtidas', 'comentarios']) if (req.body[k] !== undefined) mud[k] = Math.max(0, Number(req.body[k]) || 0);
   res.json(completar(db.atualizar('agendamentos', a.id, mud)));

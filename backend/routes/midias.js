@@ -16,7 +16,10 @@ import { gerarMiniatura } from '../services/videoEditor.js';
 import { criarTarefa } from '../services/tarefas.js';
 import { transcrever } from '../services/transcriber.js';
 import { carregarFalas, arquivoTranscricao } from '../services/falas.js';
+import { lerVTT } from '../services/transcript.js';
 import { settings } from '../services/settings.js';
+
+import { comNomeCorrigido } from '../services/nomeArquivo.js';
 
 const r = Router();
 
@@ -26,9 +29,38 @@ const upload = multer({
     filename: (req, file, cb) => cb(null, crypto.randomUUID() + path.extname(file.originalname).toLowerCase()),
   }),
   limits: { fileSize: 2 * 1024 * 1024 * 1024 }, // 2 GB
-  fileFilter: (req, file, cb) =>
-    cb(null, file.mimetype.startsWith('video/') || /\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(file.originalname)),
+  // Aceita vídeos e também legendas (.srt/.vtt) enviadas junto
+  fileFilter: comNomeCorrigido((req, file, cb) =>
+    cb(null, file.mimetype.startsWith('video/') || /\.(mp4|mov|m4v|webm|mkv|avi|srt|vtt)$/i.test(file.originalname))),
 });
+
+const ehLegenda = (nome) => /\.(srt|vtt)$/i.test(nome);
+const baseNome = (nome) => path.parse(nome).name.toLowerCase();
+
+/**
+ * Liga um arquivo de legenda (.srt ou .vtt) a uma mídia.
+ * Converte SRT para VTT (troca a vírgula dos horários por ponto) e confere se dá para ler.
+ * Assim as legendas animadas e os Cortes funcionam sem pagar transcrição.
+ * @returns {string} nome do arquivo .vtt salvo
+ */
+function anexarLegenda(midiaId, arquivoTemp) {
+  const bruto = fs.readFileSync(arquivoTemp, 'utf8').replace(/^\uFEFF/, '');
+  fs.rmSync(arquivoTemp, { force: true });
+  const corpo = bruto.trimStart().startsWith('WEBVTT')
+    ? bruto
+    : 'WEBVTT\n\n' + bruto.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2'); // SRT -> VTT
+  const nome = `${midiaId}.vtt`;
+  const destino = path.join(config.paths.midias, nome);
+  fs.writeFileSync(destino, corpo);
+  if (!lerVTT(destino).length) {
+    fs.rmSync(destino, { force: true });
+    throw new Error('A legenda está vazia ou num formato que não reconheci (use .srt ou .vtt).');
+  }
+  // Se já existia uma transcrição, a legenda nova passa a valer
+  fs.rmSync(arquivoTranscricao({ id: midiaId }), { force: true });
+  db.atualizar('midias', midiaId, { legenda: nome, transcricao: null });
+  return nome;
+}
 
 // Registra uma mídia pronta no banco (com miniatura e duração)
 async function registrar({ id, arquivo, legenda, titulo, origem, url = '' }) {
@@ -126,37 +158,81 @@ r.post('/baixar', (req, res) => {
   }
 });
 
-// POST /api/midias/enviar (arquivo do computador)
-r.post('/enviar', upload.single('video'), async (req, res) => {
-  if (!req.file) return res.status(400).json({ erro: 'Escolha um arquivo de vídeo (mp4, mov, webm, mkv ou avi).' });
+// POST /api/midias/enviar (arquivo do computador + legenda opcional .srt/.vtt)
+r.post('/enviar', upload.fields([{ name: 'video', maxCount: 1 }, { name: 'legenda', maxCount: 1 }]), async (req, res) => {
+  const video = req.files?.video?.[0];
+  const leg = req.files?.legenda?.[0];
+  if (!video || ehLegenda(video.originalname)) {
+    for (const f of [video, leg]) if (f) fs.rmSync(f.path, { force: true });
+    return res.status(400).json({ erro: 'Escolha um arquivo de vídeo (mp4, mov, webm, mkv ou avi).' });
+  }
   try {
-    const id = path.parse(req.file.filename).name;
-    const midia = await registrar({ id, arquivo: req.file.filename, legenda: null, titulo: req.body.titulo || path.parse(req.file.originalname).name, origem: 'upload' });
-    db.log('upload', `Vídeo enviado: ${midia.titulo}`);
-    res.status(201).json(midia);
+    const id = path.parse(video.filename).name;
+    let midia = await registrar({ id, arquivo: video.filename, legenda: null, titulo: req.body.titulo || path.parse(video.originalname).name, origem: 'upload' });
+    let aviso = '';
+    if (leg) {
+      try { anexarLegenda(id, leg.path); midia = db.buscar('midias', id); } catch (e) { aviso = e.message; }
+    }
+    db.log('upload', `Vídeo enviado: ${midia.titulo}${midia.legenda ? ' (com legenda)' : ''}`);
+    res.status(201).json({ ...midia, aviso });
   } catch (e) {
-    fs.rmSync(req.file.path, { force: true });
+    for (const f of [video, leg]) if (f) fs.rmSync(f.path, { force: true });
     res.status(500).json({ erro: e.message });
   }
 });
 
+// POST /api/midias/:id/legenda (anexa .srt/.vtt a um vídeo que já está na biblioteca)
+r.post('/:id/legenda', upload.single('legenda'), (req, res) => {
+  const m = db.buscar('midias', req.params.id);
+  if (!req.file) return res.status(400).json({ erro: 'Escolha um arquivo .srt ou .vtt.' });
+  if (!m || !ehLegenda(req.file.originalname)) {
+    fs.rmSync(req.file.path, { force: true });
+    return res.status(m ? 400 : 404).json({ erro: m ? 'A legenda precisa ser .srt ou .vtt.' : 'Vídeo não encontrado.' });
+  }
+  try {
+    anexarLegenda(m.id, req.file.path);
+    res.json({ ok: true, falas: carregarFalas(db.buscar('midias', m.id)).falas.length });
+  } catch (e) {
+    res.status(400).json({ erro: e.message });
+  }
+});
+
 // POST /api/midias/enviar-varios (até 30 arquivos de uma vez — para a produção em massa)
+// Legendas .srt/.vtt com o MESMO nome do vídeo (ex.: fato1.mp4 + fato1.srt) são ligadas sozinhas.
 r.post('/enviar-varios', upload.array('videos', 30), async (req, res) => {
-  const arquivos = req.files || [];
-  if (!arquivos.length) return res.status(400).json({ erro: 'Escolha um ou mais arquivos de vídeo (mp4, mov, webm, mkv ou avi).' });
+  const todos = req.files || [];
+  const legendas = todos.filter((f) => ehLegenda(f.originalname));
+  const arquivos = todos.filter((f) => !ehLegenda(f.originalname));
+  if (!arquivos.length) {
+    legendas.forEach((f) => fs.rmSync(f.path, { force: true }));
+    return res.status(400).json({ erro: 'Escolha um ou mais arquivos de vídeo (mp4, mov, webm, mkv ou avi).' });
+  }
   const criadas = [];
   const falhas = [];
+  const usadas = new Set();
   for (const f of arquivos) {
     try {
       const id = path.parse(f.filename).name;
-      criadas.push(await registrar({ id, arquivo: f.filename, legenda: null, titulo: path.parse(f.originalname).name, origem: 'upload' }));
+      await registrar({ id, arquivo: f.filename, legenda: null, titulo: path.parse(f.originalname).name, origem: 'upload' });
+      const par = legendas.find((l) => !usadas.has(l) && baseNome(l.originalname) === baseNome(f.originalname));
+      if (par) {
+        usadas.add(par);
+        try { anexarLegenda(id, par.path); } catch (e) { falhas.push({ arquivo: par.originalname, erro: e.message }); }
+      }
+      criadas.push(db.buscar('midias', id));
     } catch (e) {
       fs.rmSync(f.path, { force: true });
       falhas.push({ arquivo: f.originalname, erro: e.message });
     }
   }
-  if (criadas.length) db.log('upload', `${criadas.length} vídeo(s) enviado(s) de uma vez`);
-  res.status(criadas.length ? 201 : 400).json({ midias: criadas, falhas, ...(criadas.length ? {} : { erro: 'Nenhum arquivo pôde ser lido como vídeo.' }) });
+  // Legendas sem vídeo de mesmo nome: avisa e descarta
+  for (const l of legendas.filter((l) => !usadas.has(l))) {
+    fs.rmSync(l.path, { force: true });
+    falhas.push({ arquivo: l.originalname, erro: 'Nenhum vídeo com o mesmo nome desta legenda.' });
+  }
+  const comLegenda = criadas.filter((m) => m.legenda).length;
+  if (criadas.length) db.log('upload', `${criadas.length} vídeo(s) enviado(s) de uma vez${comLegenda ? `, ${comLegenda} com legenda` : ''}`);
+  res.status(criadas.length ? 201 : 400).json({ midias: criadas, falhas, comLegenda, ...(criadas.length ? {} : { erro: 'Nenhum arquivo pôde ser lido como vídeo.' }) });
 });
 
 // DELETE /api/midias/:id (apaga vídeo, legenda e miniatura)

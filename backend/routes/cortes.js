@@ -4,6 +4,7 @@
 // de trechos -> você escolhe -> MP4 9:16 com legenda -> agendador
 // ============================================================
 import { Router } from 'express';
+import { randomUUID } from 'crypto';
 import path from 'path';
 import { db } from '../db.js';
 import { opcoesDeEdicao } from '../services/opcoesEdicao.js';
@@ -47,6 +48,25 @@ r.post('/analisar', (req, res) => {
   } catch (e) {
     res.status(400).json({ erro: e.message });
   }
+});
+
+// POST /api/cortes/:id/sugestoes { inicio, fim, titulo } -> você marca um trecho que a análise não viu
+r.post('/:id/sugestoes', (req, res) => {
+  const c = db.buscar('cortes', req.params.id);
+  if (!c) return res.status(404).json({ erro: 'Análise não encontrada.' });
+  const duracao = db.buscar('midias', c.midiaId)?.duracao || Infinity;
+  const inicio = Math.max(0, Number(req.body.inicio) || 0);
+  const fim = Math.min(duracao, Number(req.body.fim) || inicio + 30);
+  if (!(fim - inicio >= 3)) return res.status(400).json({ erro: 'O trecho precisa ter pelo menos 3 segundos dentro do vídeo.' });
+  const s = {
+    id: randomUUID(), inicio, fim, fonte: 'manual', nota: null,
+    titulo: String(req.body.titulo || `Trecho ${c.sugestoes.length + 1}`).slice(0, 100),
+    motivo: 'Trecho marcado por você.',
+  };
+  c.sugestoes.push(s);
+  c.sugestoes.sort((a, b) => a.inicio - b.inicio);
+  db.atualizar('cortes', c.id, { sugestoes: c.sugestoes });
+  res.status(201).json(s);
 });
 
 // PATCH /api/cortes/:id/sugestoes/:sid { titulo, inicio, fim } -> ajuste manual

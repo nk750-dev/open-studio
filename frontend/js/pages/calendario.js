@@ -39,7 +39,7 @@ export default async function calendario(el) {
         return `
           <a class="dia ${d.getMonth() !== mes ? 'fora' : ''} ${k === hoje ? 'hoje' : ''}" href="#/agendador?data=${k}" aria-label="Agendar em ${d.toLocaleDateString('pt-BR')}">
             <span class="n">${d.getDate()}</span>
-            ${lista.slice(0, 3).map((a) => `<div class="post ${a.status}" title="${esc(a.video)} · ${esc(a.pagina)}"><b>${horaBR(a.dataHora)}</b>${esc(a.pagina)}</div>`).join('')}
+            ${lista.slice(0, 3).map((a) => `<div class="post ${a.status}" title="${esc(a.video)} · ${esc(a.pagina)}${a.rede ? ` (${esc(a.rede)})` : ''}"><b>${horaBR(a.dataHora)}</b>${esc(a.rede || a.pagina)}</div>`).join('')}
             ${lista.length > 3 ? `<span class="mono muted" style="font-size:11px">+${lista.length - 3}</span>` : ''}
           </a>`;
       }).join('')}

@@ -135,7 +135,7 @@ export async function montarVideos(arquivos, saida, op = {}) {
     const args = ['-y', '-hide_banner'];
     for (const a of arquivos) args.push('-i', a);
     args.push('-filter_complex_script', arqFiltro, '-map', '[vx]', '-map', audioFinal,
-      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-r', '30', '-c:a', 'aac', '-b:a', '160k',
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-maxrate', '12M', '-bufsize', '24M', '-r', '30', '-c:a', 'aac', '-b:a', '160k',
       '-t', total.toFixed(3), '-movflags', '+faststart', saida);
     await rodar('ffmpeg', args, {
       onLinha: (l) => {

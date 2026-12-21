@@ -62,7 +62,7 @@ export default async function dashboard(el) {
           ${d.proximos.map((a) => `
             <div class="item-linha">
               <div class="data-bloco"><b>${horaBR(a.dataHora)}</b><span>${dataBR(a.dataHora)}</span></div>
-              <div class="info"><h3>${esc(a.video || '(vídeo apagado)')}</h3><p>${esc(a.pagina || '')}</p></div>
+              <div class="info"><h3>${esc(a.video || '(vídeo apagado)')}</h3><p>${esc(a.pagina || '')}${a.rede ? ` · ${esc(a.rede)}` : ''}</p></div>
               <span class="tag agendado">agendado</span>
             </div>`).join('') || '<p class="muted">Nenhum post agendado. <a href="#/agendador" style="color:var(--brasa)">Agendar agora</a></p>'}
         </div>

@@ -13,7 +13,7 @@ import { icone, esc, toast, escolhas, chave, deslizante, ligarDeslizantes, tc } 
 // Valores padrão (o que um editor profissional usaria)
 const PADRAO = {
   formato: 'vertical', enquadramento: 50, zoom: 'pulsos', cor: 'vivo',
-  legendas: 'sim', legendaEstilo: 'pop', legendaPosicao: 'centro', legendaPalavras: 3, legendaMaiusculas: 'sim',
+  legendas: 'sim', legendaEstilo: 'pop', legendaPosicao: 'centro', legendaTamanho: 'm', legendaPalavras: 3, legendaMaiusculas: 'sim',
   tituloDuracao: 'sempre', removerSilencios: 'natural', removerVicios: 'sim', melhorarAudio: 'sim', normalizar: 'sim',
   volume: 100, velocidade: '1', musicaId: '', musicaVolume: 25, barraProgresso: 'sim', usarLogo: 'nao', qualidade: 'normal',
   grao: 'nao', entrada: 'nenhuma', saida: 'nenhuma',
@@ -81,6 +81,7 @@ export function opcoesHTML({ cfg = {}, musicas = [], modo = 'editor', temFala = 
             <label class="campo">Cor do destaque<input type="color" name="legendaCor" value="${esc(o.legendaCor || cfg.corDestaque || '#FFE14D')}" /></label>
             <div><span class="rotulo-mini">Posição</span>${escolhas('legendaPosicao', [['cima', 'Em cima'], ['centro', 'Centro'], ['baixo', 'Embaixo']], o.legendaPosicao)}</div>
           </div>
+          <div><span class="rotulo-mini">Tamanho</span>${escolhas('legendaTamanho', [['p', 'P'], ['m', 'M'], ['g', 'G'], ['gg', 'GG']], o.legendaTamanho || 'm')}</div>
           ${deslizante('legendaPalavras', 'Palavras por vez', { min: 1, max: 5, valor: o.legendaPalavras })}
           ${chave('legendaMaiusculas', 'Tudo em maiúsculas', 'Estilo mais usado nos virais', o.legendaMaiusculas === 'sim')}
         </div>
@@ -262,6 +263,7 @@ export function ligarOpcoes(raiz, { cfg = {}, tituloExemplo = () => '' } = {}) {
     tela.style.setProperty('--destaque', cor);
     raiz.querySelector('.estilos-legenda')?.style.setProperty('--destaque', cor);
     leg.className = `t-leg p-${valor('legendaPosicao')}`;
+    leg.style.setProperty('--leg-escala', { p: 0.82, m: 1, g: 1.28, gg: 1.55 }[valor('legendaTamanho')] ?? 1);
     const qtd = Number(valor('legendaPalavras')) || 3;
     const palavras = ['ISSO', 'MUDA', 'TUDO', 'PRA', 'VOCÊ'].slice(0, Math.max(1, Math.min(3, qtd)));
     leg.innerHTML = valor('legendas') === 'sim' ? legendaDemo(valor('legendaEstilo'), palavras) : '';

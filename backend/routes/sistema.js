@@ -22,7 +22,7 @@ r.get('/dashboard', (req, res) => {
     erros: ags.filter((a) => a.status === 'erro').length,
     cliques: db.listar('cliques').length,
     proximos: ags.filter((a) => a.status === 'agendado' && a.dataHora >= agora).sort((a, b) => a.dataHora.localeCompare(b.dataHora)).slice(0, 5)
-      .map((a) => ({ ...a, pagina: db.buscar('paginas', a.paginaId)?.nome, video: db.buscar('videos', a.videoId)?.nome })),
+      .map((a) => ({ ...a, pagina: db.buscar('paginas', a.paginaId)?.nome, rede: db.buscar('paginas', a.paginaId)?.rede, video: db.buscar('videos', a.videoId)?.nome })),
     ia: Boolean(settings.get('anthropicKey')),
     transcricao: Boolean(settings.transcricao()),
     modoPublicacao: settings.get('webhookUrl') ? 'webhook' : 'manual',

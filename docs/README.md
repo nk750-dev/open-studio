@@ -8,18 +8,20 @@ Plataforma própria para **páginas dark** (perfis sem rosto). Tudo roda no seu 
 | **Páginas** | Cadastro dos seus perfis (TikTok, Reels, Shorts, Kwai…) |
 | **Métricas** | Posts, cliques, engajamento, melhor horário/dia e recomendações automáticas |
 | **Minerar** | Busca vídeos em alta no YouTube por palavra-chave |
-| **Baixar** | Baixa vídeos por link (YouTube, TikTok, Twitch, Kick…) com legenda |
-| **Cortes** | Um vídeo longo vira vários cortes 9:16 com legenda animada + **análise de viralização por IA** (nota, critérios, títulos) |
+| **Baixar** | Baixa vídeos por link (YouTube, TikTok, Twitch, Kick…) com legenda, ou envia do computador **com a legenda .srt/.vtt junto** (legenda animada sem pagar transcrição) |
+| **Cortes** | Um vídeo longo vira vários cortes 9:16 com legenda animada + **análise de viralização por IA** (nota, critérios, títulos). Ajuste fino com décimo de segundo e **"+ Adicionar trecho"** para marcar o que a análise não viu |
 | **Em massa** | Edita ou corta **dezenas de vídeos de uma vez** (fila que roda sozinha), envia até 30 arquivos juntos, agenda tudo em sequência e monta vídeos com **transições** + whoosh |
-| **Editor (pro)** | Legenda palavra por palavra (6 estilos), corte de silêncios e "ééé", zoom dinâmico, áudio de estúdio, música com ducking, 10 looks de cinema (teal & orange, filme, noir, sonho…), grão de filme, fade/zoom de entrada e saída, logo, barra de progresso, capa |
+| **Editor (pro)** | Legenda palavra por palavra (6 estilos), corte de silêncios e "ééé", zoom dinâmico, áudio de estúdio, música com ducking, 10 looks de cinema (teal & orange, filme, noir, sonho…), grão de filme, fade/zoom de entrada e saída, logo, barra de progresso, **tamanho da legenda (P/M/G/GG)** com ajuste automático de palavras longas, **capa com quadro limpo** (sem a legenda por trás) |
 | **Estúdio IA** | Ganchos, legenda+hashtags, títulos, análise de roteiro, reescrita e plano de conteúdo |
 | **Ideias com IA** | Título, gancho, roteiro, legenda e hashtags por nicho |
-| **Agendador** | Agenda ou posta agora (pasta pronta ou webhook n8n) |
+| **Agendador** | Agenda ou posta agora (pasta pronta ou webhook n8n). Edite legenda, hashtags e horário de cada post da fila |
 | **Calendário** | Visão do mês com todos os posts |
 | **Histórico** | Posts publicados, erros e anotação de views/curtidas |
 | **Afiliados** | Links curtos com contador de cliques e origem |
 | **Tutoriais** | Guias dentro do app |
 | **Configurações** | Chave da IA, transcrição, kit da marca (cor, @, logo), webhook e status |
+
+> 📽️ **Caso real completo:** um perfil criado do zero, com 2 dias de conteúdo, capas, agendamento e 2 vídeos de marketing, em [caso-abismo-cosmico/](caso-abismo-cosmico/README.md).
 
 > Dica: aperte **Ctrl + K** em qualquer tela para buscar e pular para qualquer ferramenta.
 
@@ -171,6 +173,11 @@ Lista de repositórios úteis (20 mil+ estrelas), com licença e veredito: **[RE
 | Legenda com palavra errada | Baixar → ícone de texto → corrija e salve. A legenda usa o texto corrigido |
 | Música não envia | Use mp3, wav, m4a, aac, ogg ou flac de até 50 MB |
 | Logo não aparece | Configurações → Kit da marca → envie PNG e ligue "Logo" em Cor e marca |
+| Corte "sem legenda" mas você tem a legenda | Baixar → envie o vídeo **com o .srt/.vtt** no campo "Legenda" (ou, no Em massa, envie os dois com o mesmo nome) |
+| Título com acento estranho ("BILHÃ\x83O") | Corrigido nesta versão. Atualize o app (`git pull`) |
+| Palavra longa saindo da tela | A legenda reduz sozinha o bloco que não cabe. Se ainda incomodar, use tamanho M |
+| Vídeo final enorme (centenas de MB) | Corrigido: a qualidade agora tem teto de 12 Mbps (alta), 8 (normal) e 4 (leve) |
+| Capa com legenda por trás | Na janela da capa, deixe "Quadro limpo" ligado (precisa do vídeo original na biblioteca) |
 
 ---
 

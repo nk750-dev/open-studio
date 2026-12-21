@@ -55,7 +55,7 @@ export function agruparPalavras(palavras, porBloco = 3) {
 /**
  * Cria o conteúdo do arquivo .ass
  * @param {Array}  palavras  [{ inicio, fim, texto }] já no tempo do vídeo FINAL
- * @param {object} op        { estilo, cor, posicao, porBloco, maiusculas, fonte, largura, altura }
+ * @param {object} op        { estilo, cor, posicao, porBloco, maiusculas, fonte, largura, altura, tamanho: 'p'|'m'|'g'|'gg' }
  */
 export function gerarASS(palavras, op = {}) {
   const W = op.largura || 1080;
@@ -65,7 +65,9 @@ export function gerarASS(palavras, op = {}) {
   const porBloco = estilo === 'impacto' ? 1 : Math.min(Math.max(Number(op.porBloco) || 3, 1), 5);
   const destaque = corASS(op.cor || '#FFE14D');
   const branco = corASS('#FFFFFF');
-  const tamanho = Math.round((estilo === 'impacto' ? 118 : porBloco <= 2 ? 92 : 78) * escala);
+  // Tamanho escolhido pelo usuário: P, M (padrão), G ou GG
+  const mult = { p: 0.82, m: 1, g: 1.28, gg: 1.55 }[op.tamanho] ?? 1;
+  const tamanho = Math.round((estilo === 'impacto' ? 118 : porBloco <= 2 ? 92 : 78) * escala * mult);
   const yRel = { cima: 0.3, centro: 0.62, baixo: 0.78 }[op.posicao] ?? 0.62;
   const x = Math.round(W / 2);
   const y = Math.round(H * yRel);
@@ -87,13 +89,20 @@ export function gerarASS(palavras, op = {}) {
   const linha = (ini, fim, texto, camada = 0) =>
     eventos.push(`Dialogue: ${camada},${tempoASS(ini)},${tempoASS(fim)},Base,,0,0,0,,${texto}`);
   const fmt = (t) => limparTexto(maiusculas ? t.toLocaleUpperCase('pt-BR') : t);
-  const pos = `\\an5\\pos(${x},${y})`;
+  const posBase = `\\an5\\pos(${x},${y})`;
 
   const blocos = agruparPalavras(palavras.filter((p) => limparTexto(p.texto)), porBloco);
   blocos.forEach((b, iBloco) => {
     // O bloco fica na tela até o próximo começar (se a pausa for curta): sem "piscar"
     const proximo = blocos[iBloco + 1];
     const fimBloco = proximo && proximo.inicio - b.fim < 0.5 ? proximo.inicio : b.fim + 0.25;
+
+    // Palavra longa demais (ex.: "ESPAGUETIFICAÇÃO" em letra grande)? Reduz só este bloco para caber na tela.
+    // Estimativa: letra maiúscula em negrito ≈ 0,74 da altura da fonte; a palavra ativa cresce até 118%.
+    const maior = Math.max(...b.palavras.map((p) => fmt(p.texto).length));
+    const largura = maior * 0.74 * tamanho * (estilo === 'pop' || estilo === 'impacto' ? 1.18 : 1.08);
+    const caber = Math.min(1, (W - 120 * escala) / Math.max(largura, 1));
+    const pos = caber < 1 ? `${posBase}\\fs${Math.floor(tamanho * caber)}` : posBase;
 
     if (estilo === 'classico') {
       linha(b.inicio, fimBloco, `{${pos}\\fad(80,40)}${b.palavras.map((p) => fmt(p.texto)).join(' ')}`);
@@ -152,7 +161,7 @@ ${eventos.join('\n')}
 /**
  * Falas -> palavras com horário.
  * Se a transcrição tem o horário de cada palavra, usa. Se não (legenda .vtt),
- * divide o tempo da frase igualmente entre as palavras.
+ * divide o tempo da frase entre as palavras, proporcional ao tamanho de cada uma.
  */
 export function palavrasDasFalas(falas) {
   const out = [];
@@ -161,9 +170,17 @@ export function palavrasDasFalas(falas) {
       out.push(...f.palavras.map((p) => ({ inicio: p.inicio, fim: p.fim, texto: p.texto })));
       continue;
     }
+    // Sem horário por palavra: divide o tempo da frase pelo TAMANHO de cada palavra
+    // (palavra longa demora mais para ser falada do que "e" ou "o")
     const ps = String(f.texto).split(/\s+/).filter(Boolean);
-    const passo = (f.fim - f.inicio) / Math.max(ps.length, 1);
-    ps.forEach((t, i) => out.push({ inicio: f.inicio + i * passo, fim: f.inicio + (i + 1) * passo, texto: t }));
+    const pesos = ps.map((t) => t.replace(/[^\p{L}\p{N}]/gu, '').length + 2);
+    const total = pesos.reduce((a, b) => a + b, 0) || 1;
+    let t0 = f.inicio;
+    ps.forEach((t, i) => {
+      const dur = ((f.fim - f.inicio) * pesos[i]) / total;
+      out.push({ inicio: t0, fim: t0 + dur, texto: t });
+      t0 += dur;
+    });
   }
   return out.sort((a, b) => a.inicio - b.inicio);
 }

@@ -1,0 +1,240 @@
+{
+ "voz": "pm_alex",
+ "velocidade": 1.1,
+ "videos": [
+  {
+   "arquivo": "Criei 2 DIAS de conteúdo sem gravar nada",
+   "blocos": [
+    {
+     "cena": "mosaico",
+     "falas": [
+      [
+       "Eu criei dois dias de conteúdo para um perfil novo. Do zero. Sem gravar nada.",
+       "Eu criei 2 dias de conteúdo para um perfil novo. Do zero. Sem gravar nada."
+      ]
+     ]
+    },
+    {
+     "cena": "perfil",
+     "falas": [
+      [
+       "O nicho: curiosidades sombrias do espaço. Fiz a marca, a trilha e os roteiros.",
+       "O nicho: curiosidades sombrias do espaço. Fiz a marca, a trilha e os roteiros."
+      ]
+     ]
+    },
+    {
+     "cena": "tela",
+     "img": "telas/02-opcoes.png",
+     "foco": [
+      0.48,
+      0.66,
+      0.62
+     ],
+     "falas": [
+      [
+       "No Open Studio, mandei os vídeos junto com a legenda e escolhi um estilo.",
+       "No Open Studio, mandei os vídeos junto com a legenda e escolhi um estilo."
+      ]
+     ],
+     "passo": "1/5",
+     "alvos": [
+      [
+       0.645,
+       0.69,
+       "Vídeo + legenda .srt"
+      ],
+      [
+       0.27,
+       0.82,
+       "Estilo em 1 clique"
+      ]
+     ]
+    },
+    {
+     "cena": "tela",
+     "img": "telas/05-pronto.png",
+     "foco": [
+      0.55,
+      0.68,
+      0.6
+     ],
+     "falas": [
+      [
+       "A fila editou tudo sozinha: legenda palavra por palavra, música, logo e zoom.",
+       "A fila editou tudo sozinha: legenda palavra por palavra, música, logo e zoom."
+      ]
+     ],
+     "passo": "2/5",
+     "alvos": [
+      [
+       0.36,
+       0.6,
+       "3 vídeos de uma vez"
+      ],
+      [
+       0.82,
+       0.6,
+       "Agendar todos"
+      ]
+     ]
+    },
+    {
+     "cena": "tela",
+     "img": "telas/09-revisao.png",
+     "foco": [
+      0.5,
+      0.42,
+      0.62
+     ],
+     "falas": [
+      [
+       "O episódio longo virou três cortes. Eu só ajustei os trechos na fita.",
+       "O episódio longo virou 3 cortes. Eu só ajustei os trechos na fita."
+      ]
+     ],
+     "passo": "3/5",
+     "alvos": [
+      [
+       0.55,
+       0.2,
+       "3 cortes na fita"
+      ],
+      [
+       0.27,
+       0.43,
+       "+ Adicionar trecho"
+      ]
+     ]
+    },
+    {
+     "cena": "tela",
+     "img": "telas/11-capa.png",
+     "foco": [
+      0.5,
+      0.52,
+      0.55
+     ],
+     "falas": [
+      [
+       "As capas saem limpas, sem legenda por trás.",
+       "As capas saem limpas, sem legenda por trás."
+      ]
+     ],
+     "passo": "4/5",
+     "alvos": [
+      [
+       0.33,
+       0.5,
+       "Capa pronta"
+      ],
+      [
+       0.72,
+       0.485,
+       "Sem legenda por trás"
+      ]
+     ]
+    },
+    {
+     "cena": "tela",
+     "img": "telas/17-calendario.png",
+     "foco": [
+      0.54,
+      0.66,
+      0.5
+     ],
+     "falas": [
+      [
+       "E no fim: dezoito posts agendados no TikTok, no Reels e no Shorts.",
+       "E no fim: 18 posts agendados no TikTok, no Reels e no Shorts."
+      ]
+     ],
+     "passo": "5/5",
+     "alvos": [
+      [
+       0.53,
+       0.72,
+       "18 posts · 3 redes"
+      ]
+     ]
+    },
+    {
+     "cena": "fimOS",
+     "falas": [
+      [
+       "Seis vídeos prontos para dois dias.",
+       "Seis vídeos prontos para dois dias."
+      ],
+      [
+       "Open Studio. Sua página no piloto automático.",
+       "Open Studio. Sua página no piloto automático."
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "arquivo": "Você tem coragem de olhar pro ABISMO",
+   "blocos": [
+    {
+     "cena": "buracoNegro",
+     "falas": [
+      [
+       "Existe um lugar no universo de onde nem a luz consegue escapar.",
+       "Existe um lugar no universo de onde nem a luz consegue escapar."
+      ]
+     ]
+    },
+    {
+     "cena": "nuvensVidro",
+     "falas": [
+      [
+       "Planetas onde chove vidro.",
+       "Planetas onde chove vidro."
+      ]
+     ]
+    },
+    {
+     "cena": "pulsar",
+     "falas": [
+      [
+       "Estrelas mortas que giram centenas de vezes por segundo.",
+       "Estrelas mortas que giram centenas de vezes por segundo."
+      ]
+     ]
+    },
+    {
+     "cena": "voyager",
+     "falas": [
+      [
+       "E uma nave humana que já está a um dia-luz de casa.",
+       "E uma nave humana que já está a 1 dia-luz de casa."
+      ]
+     ]
+    },
+    {
+     "cena": "galaxia",
+     "falas": [
+      [
+       "Todo dia, um segredo novo do universo.",
+       "Todo dia, um segredo novo do universo."
+      ]
+     ]
+    },
+    {
+     "cena": "guia",
+     "falas": [
+      [
+       "Siga o Abismo Cósmico.",
+       "Siga o Abismo Cósmico."
+      ],
+      [
+       "E pegue o guia grátis: sete coisas para ver no céu sem telescópio. O link está na bio.",
+       "E pegue o guia grátis: 7 coisas para ver no céu sem telescópio. O link está na bio."
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

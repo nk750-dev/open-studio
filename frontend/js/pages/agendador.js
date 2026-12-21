@@ -1,8 +1,8 @@
 // ============================================================
 // pages/agendador.js — Agendar posts (e ver a fila)
 // ============================================================
-import { api, post, apagar } from '../api.js';
-import { icone, esc, cabecalho, vazio, toast, parametros, paraCampoData, horaBR, dataBR } from '../ui.js';
+import { api, post, patch, apagar } from '../api.js';
+import { icone, esc, cabecalho, vazio, toast, parametros, paraCampoData, horaBR, dataBR, janela } from '../ui.js';
 
 export default async function agendador(el) {
   const p = parametros();
@@ -51,7 +51,8 @@ export default async function agendador(el) {
           ${fila.map((a) => `
             <div class="item-linha">
               <div class="data-bloco"><b>${horaBR(a.dataHora)}</b><span>${dataBR(a.dataHora)}</span></div>
-              <div class="info"><h3 style="font-size:14px">${esc(a.video)}</h3><p>${esc(a.pagina)}</p></div>
+              <div class="info"><h3 style="font-size:14px">${esc(a.video)}</h3><p>${esc(a.pagina)}${a.rede ? ` · ${esc(a.rede)}` : ''}</p></div>
+              <button class="btn fantasma mini" data-editar="${a.id}" aria-label="Editar legenda e horário" data-dica="Editar">${icone('texto')}</button>
               <button class="btn fantasma mini perigo" data-cancelar="${a.id}" aria-label="Cancelar">${icone('lixo')}</button>
             </div>`).join('') || '<p class="muted" style="font-size:14px">A fila está vazia.</p>'}
         </div>
@@ -76,6 +77,32 @@ export default async function agendador(el) {
       else agendador(el);
     } catch (err) { toast(err.message, true); }
   };
+
+  // Editar um post da fila: legenda, hashtags e horário
+  el.querySelectorAll('[data-editar]').forEach((b) => (b.onclick = () => {
+    const a = fila.find((x) => x.id === b.dataset.editar);
+    const j = janela({
+      titulo: 'Editar post agendado',
+      corpo: `
+        <div class="pilha" style="gap:14px">
+          <p class="sub" style="margin:0">${esc(a.video)} · ${esc(a.pagina)}${a.rede ? ` (${esc(a.rede)})` : ''}</p>
+          <label class="campo">Quando<input type="datetime-local" id="ed-data" value="${paraCampoData(new Date(a.dataHora))}" /></label>
+          <label class="campo">Legenda<textarea id="ed-legenda" rows="5" maxlength="2200">${esc(a.legenda || '')}</textarea></label>
+          <label class="campo">Hashtags<input id="ed-tags" value="${esc((a.hashtags || []).join(' '))}" /></label>
+        </div>`,
+      rodape: `<button class="btn sec" data-fechar>Cancelar</button><button class="btn" id="ed-salvar">${icone('check')} Salvar</button>`,
+    });
+    j.querySelector('#ed-salvar').onclick = async () => {
+      const quando = new Date(j.querySelector('#ed-data').value);
+      if (isNaN(quando)) return toast('Escolha data e hora.', true);
+      try {
+        await patch(`/api/agendamentos/${a.id}`, { dataHora: quando.toISOString(), legenda: j.querySelector('#ed-legenda').value, hashtags: j.querySelector('#ed-tags').value });
+        toast('Post atualizado');
+        j.close();
+        agendador(el);
+      } catch (err) { toast(err.message, true); }
+    };
+  }));
 
   el.querySelectorAll('[data-cancelar]').forEach((b) => (b.onclick = async () => {
     if (!confirm('Cancelar este agendamento?')) return;

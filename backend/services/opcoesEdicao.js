@@ -19,6 +19,7 @@ const PERMITIDOS = {
   saida: ['nenhuma', 'fade'],
   legendaEstilo: ['karaoke', 'pop', 'caixa', 'neon', 'impacto', 'classico'],
   legendaPosicao: ['cima', 'centro', 'baixo'],
+  legendaTamanho: ['p', 'm', 'g', 'gg'],
   removerSilencios: ['nao', 'natural', 'agressivo'],
   tituloDuracao: ['sempre', 'gancho'],
   qualidade: ['alta', 'normal', 'leve'],

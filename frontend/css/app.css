@@ -605,6 +605,8 @@ details.secao[open] > summary::after { transform: rotate(-135deg); }
 }
 .tela .t-titulo span { background: rgba(0,0,0,.62); padding: 3px 8px; box-decoration-break: clone; -webkit-box-decoration-break: clone; line-height: 1.75; color: #fff; }
 .tela.f-horizontal .t-titulo { top: 6%; }
+.tela .t-leg .leg { font-size: calc(15px * var(--leg-escala, 1)); }
+.tela .t-leg .leg.impacto { font-size: calc(22px * var(--leg-escala, 1)); }
 .tela .t-leg { position: absolute; left: 6%; right: 6%; top: 62%; transform: translateY(-50%); transition: top .35s var(--suave); }
 .tela .t-leg.p-cima { top: 30%; } .tela .t-leg.p-baixo { top: 78%; }
 .tela .t-rodape { position: absolute; left: 0; right: 0; bottom: 8%; text-align: center; }

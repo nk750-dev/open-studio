@@ -23,7 +23,7 @@ export default async function historico(el, filtro = 'publicado,erro') {
           <thead><tr><th>Post</th><th>Quando</th><th>Status</th><th class="num">Views</th><th class="num">Curtidas</th><th></th></tr></thead>
           <tbody>${posts.map((a) => `
             <tr data-id="${a.id}">
-              <td><b>${esc(a.video)}</b><br><span class="muted" style="font-size:13px">${esc(a.pagina)}</span>${a.status === 'erro' ? `<br><span style="color:var(--rosa);font-size:12.5px">${esc(a.resultado || '')}</span>` : ''}</td>
+              <td><b>${esc(a.video)}</b><br><span class="muted" style="font-size:13px">${esc(a.pagina)}${a.rede ? ` · ${esc(a.rede)}` : ''}</span>${a.status === 'erro' ? `<br><span style="color:var(--rosa);font-size:12.5px">${esc(a.resultado || '')}</span>` : ''}</td>
               <td class="mono muted">${dataHoraBR(a.dataHora)}</td>
               <td><span class="tag ${a.status}">${a.status}</span></td>
               <td class="num">${a.status === 'publicado' ? `<input class="metrica" data-campo="views" type="number" min="0" value="${a.views || 0}" aria-label="Views" />` : '—'}</td>

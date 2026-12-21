@@ -60,7 +60,7 @@ function abaProducao(el, { tipo, midias, cfg, musicas, recarregar }) {
       <form id="form" class="pilha" style="gap:14px">
         <section class="painel">
           <div class="linha entre"><h2>1. Escolha os vídeos</h2><span class="tag brasa" id="contador">0 selecionado(s)</span></div>
-          <p class="sub">Vídeos da sua biblioteca (página Baixar). Também dá para enviar vários do computador de uma vez.</p>
+          <p class="sub">Vídeos da sua biblioteca (página Baixar). Também dá para enviar vários do computador de uma vez. Legendas <b>.srt/.vtt com o mesmo nome</b> do vídeo (ex.: <code>fato1.mp4</code> + <code>fato1.srt</code>) são ligadas sozinhas.</p>
           <div class="linha" style="gap:8px;flex-wrap:wrap">
             <input id="filtro" placeholder="Filtrar por nome…" style="flex:1;min-width:160px" aria-label="Filtrar vídeos" />
             <button type="button" class="btn sec mini" id="todos">${icone('check')} Todos</button>
@@ -75,7 +75,7 @@ function abaProducao(el, { tipo, midias, cfg, musicas, recarregar }) {
             </label>`).join('') : `<div style="grid-column:1/-1">${vazio({ icone: 'baixar', titulo: 'Sua biblioteca está vazia.', texto: 'Envie vários vídeos abaixo ou baixe por link na página Baixar.' })}</div>`}
           </div>
           <div class="linha envio-varios">
-            <input type="file" id="arquivos" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv,.avi" multiple aria-label="Vídeos do computador" />
+            <input type="file" id="arquivos" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv,.avi,.srt,.vtt" multiple aria-label="Vídeos do computador (e legendas .srt/.vtt)" />
             <button type="button" class="btn sec mini" id="enviar">${icone('enviar')} Enviar vários</button>
           </div>
         </section>
@@ -139,7 +139,7 @@ function abaProducao(el, { tipo, midias, cfg, musicas, recarregar }) {
   el.querySelector('#enviar').onclick = async (e) => {
     const arquivos = [...el.querySelector('#arquivos').files];
     if (!arquivos.length) return toast('Escolha um ou mais vídeos no computador.', true);
-    if (arquivos.length > 30) return toast('No máximo 30 arquivos por envio. Envie em partes.', true);
+    if (arquivos.length > 30) return toast('No máximo 30 arquivos por envio (vídeos + legendas). Envie em partes.', true);
     const dados = new FormData();
     arquivos.forEach((a) => dados.append('videos', a));
     const botao = e.currentTarget;
@@ -149,7 +149,7 @@ function abaProducao(el, { tipo, midias, cfg, musicas, recarregar }) {
       const r = await api('/api/midias/enviar-varios', { method: 'POST', body: dados });
       r.midias.forEach((m) => selecionados.add(m.id));
       sessionStorage.setItem('os-massa-sel', JSON.stringify([...selecionados]));
-      toast(`${r.midias.length} vídeo(s) enviado(s)${r.falhas.length ? ` · ${r.falhas.length} com erro` : ''}`, r.falhas.length > 0);
+      toast(`${r.midias.length} vídeo(s) enviado(s)${r.comLegenda ? `, ${r.comLegenda} com legenda` : ''}${r.falhas.length ? ` · ${r.falhas.length} com erro: ${r.falhas[0].erro}` : ''}`, r.falhas.length > 0);
       recarregar();
     } catch (err) {
       toast(err.message, true);

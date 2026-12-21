@@ -69,7 +69,13 @@ export function tc(segundos = 0) {
   const mm = String(m).padStart(2, '0'), ss = String(r).padStart(2, '0');
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
-// "01:23" ou "1:02:03" ou "83" -> segundos
+// Com décimo de segundo, para ajustar cortes sem comer palavras: 83.46 -> "01:23.5"
+export function tcFino(segundos = 0) {
+  const d = Math.max(0, Math.round(segundos * 10) / 10);
+  const m = Math.floor(d / 60), r = (d - m * 60).toFixed(1);
+  return `${String(m).padStart(2, '0')}:${r.padStart(4, '0')}`;
+}
+// "01:23" ou "01:23.5" ou "1:02:03" ou "83" -> segundos
 export function deTc(texto) {
   const p = String(texto).trim().split(':').map(Number);
   if (p.some(isNaN)) return NaN;

@@ -1,0 +1,24 @@
+{
+  "dia1": "2026-12-22",
+  "dia2": "2026-12-23",
+  "posts": [
+    { "chave": "VIDRO", "dia": 1, "hora": "15:15",
+      "legenda": "Esse planeta parece a Terra... até você descobrir o que cai do céu. 🌧️🔷\nHD 189733b fica a 64 anos-luz e tem ventos 7x mais rápidos que o som.\nVocê aguentaria 1 minuto lá? Comenta 👇",
+      "hashtags": "#espaço #universo #astronomia #curiosidades #ciencia" },
+    { "chave": "DIA-LUZ", "dia": 1, "hora": "18:15",
+      "legenda": "Ela saiu da Terra em 1977 e agora chegou a 1 dia-luz de nós. 🛰️\nSe você pudesse gravar 1 frase no disco de ouro da Voyager, o que diria? 👇",
+      "hashtags": "#voyager #nasa #espaço #universo #curiosidades" },
+    { "chave": "BILH", "dia": 1, "hora": "21:15",
+      "legenda": "1 colher = 1 bilhão de toneladas. E ela gira 716 vezes por segundo. 🤯\nAssiste até o final: o apelido do primeiro pulsar é bizarro.\n🔭 Guia grátis \"7 coisas para ver no céu\" no link da bio.",
+      "hashtags": "#estreladeneutrons #pulsar #astronomia #universo #ciencia" },
+    { "chave": "TEMPO", "dia": 2, "hora": "15:15",
+      "legenda": "Perto de um buraco negro, o tempo quase para. ⏳\nE o GPS do seu celular prova que isso é real.\nParte 1 de 3: segue para ver as outras.",
+      "hashtags": "#buraconegro #relatividade #einstein #universo #ciencia" },
+    { "chave": "ESTICADO", "dia": 2, "hora": "18:15",
+      "legenda": "Cair num buraco negro não te esmaga. Te ESTICA. 🍝\nIsso tem nome científico, e é real.\nParte 2 de 3.",
+      "hashtags": "#buraconegro #espaço #universo #fisica #curiosidades" },
+    { "chave": "ETERNOS", "dia": 2, "hora": "21:15",
+      "legenda": "Nem os buracos negros são eternos. 🕳️\nNo fim do universo, eles serão as últimas coisas que restam.\nParte 3 de 3. Qual parte te deixou mais chocado? 👇\n🔭 Guia grátis no link da bio.",
+      "hashtags": "#stephenhawking #buraconegro #universo #espaço #astronomia" }
+  ]
+}

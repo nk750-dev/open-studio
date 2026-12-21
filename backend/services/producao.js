@@ -11,7 +11,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { db } from '../db.js';
 import { config } from '../config.js';
-import { editarVideo, gerarMiniatura } from './videoEditor.js';
+import { editarVideo, gerarMiniatura, opcoesVisuais } from './videoEditor.js';
 import { carregarFalas } from './falas.js';
 import { transcrever } from './transcriber.js';
 import { pausasDoAudio } from './transcript.js';
@@ -58,7 +58,8 @@ export async function editarArquivo({ entrada, midia = null, nome, op, querLegen
   await gerarMiniatura(saida, path.join(config.paths.editados, `${id}.jpg`));
   const video = db.criar('videos', {
     id, nome, arquivo: `${id}.mp4`, miniatura: `${id}.jpg`, origem: 'editor', midiaId: midia?.id || null,
-    duracao: r.duracao, formato: op.formato || 'vertical', titulo: op.titulo || '', ...extras,
+    duracao: r.duracao, formato: op.formato || 'vertical', titulo: op.titulo || '',
+    fonte: r.fonte, visual: opcoesVisuais(op), ...extras,
   });
   db.log('video', `Vídeo editado: ${nome}${r.cortados > 0.5 ? ` (${r.cortados.toFixed(1)}s de silêncio removidos)` : ''}`);
   return { video, cortados: r.cortados };
@@ -129,7 +130,8 @@ export async function gerarCortes({ corteId, midia, ids, op, legendas = true, us
     await gerarMiniatura(path.join(config.paths.editados, `${id}.mp4`), path.join(config.paths.editados, `${id}.jpg`));
     db.criar('videos', {
       id, nome: s.titulo, arquivo: `${id}.mp4`, miniatura: `${id}.jpg`, origem: 'corte', corteId, midiaId: midia.id,
-      duracao: r.duracao, formato: op.formato || 'vertical', titulo: s.titulo, nota: s.nota, ...extras,
+      duracao: r.duracao, formato: op.formato || 'vertical', titulo: s.titulo, nota: s.nota,
+      fonte: r.fonte, visual: opcoesVisuais(op), ...extras,
     });
     // Marca a sugestão como gerada (relê o registro: outra tarefa pode ter mexido)
     const atual = db.buscar('cortes', corteId);

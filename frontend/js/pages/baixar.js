@@ -23,10 +23,13 @@ export default async function baixar(el) {
       </section>
       <section class="painel">
         <h2>Enviar do computador</h2>
-        <p class="sub">MP4, MOV, WEBM, MKV ou AVI, até 2 GB.</p>
-        <form id="form-arquivo" class="linha">
-          <input type="file" name="video" accept="video/*" required style="flex:1" aria-label="Arquivo de vídeo" />
-          <button class="btn sec">${icone('enviar')} Enviar</button>
+        <p class="sub">MP4, MOV, WEBM, MKV ou AVI, até 2 GB. Tem a legenda (.srt/.vtt do CapCut, por exemplo)? Envie junto: as legendas animadas saem sem pagar transcrição.</p>
+        <form id="form-arquivo" class="pilha" style="gap:10px">
+          <input type="file" name="video" accept="video/*" required aria-label="Arquivo de vídeo" />
+          <div class="linha" style="gap:10px;flex-wrap:wrap">
+            <label class="campo" style="flex:1;min-width:200px">Legenda (opcional)<input type="file" name="legenda" accept=".srt,.vtt" aria-label="Arquivo de legenda" /></label>
+            <button class="btn sec" style="align-self:flex-end">${icone('enviar')} Enviar</button>
+          </div>
         </form>
       </section>
     </div>
@@ -77,8 +80,10 @@ export default async function baixar(el) {
     botao.disabled = true;
     botao.textContent = 'Enviando…';
     try {
-      await api('/api/midias/enviar', { method: 'POST', body: new FormData(e.target) });
-      toast('Vídeo enviado');
+      const dados = new FormData(e.target);
+      if (!dados.get('legenda')?.size) dados.delete('legenda'); // sem legenda: não envia campo vazio
+      const m = await api('/api/midias/enviar', { method: 'POST', body: dados });
+      toast(m.aviso ? `Vídeo enviado, mas a legenda falhou: ${m.aviso}` : m.legenda ? 'Vídeo e legenda enviados' : 'Vídeo enviado', Boolean(m.aviso));
       baixar(el);
     } catch (err) {
       toast(err.message, true);

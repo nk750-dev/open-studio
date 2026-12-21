@@ -5,7 +5,7 @@
 // 3) Ajuste títulos/tempos, marque os melhores e gere os MP4
 // ============================================================
 import { api, post, patch, apagar, acompanharTarefa, mostrarErro } from '../api.js';
-import { icone, esc, tc, deTc, toast, cabecalho, vazio, parametros, copiar } from '../ui.js';
+import { icone, esc, tc, tcFino, deTc, toast, cabecalho, vazio, parametros, copiar } from '../ui.js';
 import { opcoesHTML, previaHTML, ligarOpcoes } from '../componentes/opcoes.js';
 
 export default async function cortes(el) {
@@ -116,7 +116,7 @@ async function desenharDetalhe(el, id) {
   const [c, cfg, musicas] = await Promise.all([api(`/api/cortes/${id}`), api('/api/config'), api('/api/musicas')]);
   const duracao = c.midia?.duracao || Math.max(...c.sugestoes.map((s) => s.fim), 1);
   const marcados = new Set(c.sugestoes.filter((s) => !s.videoId).map((s) => s.id));
-  const fonte = c.sugestoes[0]?.fonte;
+  const fonte = c.sugestoes.find((s) => s.fonte !== 'manual')?.fonte;
   const fonteTexto = { ia: 'escolhidos pela IA', palavras: 'por palavras de impacto', pausas: 'pelas pausas da fala' }[fonte] || '';
 
   if (!c.midia) {
@@ -153,8 +153,9 @@ async function desenharDetalhe(el, id) {
 
     <section class="painel">
       <div class="linha entre">
-        <div><h2>Cortes sugeridos</h2><p class="sub" style="margin:0">Clique no título para editar. Ajuste os tempos se quiser (mm:ss).</p></div>
+        <div><h2>Cortes sugeridos</h2><p class="sub" style="margin:0">Clique no título para editar. Ajuste os tempos se quiser (mm:ss.d). Faltou um trecho? Pause o vídeo no início dele e clique em “Adicionar trecho”.</p></div>
         <div class="linha">
+          <button class="btn sec mini" id="adicionar" data-dica="Cria um trecho de 30s a partir do ponto atual do vídeo">${icone('mais')} Adicionar trecho</button>
           <button class="btn fantasma mini" id="marcar-todos">Marcar todos</button>
           <button class="btn fantasma mini" id="desmarcar">Desmarcar</button>
         </div>
@@ -188,15 +189,15 @@ async function desenharDetalhe(el, id) {
         <div>
           <input class="titulo-corte" value="${esc(s.titulo)}" aria-label="Título do corte" maxlength="100" />
           <div class="tempos">
-            <input class="t-inicio" value="${tc(s.inicio)}" aria-label="Início" />
+            <input class="t-inicio" value="${tcFino(s.inicio)}" aria-label="Início" />
             <span class="muted">→</span>
-            <input class="t-fim" value="${tc(s.fim)}" aria-label="Fim" />
+            <input class="t-fim" value="${tcFino(s.fim)}" aria-label="Fim" />
             <span class="tag">${Math.round(s.fim - s.inicio)}s</span>
           </div>
           <p class="motivo">${esc(s.motivo || '')}</p>
         </div>
         <div class="pilha" style="align-items:flex-end">
-          <span class="nota" title="Potencial viral (1 a 99)">${s.nota}</span>
+          <span class="nota" title="${s.fonte === 'manual' ? 'Trecho marcado por você' : 'Potencial viral (1 a 99)'}">${s.nota ?? '✋'}</span>
           <button class="btn sec mini previa">${icone('play')} Prévia</button>
           <button class="btn fantasma mini analisar-ia" data-dica="Nota de viralização detalhada">${icone('brilho')} Analisar</button>
           ${s.videoId ? `<a class="gerado" href="#/agendador?video=${s.videoId}">${icone('check')} Gerado · Agendar</a>` : ''}
@@ -234,6 +235,20 @@ async function desenharDetalhe(el, id) {
   }
 
   desenharLista();
+
+  // Adicionar um trecho manual a partir do ponto atual do player
+  el.querySelector('#adicionar').onclick = async (e) => {
+    const inicio = Math.round(Math.min(player.currentTime || 0, Math.max(0, duracao - 3)) * 10) / 10;
+    e.currentTarget.disabled = true;
+    try {
+      await post(`/api/cortes/${c.id}/sugestoes`, { inicio, fim: Math.min(duracao, inicio + 30) });
+      toast('Trecho adicionado: ajuste o início e o fim na lista');
+      desenharDetalhe(el, c.id);
+    } catch (err) {
+      toast(err.message, true);
+      e.currentTarget.disabled = false;
+    }
+  };
 
   // Cursor da fita acompanha o vídeo; para no fim da prévia
   player.addEventListener('timeupdate', () => {
@@ -288,9 +303,9 @@ async function desenharDetalhe(el, id) {
       const ini = deTc(art.querySelector('.t-inicio').value);
       const fim = deTc(art.querySelector('.t-fim').value);
       if (isNaN(ini) || isNaN(fim) || fim <= ini || fim > duracao + 1) {
-        toast('Tempo inválido. Use mm:ss, com o fim depois do início.', true);
-        art.querySelector('.t-inicio').value = tc(s.inicio);
-        art.querySelector('.t-fim').value = tc(s.fim);
+        toast('Tempo inválido. Use mm:ss ou mm:ss.d (ex.: 01:23.5), com o fim depois do início.', true);
+        art.querySelector('.t-inicio').value = tcFino(s.inicio);
+        art.querySelector('.t-fim').value = tcFino(s.fim);
         return;
       }
       Object.assign(mud, { inicio: ini, fim });

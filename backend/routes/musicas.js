@@ -14,6 +14,8 @@ import { config } from '../config.js';
 import { duracaoVideo } from '../services/exec.js';
 import { settings } from '../services/settings.js';
 
+import { comNomeCorrigido } from '../services/nomeArquivo.js';
+
 const r = Router();
 
 // ---------- MÚSICAS ----------
@@ -23,7 +25,7 @@ const uploadMusica = multer({
     filename: (req, file, cb) => cb(null, crypto.randomUUID() + path.extname(file.originalname).toLowerCase()),
   }),
   limits: { fileSize: 50 * 1024 * 1024 }, // 50 MB
-  fileFilter: (req, file, cb) => cb(null, /\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(file.originalname)),
+  fileFilter: comNomeCorrigido((req, file, cb) => cb(null, /\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(file.originalname))),
 });
 
 // GET /api/musicas
@@ -61,7 +63,7 @@ const uploadLogo = multer({
     filename: (req, file, cb) => cb(null, `logo-${Date.now()}${path.extname(file.originalname).toLowerCase()}`),
   }),
   limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => cb(null, /\.(png|jpg|jpeg|webp)$/i.test(file.originalname)),
+  fileFilter: comNomeCorrigido((req, file, cb) => cb(null, /\.(png|jpg|jpeg|webp)$/i.test(file.originalname))),
 });
 
 // POST /api/marca/logo

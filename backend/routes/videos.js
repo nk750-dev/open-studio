@@ -6,17 +6,20 @@
 import { Router } from 'express';
 import multer from 'multer';
 import path from 'path';
+import os from 'os';
 import fs from 'fs';
 import crypto from 'crypto';
 import { db } from '../db.js';
 import { config } from '../config.js';
-import { gerarCapa } from '../services/videoEditor.js';
+import { gerarCapa, trechoLimpo, instanteNaFonte } from '../services/videoEditor.js';
 import { criarTarefa } from '../services/tarefas.js';
 import { opcoesDeEdicao } from '../services/opcoesEdicao.js';
 import { settings } from '../services/settings.js';
 import { editarArquivo } from '../services/producao.js';
 import { gerarMiniatura } from '../services/videoEditor.js';
 import { montarVideos, TRANSICOES } from '../services/montagem.js';
+
+import { comNomeCorrigido } from '../services/nomeArquivo.js';
 
 const r = Router();
 
@@ -26,8 +29,8 @@ const upload = multer({
     filename: (req, file, cb) => cb(null, crypto.randomUUID() + path.extname(file.originalname).toLowerCase()),
   }),
   limits: { fileSize: 1024 * 1024 * 1024 }, // 1 GB
-  fileFilter: (req, file, cb) =>
-    cb(null, file.mimetype.startsWith('video/') || /\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(file.originalname)),
+  fileFilter: comNomeCorrigido((req, file, cb) =>
+    cb(null, file.mimetype.startsWith('video/') || /\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(file.originalname))),
 });
 
 // GET /api/videos -> vídeos finais
@@ -99,20 +102,58 @@ r.post('/montagem', (req, res) => {
   res.status(202).json(tarefa);
 });
 
-// POST /api/videos/:id/capa { segundo, titulo } -> imagem de capa (thumbnail)
+// Como achar o quadro original de um vídeo (para a capa sem legenda).
+// Vídeos novos guardam isso ao serem gerados; para os antigos, deduz quando é seguro.
+function fonteDoVideo(v) {
+  const midia = v.midiaId && db.buscar('midias', v.midiaId);
+  const arquivo = midia && path.join(config.paths.midias, midia.arquivo);
+  if (!arquivo || !fs.existsSync(arquivo)) return null;
+  if (v.fonte) return { arquivo, fonte: v.fonte, visual: v.visual || { formato: v.formato } };
+  // Antigos: corte sem silêncios removidos (duração bate com o trecho) ou vídeo inteiro editado sem cortes
+  if (v.origem === 'corte') {
+    const s = db.buscar('cortes', v.corteId)?.sugestoes.find((x) => x.videoId === v.id);
+    if (s && Math.abs(s.fim - s.inicio - v.duracao) < 0.4) return { arquivo, fonte: { inicio: s.inicio, velocidade: 1, trechos: [[0, v.duracao]] }, visual: { formato: v.formato } };
+  } else if (Math.abs((midia.duracao || 0) - v.duracao) < 0.4) {
+    return { arquivo, fonte: { inicio: 0, velocidade: 1, trechos: [[0, v.duracao]] }, visual: { formato: v.formato } };
+  }
+  return null;
+}
+
+// GET /api/videos/:id/capa-limpa -> dá para fazer capa sem legenda?
+r.get('/:id/capa-limpa', (req, res) => {
+  const v = db.buscar('videos', req.params.id);
+  if (!v) return res.status(404).json({ erro: 'Vídeo não encontrado.' });
+  res.json({ disponivel: Boolean(fonteDoVideo(v)) });
+});
+
+// POST /api/videos/:id/capa { segundo, titulo, limpo } -> imagem de capa (thumbnail)
+// limpo (padrão): usa o quadro do vídeo ORIGINAL com o mesmo visual, sem legenda/título/logo por baixo do texto da capa
 r.post('/:id/capa', async (req, res) => {
   const v = db.buscar('videos', req.params.id);
   if (!v) return res.status(404).json({ erro: 'Vídeo não encontrado.' });
+  const temporarios = [];
   try {
     const capa = `${v.id}-capa-${Date.now()}.jpg`;
-    await gerarCapa(path.join(config.paths.editados, v.arquivo), path.join(config.paths.editados, capa), {
-      segundo: req.body.segundo, titulo: String(req.body.titulo || '').slice(0, 80), cor: settings.get('corDestaque'),
+    let origem = path.join(config.paths.editados, v.arquivo);
+    let segundo = req.body.segundo;
+    const f = req.body.limpo !== false && req.body.limpo !== 'nao' ? fonteDoVideo(v) : null;
+    if (f) {
+      const tmp = path.join(os.tmpdir(), `os-capa-${v.id}-${Date.now()}.mp4`);
+      temporarios.push(tmp);
+      await trechoLimpo(f.arquivo, instanteNaFonte(f.fonte, segundo), f.visual, tmp);
+      origem = tmp;
+      segundo = 0.1;
+    }
+    await gerarCapa(origem, path.join(config.paths.editados, capa), {
+      segundo, titulo: String(req.body.titulo || '').slice(0, 80), cor: settings.get('corDestaque'),
     });
     if (v.capa) fs.rmSync(path.join(config.paths.editados, v.capa), { force: true });
     db.atualizar('videos', v.id, { capa });
-    res.json({ capa: `/arquivos/editados/${capa}` });
+    res.json({ capa: `/arquivos/editados/${capa}`, limpo: Boolean(f) });
   } catch (e) {
     res.status(500).json({ erro: e.message });
+  } finally {
+    for (const t of temporarios) fs.rmSync(t, { force: true });
   }
 });
 
