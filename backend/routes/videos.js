@@ -18,6 +18,7 @@ import { settings } from '../services/settings.js';
 import { editarArquivo } from '../services/producao.js';
 import { gerarMiniatura } from '../services/videoEditor.js';
 import { montarVideos, TRANSICOES } from '../services/montagem.js';
+import { criarVariacoes, TIPOS as TIPOS_TESTE } from '../services/variacoes.js';
 
 import { comNomeCorrigido } from '../services/nomeArquivo.js';
 
@@ -155,6 +156,17 @@ r.post('/:id/capa', async (req, res) => {
   } finally {
     for (const t of temporarios) fs.rmSync(t, { force: true });
   }
+});
+
+// POST /api/videos/:id/variacoes { tipos: ['gancho','ritmo','visual'] } -> "Reels de teste" do mesmo vídeo
+r.post('/:id/variacoes', (req, res) => {
+  const v = db.buscar('videos', req.params.id);
+  if (!v) return res.status(404).json({ erro: 'Vídeo não encontrado.' });
+  if (!v.midiaId || !db.buscar('midias', v.midiaId)) return res.status(400).json({ erro: 'O vídeo original não está na biblioteca: não dá para refazer.' });
+  const tipos = (Array.isArray(req.body.tipos) ? req.body.tipos : Object.keys(TIPOS_TESTE)).filter((t) => TIPOS_TESTE[t]);
+  if (!tipos.length) return res.status(400).json({ erro: 'Escolha pelo menos um tipo de teste.' });
+  const tarefa = criarTarefa('editar', `Reels de teste: ${v.nome}`, (atualizar) => criarVariacoes(v, tipos, atualizar));
+  res.status(202).json(tarefa);
 });
 
 // DELETE /api/videos/:id

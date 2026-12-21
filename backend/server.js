@@ -21,6 +21,8 @@ import { iniciarAgendador } from './services/scheduler.js';
 import { limparTarefasOrfas } from './services/tarefas.js';
 import { lotesInterrompidos } from './services/lotes.js';
 import lotes from './routes/lotes.js';
+import moldes from './routes/moldes.js';
+import narracao from './routes/narracao.js';
 
 const app = express();
 app.use(express.json({ limit: '1mb' }));
@@ -46,6 +48,8 @@ app.use('/api/cortes', cortes);
 app.use('/api/afiliados', afiliados);
 app.use('/api/ia', ia);
 app.use('/api/lotes', lotes);
+app.use('/api/moldes', moldes);
+app.use('/api/narracao', narracao);
 app.use('/api', musicas);
 app.use('/api', sistema);
 

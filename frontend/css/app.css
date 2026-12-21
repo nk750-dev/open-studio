@@ -882,3 +882,65 @@ h1 > svg, h2 > svg, h3 > svg { display: inline-block; width: 1em; height: 1em; v
 .arquivo-pt b svg { width: 15px; height: 15px; }
 .arquivo-pt small { color: var(--cinza); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .arquivo-pt.com-arquivo small { color: var(--osso); font-weight: 600; }
+
+/* Revisão antes de publicar */
+.mb { margin-bottom: 18px; }
+.painel.revisao { border-color: rgba(255,122,61,.45); background: linear-gradient(180deg, var(--brasa-suave), transparent 60%), var(--grafite); }
+.grade-revisao { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-top: 16px; }
+.cartao-revisao { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 10px; border: 1px solid var(--costura); border-radius: var(--raio-p); background: var(--tinta); }
+.cartao-revisao video { width: 92px; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 8px; background: #000; }
+.cartao-revisao .corpo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cartao-revisao .corpo b { font-size: 14px; line-height: 1.3; }
+.cartao-revisao .mono { font-size: 11.5px; }
+.legenda-post { margin: 0; font-size: 12.5px; color: var(--cinza); white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.tag.revisao { color: var(--brasa); border-color: rgba(255,122,61,.35); }
+.cal .post.revisao { border-color: var(--brasa); border-style: dashed; }
+a.aviso { color: inherit; }
+
+/* ============================================================
+   ROTEIROS — banco de moldes, gerador, narração e extrator
+   ============================================================ */
+.estruturas { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.estrutura { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--costura); border-radius: var(--raio-p); background: var(--tinta); cursor: pointer; transition: border-color .15s, background .15s; }
+.estrutura input { position: absolute; opacity: 0; pointer-events: none; }
+.estrutura b { font-size: 13.5px; line-height: 1.3; }
+.estrutura small { color: var(--cinza); font-size: 12px; line-height: 1.35; }
+.estrutura:hover { border-color: #4a4358; }
+.estrutura.ativa { border-color: var(--brasa); background: var(--brasa-suave); }
+.estrutura .tag { align-self: flex-start; font-size: 10px; }
+.blocos-mini { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; }
+.blocos-mini i { display: block; min-width: 4px; background: rgba(255,122,61,.35); font-size: 0; font-style: normal; }
+.blocos-mini i:first-child { background: var(--brasa); }
+.blocos-mini i:last-child { background: var(--menta); }
+.blocos-mini.grande { height: auto; gap: 3px; margin: 6px 0; border-radius: 6px; }
+.blocos-mini.grande i { padding: 6px 6px 5px; font-size: 11px; font-weight: 600; color: var(--osso); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 4px; background: var(--grafite-2); border-top: 3px solid rgba(255,122,61,.45); }
+.blocos-mini.grande i:first-child { border-top-color: var(--brasa); }
+.blocos-mini.grande i:last-child { border-top-color: var(--menta); }
+.blocos-mini.grande em { display: block; font: 500 10px/1.3 var(--f-mono); color: var(--cinza); font-style: normal; }
+.falas-roteiro { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.fala-rt { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: start; }
+.fala-rt .tag { justify-content: center; margin-top: 8px; }
+.fala-rt textarea { min-height: 52px; resize: vertical; }
+.fala-rt.pendente textarea { border-color: var(--rosa); }
+.fundos { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; }
+.fundo { display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
+.fundo input { position: absolute; opacity: 0; pointer-events: none; }
+.fundo i { display: block; aspect-ratio: 9 / 14; border-radius: 8px; border: 2px solid var(--costura); background: #000 center / cover; transition: border-color .15s; }
+.fundo input:checked + i { border-color: var(--brasa); box-shadow: 0 0 0 3px var(--brasa-suave); }
+.fundo span { font-size: 11px; color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.lista-moldes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.molde { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--costura); border-radius: var(--raio-p); background: var(--tinta); }
+.molde .btn { align-self: flex-start; }
+.ganchos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.gancho-item { text-align: left; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--costura); background: var(--tinta); color: var(--osso); font: 500 13px/1.3 var(--f-texto); cursor: copy; transition: border-color .15s, background .15s; }
+.gancho-item:hover { border-color: var(--brasa); background: var(--brasa-suave); }
+.linha-mudancas { position: relative; height: 26px; border-radius: 6px; background: var(--tinta); border: 1px solid var(--costura); margin-top: 6px; }
+.linha-mudancas i { position: absolute; top: 4px; bottom: 4px; width: 2px; background: var(--brasa); border-radius: 2px; }
+.lista-dicas { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--osso); }
+@media (max-width: 1000px) { .grade[style*="1.1fr"] { grid-template-columns: 1fr !important; } }
+
+/* Minerar → perfis */
+.perfil-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--costura); border-radius: var(--raio-p); background: var(--tinta); }
+.perfil-linha .url { font-size: 12.5px; color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.selo-vezes { font: 800 13px/1 var(--f-mono); padding: 6px 8px; border-radius: 8px; background: var(--brasa); color: #1b0d05; }
+.tag.vai-bem { color: #1b0d05; background: var(--brasa); border-color: var(--brasa); }

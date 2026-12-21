@@ -8,4 +8,5 @@ storage/midias/*
 *.zip
 storage/musicas/*
 storage/marca/*
+storage/modelos/*
 !storage/**/.gitkeep

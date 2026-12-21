@@ -18,6 +18,9 @@ const VAZIO = {
   cliques: [],       // cada clique nos links de afiliado
   musicas: [],       // biblioteca de músicas de fundo
   lotes: [],         // produção em massa (fila de edição e cortes)
+  roteiros: [],      // roteiros gerados a partir do banco de moldes
+  moldes: [],        // seus moldes (extraídos de vídeos de referência ou criados por você)
+  perfis: [],        // perfis vigiados no Minerar (para achar posts que furaram a bolha)
   configuracoes: {}, // configurações salvas pelo painel
 };
 

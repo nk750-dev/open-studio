@@ -11,10 +11,13 @@ Plataforma própria para **páginas dark** (perfis sem rosto). Tudo roda no seu 
 | **Baixar** | Baixa vídeos por link (YouTube, TikTok, Twitch, Kick…) com legenda, ou envia do computador **com a legenda .srt/.vtt junto** (legenda animada sem pagar transcrição) |
 | **Cortes** | Um vídeo longo vira vários cortes 9:16 com legenda animada + **análise de viralização por IA** (nota, critérios, títulos). Ajuste fino com décimo de segundo e **"+ Adicionar trecho"** para marcar o que a análise não viu |
 | **Em massa** | Edita ou corta **dezenas de vídeos de uma vez** (fila que roda sozinha), envia até 30 arquivos juntos, agenda tudo em sequência e monta vídeos com **transições** + whoosh |
+| **Roteiros** | **101 moldes** (13 estruturas + 88 ganchos) com desempenho real ("testado: N posts, média X views"), gerador de roteiro (com IA ou offline), **narração com voz de IA** (Kokoro grátis) ou **a sua voz clonada** (ElevenLabs) e **extrator de molde** de vídeos de referência (gancho, blocos, cenas por minuto, ritmo da fala, chamada) |
+| **Minerar → Perfis** | Lê os últimos posts dos perfis que você acompanha (YouTube, TikTok, Instagram com cookies) e marca os que **furaram a bolha** (3× a mediana do próprio perfil) |
 | **Editor (pro)** | Legenda palavra por palavra (6 estilos), corte de silêncios e "ééé", zoom dinâmico, áudio de estúdio, música com ducking, 10 looks de cinema (teal & orange, filme, noir, sonho…), grão de filme, fade/zoom de entrada e saída, logo, barra de progresso, legenda **"Em alta"** (texto natural, palavra-chave colorida, emojis automáticos, também em **japonês**), **tamanho da legenda (P/M/G/GG)** com ajuste automático de palavras longas, **capa com quadro limpo** (sem a legenda por trás) |
 | **Estúdio IA** | Ganchos, legenda+hashtags, títulos, análise de roteiro, reescrita e plano de conteúdo |
 | **Ideias com IA** | Título, gancho, roteiro, legenda e hashtags por nicho |
-| **Agendador** | Agenda ou posta agora (pasta pronta ou webhook n8n). Edite legenda, hashtags e horário de cada post da fila |
+| **Agendador** | Agenda ou posta agora (pasta pronta ou webhook n8n). Edite legenda, hashtags e horário de cada post. **Revisão antes de publicar**: nada sai sem o seu ok |
+| **Histórico** | Views e curtidas de cada post; selo 🔥 quando passa de 2× a mediana e **Reels de teste** (mesmo vídeo com outro gancho, ritmo ou visual) |
 | **Calendário** | Visão do mês com todos os posts |
 | **Histórico** | Posts publicados, erros e anotação de views/curtidas |
 | **Afiliados** | Links curtos com contador de cliques e origem |
@@ -179,6 +182,10 @@ Lista de repositórios úteis (20 mil+ estrelas), com licença e veredito: **[RE
 | Vídeo final enorme (centenas de MB) | Corrigido: a qualidade agora tem teto de 12 Mbps (alta), 8 (normal) e 4 (leve) |
 | Legenda em japonês/chinês/coreano saindo em quadradinhos | Coloque uma fonte **Noto Sans JP** (Google Fonts, grátis) em `storage/marca/`. O app usa sozinho para essas letras |
 | Quero a legenda em outro idioma | Baixar → no vídeo, botão de texto (Enviar/trocar legenda) → escolha o `.srt` traduzido |
+| "Falta instalar a voz" ao narrar | No terminal: `pip install kokoro-onnx soundfile numpy`. A voz (~350 MB) baixa sozinha no 1º uso |
+| "Não encontrei o Python" ao narrar | Instale o Python 3 (python.org) e, em Configurações → Narração, coloque `python` ou `py` |
+| Instagram não lê no Minerar → Perfis | Exporte o cookies.txt do navegador logado e coloque o caminho em Configurações → Avançado |
+| Post não sai na hora | Está em "Aguardando sua aprovação" no Agendador (Revisão ligada). Aprove para sair |
 | Capa com legenda por trás | Na janela da capa, deixe "Quadro limpo" ligado (precisa do vídeo original na biblioteca) |
 
 ---
@@ -200,6 +207,10 @@ open-studio/
 │       ├── producao.js        → editar/analisar/cortar (usado pelo Editor, Cortes e lotes)
 │       ├── lotes.js           → fila de produção em massa (cancelar/retomar)
 │       ├── montagem.js        → junta vídeos com transições xfade + whoosh
+│       ├── moldes.js          → banco de 101 moldes (estruturas + ganchos) e roteiro offline
+│       ├── extratorMolde.js   → receita de um vídeo de referência (cenas/min, ritmo, blocos)
+│       ├── narracao.js        → roteiro → vídeo narrado (Kokoro grátis ou ElevenLabs com voz clonada)
+│       ├── variacoes.js       → Reels de teste e detecção de posts que "vão bem"
 │       ├── legendas.js        → legendas animadas palavra por palavra (ASS)
 │       ├── transcriber.js     → transcrição Whisper (Groq/OpenAI/local)
 │       ├── falas.js           → junta transcrição e legenda baixada

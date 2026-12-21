@@ -18,6 +18,7 @@ r.get('/dashboard', (req, res) => {
     midias: db.listar('midias').length,
     videos: db.listar('videos').length,
     agendados: ags.filter((a) => a.status === 'agendado').length,
+    emRevisao: ags.filter((a) => a.status === 'revisao').length,
     publicados: ags.filter((a) => a.status === 'publicado').length,
     erros: ags.filter((a) => a.status === 'erro').length,
     cliques: db.listar('cliques').length,

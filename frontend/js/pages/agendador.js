@@ -7,7 +7,7 @@ import { icone, esc, cabecalho, vazio, toast, parametros, paraCampoData, horaBR,
 export default async function agendador(el) {
   const p = parametros();
   const [paginas, videos, fila, cfg] = await Promise.all([
-    api('/api/paginas'), api('/api/videos'), api('/api/agendamentos?status=agendado'), api('/api/dashboard'),
+    api('/api/paginas'), api('/api/videos'), api('/api/agendamentos?status=agendado,revisao'), api('/api/dashboard'),
   ]);
 
   // Horário sugerido: data escolhida no calendário (19h) ou daqui a 1 hora
@@ -19,8 +19,36 @@ export default async function agendador(el) {
     return;
   }
 
+  const revisao = fila.filter((a) => a.status === 'revisao');
+  const naFila = fila.filter((a) => a.status === 'agendado');
   el.innerHTML = `
     ${cabecalho({ icone: 'agendador', rotulo: 'Agendador', titulo: 'Agende seus posts', texto: cfg.modoPublicacao === 'webhook' ? 'Na hora marcada, o post é enviado para o seu webhook (n8n), que publica na rede.' : 'Na hora marcada, o vídeo e a legenda vão para a pasta <code>storage/prontos</code>. Configure um webhook para publicar sozinho.' })}
+    ${revisao.length ? `
+    <section class="painel revisao mb">
+      <div class="linha entre" style="flex-wrap:wrap;gap:10px">
+        <div><h2 style="margin:0">${icone('olho')} Aguardando sua aprovação <span class="tag brasa">${revisao.length}</span></h2>
+          <p class="sub" style="margin:4px 0 0">Assista, confira a legenda e aprove. Nada sai sem o seu ok (Configurações → Revisão antes de publicar).</p></div>
+        <button class="btn" id="aprovar-todos">${icone('check')} Aprovar todos</button>
+      </div>
+      <div class="grade-revisao">${revisao.map((a) => {
+        const v = videos.find((x) => x.id === a.videoId);
+        const atrasado = new Date(a.dataHora) < new Date();
+        return `
+        <article class="cartao-revisao">
+          ${v ? `<video src="/arquivos/editados/${esc(v.arquivo)}" poster="/arquivos/editados/${esc(v.capa || v.miniatura)}" controls preload="none" playsinline></video>` : ''}
+          <div class="corpo">
+            <b>${esc(a.video)}</b>
+            <span class="mono muted">${dataBR(a.dataHora)} · ${horaBR(a.dataHora)} · ${esc(a.rede || a.pagina)}${atrasado ? ' · <span style="color:var(--rosa)">horário passou: sai ao aprovar</span>' : ''}</span>
+            <p class="legenda-post">${esc(a.legenda || '(sem legenda)')}</p>
+            <div class="linha" style="gap:6px">
+              <button class="btn mini" data-aprovar="${a.id}">${icone('check')} Aprovar</button>
+              <button class="btn fantasma mini" data-editar="${a.id}">${icone('texto')} Editar</button>
+              <button class="btn fantasma mini perigo" data-cancelar="${a.id}" aria-label="Cancelar">${icone('lixo')}</button>
+            </div>
+          </div>
+        </article>`;
+      }).join('')}</div>
+    </section>` : ''}
     <div class="grade g-lado">
       <section class="painel">
         <form id="form" class="form-grade">
@@ -46,9 +74,9 @@ export default async function agendador(el) {
       </section>
       <aside class="painel">
         <h2>Na fila</h2>
-        <p class="sub">${fila.length} post(s) esperando a hora.</p>
+        <p class="sub">${naFila.length} post(s) aprovado(s), esperando a hora.</p>
         <div class="lista-linhas">
-          ${fila.map((a) => `
+          ${naFila.map((a) => `
             <div class="item-linha">
               <div class="data-bloco"><b>${horaBR(a.dataHora)}</b><span>${dataBR(a.dataHora)}</span></div>
               <div class="info"><h3 style="font-size:14px">${esc(a.video)}</h3><p>${esc(a.pagina)}${a.rede ? ` · ${esc(a.rede)}` : ''}</p></div>
@@ -103,6 +131,18 @@ export default async function agendador(el) {
       } catch (err) { toast(err.message, true); }
     };
   }));
+
+  // Aprovação (revisão humana antes de publicar)
+  const aprovar = async (ids) => {
+    try {
+      const r = await post('/api/agendamentos/aprovar', ids ? { ids } : {});
+      toast(`${r.aprovados} post(s) aprovado(s)`);
+      agendador(el);
+    } catch (err) { toast(err.message, true); }
+  };
+  el.querySelectorAll('[data-aprovar]').forEach((b) => (b.onclick = () => aprovar([b.dataset.aprovar])));
+  const todos = el.querySelector('#aprovar-todos');
+  if (todos) todos.onclick = () => aprovar(null);
 
   el.querySelectorAll('[data-cancelar]').forEach((b) => (b.onclick = async () => {
     if (!confirm('Cancelar este agendamento?')) return;

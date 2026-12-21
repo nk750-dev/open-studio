@@ -54,6 +54,62 @@ export async function buscar(termo, op = {}) {
   return lista;
 }
 
+// Cookies do navegador (arquivo cookies.txt) para perfis que pedem login, como o Instagram
+const cookies = () => {
+  const c = settings.get('ytdlpCookies');
+  return c && fs.existsSync(c) ? ['--cookies', c] : [];
+};
+
+/**
+ * Últimos posts de um perfil (canal do YouTube, @ do TikTok, perfil do Instagram…).
+ * @returns {Promise<{perfil, posts: Array<{id,titulo,views,duracao,url,thumb,data}>}>}
+ */
+export async function listarPerfil(url, quantidade = 30) {
+  let alvo = validarLink(url);
+  // Canal do YouTube sem aba: olha os Shorts (é onde estão os vídeos curtos)
+  if (/youtube\.com\/(@|channel\/|c\/)[^/]+\/?$/.test(alvo)) alvo = alvo.replace(/\/?$/, '/shorts');
+  const qtd = Math.min(Math.max(Number(quantidade) || 30, 5), 60);
+  let out;
+  try {
+    out = await rodar(bin(), ['--flat-playlist', '--dump-json', '--no-warnings', '--playlist-end', String(qtd), ...cookies(), alvo]);
+  } catch (e) {
+    if (/instagram/i.test(alvo) && /login|cookie|rate|401|403/i.test(e.message)) {
+      throw new Error('O Instagram pede login para listar perfis. Exporte os cookies do navegador (cookies.txt) e coloque o caminho em Configurações → Avançado.');
+    }
+    throw new Error(`Não consegui ler o perfil: ${e.message.split('\n').pop()}`);
+  }
+  const itens = out.split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  const perfil = itens[0]?.playlist_uploader || itens[0]?.uploader || itens[0]?.channel || itens[0]?.playlist_title || alvo;
+  const posts = itens.map((v) => ({
+    id: v.id,
+    titulo: v.title || v.description?.slice(0, 80) || '(sem título)',
+    views: v.view_count || 0,
+    duracao: v.duration || 0,
+    url: v.webpage_url || (v.url?.startsWith('http') ? v.url : /youtube/i.test(alvo) ? `https://www.youtube.com/shorts/${v.id}` : alvo),
+    thumb: v.thumbnails?.at(-1)?.url || (/youtube/i.test(alvo) ? `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg` : ''),
+    data: v.timestamp ? new Date(v.timestamp * 1000).toISOString() : v.upload_date ? `${v.upload_date.slice(0, 4)}-${v.upload_date.slice(4, 6)}-${v.upload_date.slice(6, 8)}` : null,
+  }));
+  return { perfil, posts };
+}
+
+/**
+ * "Furou a bolha": views bem acima da mediana do PRÓPRIO perfil.
+ * Usa a mediana (e não a média) para um viral não esconder os outros.
+ */
+export function acharVirais(posts, fator = 3) {
+  const comViews = posts.filter((p) => p.views > 0).map((p) => p.views).sort((a, b) => a - b);
+  if (comViews.length < 3) return { mediana: 0, posts: posts.map((p) => ({ ...p, vezes: null, furou: false })) };
+  const meio = Math.floor(comViews.length / 2);
+  const mediana = comViews.length % 2 ? comViews[meio] : (comViews[meio - 1] + comViews[meio]) / 2;
+  return {
+    mediana,
+    posts: posts.map((p) => {
+      const vezes = mediana ? Number((p.views / mediana).toFixed(1)) : null;
+      return { ...p, vezes, furou: vezes !== null && vezes >= fator };
+    }),
+  };
+}
+
 // Informações de um vídeo (título, duração, canal) sem baixar
 export async function info(url) {
   const out = await rodar(bin(), ['-J', '--no-playlist', '--no-warnings', validarLink(url)]);

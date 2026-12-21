@@ -14,6 +14,7 @@ const padrao = () => ({
   fontFile: config.fontFile || '',
   fonteCJK: '',               // fonte para legendas em japonês/chinês/coreano (vazio = procura Noto Sans JP em storage/marca)
   ytdlpPath: process.env.YTDLP_PATH || 'yt-dlp',
+  ytdlpCookies: '',           // cookies.txt do navegador (perfis que pedem login, ex.: Instagram)
   rodapePadrao: '',
   // Transcrição automática (fala -> texto com o horário de cada palavra)
   transcricaoProvedor: process.env.TRANSCRICAO_PROVEDOR || 'groq', // 'groq' (barato/rápido) ou 'openai'
@@ -23,10 +24,18 @@ const padrao = () => ({
   // Kit da marca: aplicado em todos os vídeos
   corDestaque: '#FFE14D',     // cor da palavra em destaque nas legendas
   logoArquivo: '',            // logo enviada em Configurações (fica em storage/marca)
+  // Revisão humana: com "sim", todo post novo espera você aprovar antes de publicar
+  exigirAprovacao: 'nao',
+  // Narração com IA: 'kokoro' (grátis, roda no PC) ou 'elevenlabs' (pago, aceita a SUA voz clonada)
+  narracaoProvedor: 'kokoro',
+  kokoroVoz: 'pm_alex',
+  kokoroPython: process.env.KOKORO_PYTHON || 'python',
+  elevenlabsKey: process.env.ELEVENLABS_API_KEY || '',
+  elevenlabsVoz: '',          // id da voz (a sua voz clonada aparece aqui depois de criada)
 });
 
 // Campos secretos: nunca voltam inteiros para o navegador
-const SECRETOS = ['anthropicKey', 'groqKey', 'openaiKey'];
+const SECRETOS = ['anthropicKey', 'groqKey', 'openaiKey', 'elevenlabsKey'];
 
 export const settings = {
   // Pega UM valor (ex.: settings.get('anthropicKey'))
@@ -56,7 +65,8 @@ export const settings = {
 
   // Salva só os campos permitidos. Segredo vazio = mantém o atual.
   salvar(dados) {
-    const permitidos = ['anthropicKey', 'groqKey', 'openaiKey', 'transcricaoProvedor', 'transcricaoUrl', 'webhookUrl', 'fontFile', 'fonteCJK', 'ytdlpPath', 'rodapePadrao', 'corDestaque']; // a logo só muda pela rota de upload
+    const permitidos = ['anthropicKey', 'groqKey', 'openaiKey', 'transcricaoProvedor', 'transcricaoUrl', 'webhookUrl', 'fontFile', 'fonteCJK', 'ytdlpPath', 'ytdlpCookies', 'rodapePadrao', 'corDestaque',
+      'exigirAprovacao', 'narracaoProvedor', 'kokoroVoz', 'kokoroPython', 'elevenlabsKey', 'elevenlabsVoz']; // a logo só muda pela rota de upload
     const limpos = {};
     for (const k of permitidos) {
       if (dados[k] === undefined) continue;
@@ -67,6 +77,9 @@ export const settings = {
     if (dados.removerChave) limpos.anthropicKey = '';
     if (dados.removerGroq) limpos.groqKey = '';
     if (dados.removerOpenai) limpos.openaiKey = '';
+    if (dados.removerElevenlabs) limpos.elevenlabsKey = '';
+    if (limpos.exigirAprovacao !== undefined && !['sim', 'nao'].includes(limpos.exigirAprovacao)) delete limpos.exigirAprovacao;
+    if (limpos.narracaoProvedor !== undefined && !['kokoro', 'elevenlabs'].includes(limpos.narracaoProvedor)) delete limpos.narracaoProvedor;
     // Validações simples (evita valores que quebrariam o FFmpeg)
     if (limpos.corDestaque !== undefined && !/^#[0-9a-f]{6}$/i.test(limpos.corDestaque)) delete limpos.corDestaque;
     if (limpos.transcricaoProvedor !== undefined && !['groq', 'openai', 'local'].includes(limpos.transcricaoProvedor)) delete limpos.transcricaoProvedor;

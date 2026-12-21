@@ -3,6 +3,11 @@
 // ============================================================
 import { Router } from 'express';
 import { db } from '../db.js';
+import { settings } from '../services/settings.js';
+import { postsQueVaoBem } from '../services/variacoes.js';
+
+// Post novo: vai direto para a fila ou espera revisão (Configurações → Exigir aprovação)
+const statusInicial = (agora) => (settings.get('exigirAprovacao') === 'sim' && !agora ? 'revisao' : 'agendado');
 
 const r = Router();
 
@@ -19,7 +24,9 @@ r.get('/', (req, res) => {
   if (req.query.status) lista = lista.filter((a) => req.query.status.split(',').includes(a.status));
   if (req.query.de) lista = lista.filter((a) => a.dataHora >= req.query.de);
   if (req.query.ate) lista = lista.filter((a) => a.dataHora <= req.query.ate);
-  res.json(lista.map(completar).sort((a, b) => a.dataHora.localeCompare(b.dataHora)));
+  // "vaiBem": quantas vezes a mediana de views da página (só quando passa de 2x)
+  const bem = postsQueVaoBem(db.listar('agendamentos'));
+  res.json(lista.map((a) => ({ ...completar(a), vaiBem: bem[a.id] || null })).sort((a, b) => a.dataHora.localeCompare(b.dataHora)));
 });
 
 // POST /api/agendamentos { paginaId, videoId, dataHora, legenda, hashtags, agora? }
@@ -36,7 +43,7 @@ r.post('/', (req, res) => {
     dataHora: data.toISOString(),
     legenda: String(legenda || '').slice(0, 2200),
     hashtags: Array.isArray(hashtags) ? hashtags : String(hashtags || '').split(/\s+/).filter(Boolean),
-    status: 'agendado',
+    status: statusInicial(agora),
   });
   db.log('agenda', agora ? 'Post enviado para publicação imediata' : `Post agendado para ${data.toLocaleString('pt-BR')}`);
   res.status(201).json(completar(ag));
@@ -58,10 +65,28 @@ r.post('/varios', (req, res) => {
     paginaId, videoId: v.id,
     dataHora: new Date(inicio.getTime() + i * intervalo * 60000).toISOString(),
     legenda: String(legenda || v.titulo || v.nome || '').slice(0, 2200),
-    hashtags: tags, status: 'agendado',
+    hashtags: tags, status: statusInicial(false),
   }));
   db.log('agenda', `${criados.length} posts agendados em sequência (a cada ${intervalo} min)`);
   res.status(201).json({ total: criados.length, primeiro: criados[0].dataHora, ultimo: criados.at(-1).dataHora });
+});
+
+// POST /api/agendamentos/aprovar { ids?: [] } -> libera posts em revisão (sem ids = todos)
+// Se a hora já passou, o post sai na próxima verificação do agendador (até 30 s).
+r.post('/aprovar', (req, res) => {
+  const ids = Array.isArray(req.body.ids) ? req.body.ids : null;
+  const alvo = db.listar('agendamentos').filter((a) => a.status === 'revisao' && (!ids || ids.includes(a.id)));
+  for (const a of alvo) db.atualizar('agendamentos', a.id, { status: 'agendado', aprovadoEm: new Date().toISOString() });
+  if (alvo.length) db.log('agenda', `${alvo.length} post(s) aprovado(s) para publicar`);
+  res.json({ aprovados: alvo.length });
+});
+
+// POST /api/agendamentos/:id/reprovar -> volta para revisão (não publica)
+r.post('/:id/reprovar', (req, res) => {
+  const a = db.buscar('agendamentos', req.params.id);
+  if (!a) return res.status(404).json({ erro: 'Agendamento não encontrado.' });
+  if (a.status !== 'agendado') return res.status(409).json({ erro: 'Só dá para segurar um post que ainda não saiu.' });
+  res.json(completar(db.atualizar('agendamentos', a.id, { status: 'revisao' })));
 });
 
 // PATCH /api/agendamentos/:id -> reagendar, editar legenda/hashtags, tentar de novo ou anotar métricas
@@ -73,7 +98,7 @@ r.patch('/:id', (req, res) => {
     const d = new Date(req.body.dataHora);
     if (isNaN(d)) return res.status(400).json({ erro: 'Data inválida.' });
     mud.dataHora = d.toISOString();
-    if (a.status !== 'publicado') mud.status = 'agendado'; // reagendar um erro = tentar de novo
+    if (a.status === 'erro') mud.status = 'agendado'; // reagendar um erro = tentar de novo (em revisão continua esperando)
   }
   // Legenda e hashtags: dá para corrigir até a hora de publicar
   if (a.status !== 'publicado') {

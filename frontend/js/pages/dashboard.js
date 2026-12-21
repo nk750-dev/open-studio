@@ -26,6 +26,7 @@ export default async function dashboard(el) {
 
   el.innerHTML = `
     ${cabecalho({ icone: 'dashboard', rotulo: 'Visão geral', titulo: `${saudacao}.`, texto: d.agendados ? `Você tem <b>${d.agendados}</b> post(s) na fila. Publicação em modo <b>${d.modoPublicacao === 'webhook' ? 'automático (webhook)' : 'manual (pasta)'}</b>.` : 'Nada na fila ainda. Que tal transformar um vídeo em cortes?', acoes: `<a class="btn" href="#/cortes">${icone('cortes')} Novo corte</a>` })}
+    ${d.emRevisao ? `<a class="aviso mb" href="#/agendador" style="text-decoration:none">${icone('olho')}<span><b>${d.emRevisao} post(s) aguardando sua aprovação.</b> Assista e aprove para eles saírem na hora marcada.</span></a>` : ''}
 
     ${avisos.length ? `<div class="pilha" style="margin-bottom:18px">${avisos.map((a) => `<div class="aviso">${icone('alerta')}<div>${a}</div></div>`).join('')}</div>` : ''}
 

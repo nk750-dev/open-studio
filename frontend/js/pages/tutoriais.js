@@ -86,6 +86,27 @@ const GUIAS = [
       <p><b>Regra de ouro:</b> efeito demais cansa. Use transições para mudar de assunto e deixe o resto em corte seco.</p>`,
   },
   {
+    titulo: 'Roteiros: do assunto ao vídeo narrado (101 moldes)',
+    html: `
+      <ol>
+        <li><b>Ache o tema:</b> em <a href="#/minerar?aba=perfis">Minerar → Perfis</a>, adicione os perfis de referência e clique em <b>Varrer agora</b>. Os posts com 🔥 "furaram a bolha" (3× ou mais a mediana do próprio perfil).</li>
+        <li><b>Estude o formato:</b> baixe o vídeo e, em <a href="#/roteiros?aba=extrair">Roteiros → Extrair molde</a>, veja gancho, blocos, cenas por minuto e chamada. Salve como molde seu.</li>
+        <li><b>Escreva:</b> em <a href="#/roteiros">Roteiros</a>, escolha a estrutura, cole seus fatos (1 por linha) e clique em <b>Gerar roteiro</b>. Edite o que quiser.</li>
+        <li><b>Narre:</b> escolha o fundo e clique em <b>Narrar e criar vídeo</b>. O vídeo entra na biblioteca com legenda pronta e abre o Em massa.</li>
+      </ol>
+      <p><b>Voz:</b> Kokoro é grátis e roda no PC (<code>pip install kokoro-onnx soundfile numpy</code>). Para usar a <b>sua</b> voz, coloque a chave da ElevenLabs e clone em Configurações → Narração.</p>
+      <p><b>Use a fórmula, não o conteúdo:</b> repostar vídeo de outro perfil gera denúncia e pode derrubar a conta.</p>`,
+  },
+  {
+    titulo: 'Aprovar antes de publicar + Reels de teste',
+    html: `
+      <ol>
+        <li>Em <a href="#/configuracoes">Configurações → Publicação</a>, ligue <b>Revisão antes de publicar</b>. Todo post novo fica em "Aguardando sua aprovação" no Agendador e só sai depois do seu ok.</li>
+        <li>Anote as views no <a href="#/historico">Histórico</a>. Post com 2× a mediana da página ganha o selo 🔥.</li>
+        <li>No post com 🔥, clique em <b>Reels de teste</b>: o app refaz o vídeo mudando UMA coisa (gancho, ritmo ou visual). Poste em dias diferentes e veja qual ganha.</li>
+      </ol>`,
+  },
+  {
     titulo: 'Legenda "Em alta" 🔥 (e em outros idiomas)',
     html: `
       <ol>

@@ -48,7 +48,7 @@ export default async function editor(el) {
           <div class="capa ${v.formato === 'horizontal' ? '' : 'vertical'}" style="${v.formato === 'quadrado' ? 'aspect-ratio:1' : ''}"><video src="/arquivos/editados/${v.arquivo}" poster="/arquivos/editados/${v.capa || v.miniatura}" controls preload="none"></video></div>
           <div class="corpo">
             <h3 title="${esc(v.nome)}">${esc(v.nome)}</h3>
-            <div class="linha" style="gap:6px"><span class="tag ${v.origem === 'corte' ? 'brasa' : v.origem === 'montagem' ? 'menta' : ''}">${v.origem === 'corte' ? 'corte' : v.origem === 'montagem' ? 'montagem' : 'editado'}</span>${v.duracao ? `<span class="mono muted">${tc(v.duracao)}</span>` : ''}</div>
+            <div class="linha" style="gap:6px"><span class="tag ${v.origem === 'corte' ? 'brasa' : v.origem === 'montagem' ? 'menta' : ''}">${v.origem === 'corte' ? 'corte' : v.origem === 'montagem' ? 'montagem' : 'editado'}</span>${v.variacao ? `<span class="tag vai-bem">teste: ${esc(v.variacao)}</span>` : ''}${v.duracao ? `<span class="mono muted">${tc(v.duracao)}</span>` : ''}</div>
             <div class="acoes">
               <a class="btn mini" href="#/agendador?video=${v.id}">${icone('agendador')} Agendar</a>
               <button class="btn fantasma mini" data-capa="${v.id}" data-dica="Criar capa">${icone('imagem')}</button>

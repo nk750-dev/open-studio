@@ -71,12 +71,45 @@ export default async function configuracoes(el) {
         </details>
 
         <details class="secao">
-          <summary><span class="ic">${icone('agendador')}</span><span><b>Publicação automática</b><small>Webhook do n8n, Make ou Zapier</small></span></summary>
+          <summary><span class="ic">${icone('agendador')}</span><span><b>Publicação automática</b><small>Webhook do n8n, Make ou Zapier · revisão antes de publicar</small></span></summary>
           <div class="secao-corpo">
+            <label class="campo">Revisão antes de publicar
+              <select name="exigirAprovacao">
+                <option value="nao" ${cfg.exigirAprovacao !== 'sim' ? 'selected' : ''}>Não: o post sai sozinho na hora marcada</option>
+                <option value="sim" ${cfg.exigirAprovacao === 'sim' ? 'selected' : ''}>Sim: todo post novo espera eu aprovar no Agendador</option>
+              </select>
+            </label>
             <label class="campo">Webhook de publicação
               <input name="webhookUrl" type="url" placeholder="https://seu-n8n/webhook/…" value="${esc(cfg.webhookUrl || '')}" />
             </label>
             <p class="sub" style="margin:0">Vazio = modo manual: na hora agendada o vídeo vai para <code>storage/prontos</code>.</p>
+          </div>
+        </details>
+
+        <details class="secao" id="secao-narracao">
+          <summary><span class="ic">${icone('audio')}</span><span><b>Narração (voz de IA)</b><small>Kokoro grátis no PC ou ElevenLabs com a sua voz clonada</small></span></summary>
+          <div class="secao-corpo">
+            <label class="campo">Quem narra
+              <select name="narracaoProvedor">
+                <option value="kokoro" ${cfg.narracaoProvedor !== 'elevenlabs' ? 'selected' : ''}>Kokoro: grátis, roda no seu PC (vozes prontas em PT-BR)</option>
+                <option value="elevenlabs" ${cfg.narracaoProvedor === 'elevenlabs' ? 'selected' : ''}>ElevenLabs: pago, aceita a SUA voz clonada</option>
+              </select>
+            </label>
+            <div class="form-grade" style="grid-template-columns:1fr 1fr">
+              <label class="campo">Voz do Kokoro
+                <select name="kokoroVoz">${[['pm_alex', 'Alex (masculina, grave)'], ['pm_santa', 'Santa (masculina)'], ['pf_dora', 'Dora (feminina)']].map(([v, n]) => `<option value="${v}" ${cfg.kokoroVoz === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+              <label class="campo">Python (para o Kokoro)<input name="kokoroPython" placeholder="python" value="${esc(cfg.kokoroPython || 'python')}" /></label>
+            </div>
+            <p class="sub" style="margin:0">Kokoro: no terminal, rode uma vez <code>pip install kokoro-onnx soundfile numpy</code>. A voz (~350 MB) baixa sozinha no primeiro uso.</p>
+            ${segredo('elevenlabsKey', 'Chave da ElevenLabs', cfg.elevenlabsKeyDefinida, cfg.elevenlabsKey, 'sk_…', 'removerElevenlabs')}
+            <label class="campo">ID da voz na ElevenLabs<input name="elevenlabsVoz" placeholder="aparece sozinho depois de clonar" value="${esc(cfg.elevenlabsVoz || '')}" /></label>
+            <div class="painel" style="padding:14px;background:var(--tinta)">
+              <b>Clonar a minha voz</b>
+              <p class="sub" style="margin:4px 0 10px">Grave de 1 a 3 minutos falando normalmente, sem música (pode ser em vários arquivos). Precisa da chave da ElevenLabs acima já salva.</p>
+              <input type="file" id="amostras" multiple accept=".mp3,.wav,.m4a,.ogg,.flac,.webm,audio/*" />
+              <label class="check mt"><input type="checkbox" id="autorizo" /> Esta voz é minha (ou tenho autorização por escrito da pessoa)</label>
+              <button type="button" class="btn sec mini mt" id="clonar">${icone('audio')} Clonar voz</button>
+            </div>
           </div>
         </details>
 
@@ -85,6 +118,8 @@ export default async function configuracoes(el) {
           <div class="secao-corpo">
             <label class="campo">Fonte dos textos (arquivo .ttf)<input name="fontFile" placeholder="C:/Windows/Fonts/arialbd.ttf" value="${esc(cfg.fontFile || '')}" /></label>
             <label class="campo">Caminho do yt-dlp<input name="ytdlpPath" placeholder="yt-dlp" value="${esc(cfg.ytdlpPath || 'yt-dlp')}" /></label>
+            <label class="campo">Cookies do navegador (para Instagram no Minerar → Perfis)<input name="ytdlpCookies" placeholder="C:/Users/voce/Downloads/cookies.txt" value="${esc(cfg.ytdlpCookies || '')}" /></label>
+            <p class="sub" style="margin:0">Use a extensão "Get cookies.txt LOCALLY" no Chrome, logado no Instagram, e salve o arquivo. Ele dá acesso à sua conta: não compartilhe.</p>
           </div>
         </details>
 
@@ -113,6 +148,23 @@ export default async function configuracoes(el) {
   };
   form.addEventListener('change', (e) => { if (e.target.name === 'transcricaoProvedor') mostrarProvedor(); });
   mostrarProvedor();
+
+  // Clonar a minha voz (ElevenLabs): envia as amostras e já deixa a voz escolhida
+  el.querySelector('#clonar').onclick = async (e) => {
+    const arquivos = [...el.querySelector('#amostras').files];
+    if (!arquivos.length) return toast('Escolha os áudios da sua voz.', true);
+    if (!el.querySelector('#autorizo').checked) return toast('Confirme que a voz é sua (ou que você tem autorização).', true);
+    const dados = new FormData();
+    arquivos.forEach((a) => dados.append('amostras', a));
+    dados.append('autorizo', '1');
+    dados.append('nome', 'Minha voz (Open Studio)');
+    e.currentTarget.disabled = true;
+    try {
+      await api('/api/narracao/clonar', { method: 'POST', body: dados });
+      toast('Voz clonada! A narração agora usa a sua voz.');
+      configuracoes(el);
+    } catch (err) { toast(err.message, true); e.currentTarget.disabled = false; }
+  };
 
   form.onsubmit = async (e) => {
     e.preventDefault();

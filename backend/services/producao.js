@@ -31,6 +31,12 @@ import { transcreverMidia } from '../routes/midias.js';
  *   extras         campos a mais gravados no vídeo (ex.: { loteId })
  * @returns {{ video: object, cortados: number }}
  */
+// Opções de edição que valem a pena guardar no vídeo (para refazer variações depois)
+export const edicaoSalvavel = (op, extra = {}) => ({
+  ...Object.fromEntries(Object.entries(op).filter(([k, v]) => !['legendas', 'onProgresso', 'legendaSomenteCortes'].includes(k) && typeof v !== 'function' && !Array.isArray(v))),
+  ...extra,
+});
+
 export async function editarArquivo({ entrada, midia = null, nome, op, querLegendas, atualizar = () => {}, extras = {} }) {
   // 1) Fala do vídeo (para legendas e para cortar vícios de linguagem)
   let falas = [];
@@ -59,7 +65,7 @@ export async function editarArquivo({ entrada, midia = null, nome, op, querLegen
   const video = db.criar('videos', {
     id, nome, arquivo: `${id}.mp4`, miniatura: `${id}.jpg`, origem: 'editor', midiaId: midia?.id || null,
     duracao: r.duracao, formato: op.formato || 'vertical', titulo: op.titulo || '',
-    fonte: r.fonte, visual: opcoesVisuais(op), ...extras,
+    fonte: r.fonte, visual: opcoesVisuais(op), edicao: edicaoSalvavel(op, { comLegendas: Boolean(querLegendas) }), ...extras,
   });
   db.log('video', `Vídeo editado: ${nome}${r.cortados > 0.5 ? ` (${r.cortados.toFixed(1)}s de silêncio removidos)` : ''}`);
   return { video, cortados: r.cortados };
@@ -131,7 +137,7 @@ export async function gerarCortes({ corteId, midia, ids, op, legendas = true, us
     db.criar('videos', {
       id, nome: s.titulo, arquivo: `${id}.mp4`, miniatura: `${id}.jpg`, origem: 'corte', corteId, midiaId: midia.id,
       duracao: r.duracao, formato: op.formato || 'vertical', titulo: s.titulo, nota: s.nota,
-      fonte: r.fonte, visual: opcoesVisuais(op), ...extras,
+      fonte: r.fonte, visual: opcoesVisuais(op), edicao: edicaoSalvavel({ ...op, titulo: usarTitulo ? s.titulo : '', rodape: rodape ?? settings.get('rodapePadrao') }, { comLegendas: Boolean(legendas) }), ...extras,
     });
     // Marca a sugestão como gerada (relê o registro: outra tarefa pode ter mexido)
     const atual = db.buscar('cortes', corteId);
