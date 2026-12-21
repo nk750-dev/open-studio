@@ -12,6 +12,7 @@ const padrao = () => ({
   anthropicKey: config.anthropicKey,
   webhookUrl: config.webhookUrl,
   fontFile: config.fontFile || '',
+  fonteCJK: '',               // fonte para legendas em japonês/chinês/coreano (vazio = procura Noto Sans JP em storage/marca)
   ytdlpPath: process.env.YTDLP_PATH || 'yt-dlp',
   rodapePadrao: '',
   // Transcrição automática (fala -> texto com o horário de cada palavra)
@@ -55,7 +56,7 @@ export const settings = {
 
   // Salva só os campos permitidos. Segredo vazio = mantém o atual.
   salvar(dados) {
-    const permitidos = ['anthropicKey', 'groqKey', 'openaiKey', 'transcricaoProvedor', 'transcricaoUrl', 'webhookUrl', 'fontFile', 'ytdlpPath', 'rodapePadrao', 'corDestaque']; // a logo só muda pela rota de upload
+    const permitidos = ['anthropicKey', 'groqKey', 'openaiKey', 'transcricaoProvedor', 'transcricaoUrl', 'webhookUrl', 'fontFile', 'fonteCJK', 'ytdlpPath', 'rodapePadrao', 'corDestaque']; // a logo só muda pela rota de upload
     const limpos = {};
     for (const k of permitidos) {
       if (dados[k] === undefined) continue;

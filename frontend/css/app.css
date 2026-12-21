@@ -864,3 +864,21 @@ h1 > svg, h2 > svg, h3 > svg { display: inline-block; width: 1em; height: 1em; v
   .item-lote .progresso { grid-column: 1 / -1; }
   .abas-massa { width: 100%; } .abas-massa .aba { flex: 1; justify-content: center; padding: 9px 8px; font-size: 12.5px; }
 }
+
+/* Legenda "Em alta": texto natural, palavra-chave em MAIÚSCULAS colorida, bloco que pula e emoji que quica */
+.leg.emalta { text-transform: none; position: relative; display: inline-block; text-shadow: 0 3px 0 #000, 0 0 3px #000, 0 6px 12px rgba(0,0,0,.6); animation: emalta-entra 1.8s infinite; }
+.leg.emalta:not(.minusculas) { text-transform: uppercase; }
+.leg.emalta .w.forte { text-transform: uppercase; }
+.leg.emalta .w:nth-child(2) { animation-name: pula1; } .leg.emalta .w:nth-child(3) { animation-name: pula2; } .leg.emalta .w:nth-child(4) { animation-name: pula3; }
+.leg.emalta .emoji { position: absolute; left: 50%; top: -1.5em; font-size: 1.25em; font-style: normal; animation: emoji-quica 1.8s infinite; text-shadow: none; }
+@keyframes emalta-entra { 0% { transform: scale(.82) rotate(-2deg); } 6% { transform: scale(1.08) rotate(-2deg); } 11%, 100% { transform: scale(1) rotate(-2deg); } }
+@keyframes emoji-quica { 0%, 60% { transform: translate(-50%, -18px); opacity: 0; } 68% { transform: translate(-50%, 0); opacity: 1; } 74% { transform: translate(-50%, -8px); } 80%, 100% { transform: translate(-50%, 0); opacity: 1; } }
+
+/* Campo de arquivo em português (substitui o "Choose Files" do navegador) */
+.arquivo-pt { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; padding: 6px; border: 1px dashed var(--costura); border-radius: var(--raio-p); background: var(--tinta); cursor: pointer; transition: border-color .15s, background .15s; }
+.arquivo-pt:hover, .arquivo-pt:focus-within { border-color: var(--brasa); background: var(--brasa-suave); }
+.arquivo-pt input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.arquivo-pt b { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; padding: 8px 12px; border-radius: 7px; background: var(--grafite-2); border: 1px solid var(--costura); color: var(--osso); font-size: 13px; font-weight: 600; }
+.arquivo-pt b svg { width: 15px; height: 15px; }
+.arquivo-pt small { color: var(--cinza); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arquivo-pt.com-arquivo small { color: var(--osso); font-weight: 600; }

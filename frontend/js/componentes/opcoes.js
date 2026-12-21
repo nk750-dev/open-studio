@@ -13,18 +13,20 @@ import { icone, esc, toast, escolhas, chave, deslizante, ligarDeslizantes, tc } 
 // Valores padrão (o que um editor profissional usaria)
 const PADRAO = {
   formato: 'vertical', enquadramento: 50, zoom: 'pulsos', cor: 'vivo',
-  legendas: 'sim', legendaEstilo: 'pop', legendaPosicao: 'centro', legendaTamanho: 'm', legendaPalavras: 3, legendaMaiusculas: 'sim',
+  // Padrão = estilo "Em alta" (como os vídeos que bombam hoje): texto natural, palavra-chave colorida e emojis
+  legendas: 'sim', legendaEstilo: 'emalta', legendaPosicao: 'centro', legendaTamanho: 'g', legendaPalavras: 3, legendaMaiusculas: 'nao', legendaEmojis: 'sim',
   tituloDuracao: 'sempre', removerSilencios: 'natural', removerVicios: 'sim', melhorarAudio: 'sim', normalizar: 'sim',
   volume: 100, velocidade: '1', musicaId: '', musicaVolume: 25, barraProgresso: 'sim', usarLogo: 'nao', qualidade: 'normal',
   grao: 'nao', entrada: 'nenhuma', saida: 'nenhuma',
 };
-const INTERRUPTORES = ['legendas', 'legendaMaiusculas', 'removerVicios', 'melhorarAudio', 'normalizar', 'barraProgresso', 'usarLogo', 'titulo', 'usarTitulo'];
+const INTERRUPTORES = ['legendas', 'legendaMaiusculas', 'legendaEmojis', 'removerVicios', 'melhorarAudio', 'normalizar', 'barraProgresso', 'usarLogo', 'titulo', 'usarTitulo'];
 
 // Estética "neutra": toda receita parte daqui, para não herdar grão/fade da receita anterior
 const LIMPO = { grao: 'nao', entrada: 'nenhuma', saida: 'nenhuma' };
 
 // Receitas: várias opções de uma vez (como os "templates" dos apps pagos)
 export const RECEITAS = [
+  { id: 'emalta', nome: 'Em alta 🔥', desc: 'Legenda natural, palavra-chave colorida, emojis e cortes rápidos', op: { ...LIMPO, entrada: 'zoom', legendaEstilo: 'emalta', legendaMaiusculas: 'nao', legendaTamanho: 'g', legendaPalavras: 3, legendaEmojis: 'sim', cor: 'vivo', zoom: 'pulsos', removerSilencios: 'natural', removerVicios: 'sim', barraProgresso: 'sim', melhorarAudio: 'sim', tituloDuracao: 'gancho', legendaPosicao: 'centro' } },
   { id: 'viral', nome: 'Viral', desc: 'Palavra que salta, zoom em pulsos, sem pausas', op: { ...LIMPO, entrada: 'zoom', legendaEstilo: 'pop', cor: 'vivo', zoom: 'pulsos', removerSilencios: 'agressivo', removerVicios: 'sim', barraProgresso: 'sim', melhorarAudio: 'sim', tituloDuracao: 'gancho', legendaPalavras: 2, legendaPosicao: 'centro' } },
   { id: 'podcast', nome: 'Podcast', desc: 'Karaokê limpo, áudio de estúdio', op: { ...LIMPO, legendaEstilo: 'karaoke', cor: 'nenhum', zoom: 'respirar', removerSilencios: 'natural', removerVicios: 'sim', melhorarAudio: 'sim', legendaPalavras: 3, legendaPosicao: 'centro', barraProgresso: 'nao' } },
   { id: 'cinema', nome: 'Cinema', desc: 'Teal & orange, grão de filme, fades', op: { grao: 'leve', entrada: 'fade', saida: 'fade', legendaEstilo: 'classico', cor: 'teal', zoom: 'suave', removerSilencios: 'natural', legendaPosicao: 'baixo', legendaPalavras: 4, legendaMaiusculas: 'nao', barraProgresso: 'nao', tituloDuracao: 'gancho' } },
@@ -35,7 +37,7 @@ export const RECEITAS = [
   { id: 'minimal', nome: 'Minimalista', desc: 'Discreto, sem efeitos', op: { ...LIMPO, legendaEstilo: 'classico', cor: 'nenhum', zoom: 'nenhum', barraProgresso: 'nao', legendaPosicao: 'baixo', legendaMaiusculas: 'nao' } },
 ];
 
-const ESTILOS = [['pop', 'Pop'], ['karaoke', 'Karaokê'], ['caixa', 'Caixa'], ['neon', 'Neon'], ['impacto', 'Impacto'], ['classico', 'Clássico']];
+const ESTILOS = [['emalta', 'Em alta'], ['pop', 'Pop'], ['karaoke', 'Karaokê'], ['caixa', 'Caixa'], ['neon', 'Neon'], ['impacto', 'Impacto'], ['classico', 'Clássico']];
 // Aproximação dos filtros do FFmpeg no navegador (só para a prévia)
 const FILTROS_CSS = {
   vivo: 'saturate(1.35) contrast(1.06)', cinema: 'contrast(1.1) saturate(.85) sepia(.12)',
@@ -45,8 +47,14 @@ const FILTROS_CSS = {
 };
 
 // Texto de exemplo da legenda, com cada palavra num <span> (para animar)
-const legendaDemo = (estilo, palavras = ['ISSO', 'MUDA', 'TUDO']) =>
-  `<div class="leg ${estilo}">${palavras.map((p, i) => `<span class="w${estilo === 'impacto' && i === 0 ? ' vez' : ''}">${esc(p)}</span>`).join('')}</div>`;
+const legendaDemo = (estilo, palavras = ['ISSO', 'MUDA', 'TUDO']) => {
+  if (estilo === 'emalta') {
+    // texto natural; a palavra de impacto (a última) fica em MAIÚSCULAS e um emoji "quica" em cima
+    const ps = palavras.map((p, i) => (i === palavras.length - 1 ? p.toLocaleUpperCase('pt-BR') : p.toLocaleLowerCase('pt-BR')));
+    return `<div class="leg emalta"><i class="emoji" aria-hidden="true">🔥</i>${ps.map((p, i) => `<span class="w${i === ps.length - 1 ? ' forte' : ''}">${esc(p)}</span>`).join('')}</div>`;
+  }
+  return `<div class="leg ${estilo}">${palavras.map((p, i) => `<span class="w${estilo === 'impacto' && i === 0 ? ' vez' : ''}">${esc(p)}</span>`).join('')}</div>`;
+};
 
 // Últimas opções usadas (ficam salvas no navegador)
 function salvas() {
@@ -83,7 +91,8 @@ export function opcoesHTML({ cfg = {}, musicas = [], modo = 'editor', temFala = 
           </div>
           <div><span class="rotulo-mini">Tamanho</span>${escolhas('legendaTamanho', [['p', 'P'], ['m', 'M'], ['g', 'G'], ['gg', 'GG']], o.legendaTamanho || 'm')}</div>
           ${deslizante('legendaPalavras', 'Palavras por vez', { min: 1, max: 5, valor: o.legendaPalavras })}
-          ${chave('legendaMaiusculas', 'Tudo em maiúsculas', 'Estilo mais usado nos virais', o.legendaMaiusculas === 'sim')}
+          ${chave('legendaMaiusculas', 'Tudo em maiúsculas', 'Grita mais; no estilo "Em alta" só as palavras-chave ficam em maiúsculas', o.legendaMaiusculas === 'sim')}
+          ${chave('legendaEmojis', 'Emojis automáticos', 'Estilo "Em alta": 🔥🤯🪐 aparecem conforme o que é falado', o.legendaEmojis !== 'nao')}
         </div>
       </details>
 

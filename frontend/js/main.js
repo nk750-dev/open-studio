@@ -3,7 +3,7 @@
 // Cada página fica em js/pages/<nome>.js. A rota vem do endereço:
 //   http://localhost:3000/#/cortes?id=123  -> pages/cortes.js
 // ============================================================
-import { icone, esc, esqueleto } from './ui.js';
+import { icone, esc, esqueleto, arquivosEmPortugues } from './ui.js';
 import { mostrarErro } from './api.js';
 
 // Estrutura do menu (grupos e páginas)
@@ -157,3 +157,12 @@ document.getElementById('abrir-paleta').onclick = abrirPaleta;
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); abrirPaleta(); }
 });
+
+// Todo campo de arquivo que aparecer na tela (páginas e janelas) ganha o visual em português
+let agendado = false;
+new MutationObserver(() => {
+  if (agendado) return;
+  agendado = true;
+  requestAnimationFrame(() => { agendado = false; arquivosEmPortugues(); });
+}).observe(document.body, { childList: true, subtree: true });
+arquivosEmPortugues();

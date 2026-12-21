@@ -52,6 +52,7 @@ export default async function baixar(el) {
               ${m.transcricao || m.legenda
                 ? `<button class="btn fantasma mini" data-falas="${m.id}" data-dica="Ver e corrigir a transcrição">${icone('legenda')}</button>`
                 : `<button class="btn fantasma mini" data-transcrever="${m.id}" data-dica="${cfg.transcricaoAtiva ? 'Transcrever a fala' : 'Ative a transcrição em Configurações'}">${icone('legenda')}</button>`}
+              <button class="btn fantasma mini" data-trocar-legenda="${m.id}" data-dica="Enviar/trocar legenda (.srt/.vtt), ex.: uma versão em outro idioma">${icone('texto')}</button>
               <a class="btn fantasma mini" href="/arquivos/midias/${m.arquivo}" download data-dica="Salvar no computador">${icone('baixar')}</a>
               <button class="btn fantasma mini perigo" data-apagar="${m.id}" aria-label="Apagar">${icone('lixo')}</button>
             </div>
@@ -91,6 +92,23 @@ export default async function baixar(el) {
       botao.innerHTML = `${icone('enviar')} Enviar`;
     }
   };
+
+  // Trocar a legenda de um vídeo da biblioteca (ex.: legenda em japonês, espanhol, inglês…)
+  el.querySelectorAll('[data-trocar-legenda]').forEach((b) => (b.onclick = () => {
+    const seletor = document.createElement('input');
+    seletor.type = 'file';
+    seletor.accept = '.srt,.vtt';
+    seletor.onchange = async () => {
+      const dados = new FormData();
+      dados.append('legenda', seletor.files[0]);
+      try {
+        const r = await api(`/api/midias/${b.dataset.trocarLegenda}/legenda`, { method: 'POST', body: dados });
+        toast(`Legenda nova ligada ao vídeo (${r.falas} frases)`);
+        baixar(el);
+      } catch (err) { toast(err.message, true); }
+    };
+    seletor.click();
+  }));
 
   el.querySelectorAll('[data-apagar]').forEach((b) => (b.onclick = async () => {
     if (!confirm('Apagar este vídeo da biblioteca?')) return;

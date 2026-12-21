@@ -233,3 +233,25 @@ export function ligarDeslizantes(raiz) {
     atualizar();
   });
 }
+
+// ---------- CAMPO DE ARQUIVO EM PORTUGUÊS ----------
+// O botão nativo do navegador aparece em inglês ("Choose Files / No file chosen")
+// quando o navegador está em inglês. Aqui cada <input type="file"> ganha um visual
+// próprio, sempre em português, sem mudar o funcionamento (o input continua lá).
+export function arquivosEmPortugues(raiz = document) {
+  raiz.querySelectorAll('input[type="file"]:not([data-pt])').forEach((input) => {
+    input.dataset.pt = '1';
+    const caixa = document.createElement('span');
+    caixa.className = 'arquivo-pt';
+    const varios = input.multiple;
+    caixa.innerHTML = `<b>${icone('enviar')}${varios ? 'Escolher arquivos' : 'Escolher arquivo'}</b><small>Nenhum arquivo escolhido</small>`;
+    input.replaceWith(caixa);
+    caixa.prepend(input);
+    const nome = caixa.querySelector('small');
+    input.addEventListener('change', () => {
+      const n = input.files.length;
+      nome.textContent = !n ? 'Nenhum arquivo escolhido' : n === 1 ? input.files[0].name : `${n} arquivos escolhidos`;
+      caixa.classList.toggle('com-arquivo', n > 0);
+    });
+  });
+}

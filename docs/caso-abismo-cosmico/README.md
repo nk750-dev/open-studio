@@ -6,7 +6,9 @@ Nenhum vídeo de terceiros foi usado.
 
 | Entrega | Onde está |
 |---|---|
-| 6 posts prontos (2 dias × 3 por dia) | `posts/` (prévia 720p; os originais 1080p ficam no app) |
+| 6 posts prontos (2 dias × 3 por dia), **legenda em japonês** | `posts/` (prévia 720p; os originais 1080p ficam no app) |
+| Os mesmos 6 posts + trailer com legenda **em português** (estilo "Em alta") | `posts-pt/` |
+| Legendas em japonês (.srt) | `roteiros/ja/` |
 | 6 capas sem legenda por trás | `capas/` |
 | 2 vídeos de marketing | `marketing/` |
 | Foto de perfil, logo e marca d'água | `marca/` |
@@ -58,16 +60,27 @@ Nenhum vídeo de terceiros foi usado.
 - Edição em massa: ~9 min para os 3 vídeos em alta qualidade.
 - Cortes: ~1 min e 45 s por corte.
 
-## 4. Calendário (horário de Brasília)
+## 4. Calendário, descrições e hashtags (horário de Brasília)
 
-| Dia | TikTok | Reels | Shorts | Vídeo | Duração |
-|---|---|---|---|---|---|
-| 22/12 | 15:15 | 15:45 | 16:15 | Neste planeta chove VIDRO de lado | 34 s |
-| 22/12 | 18:15 | 18:45 | 19:15 | A nave mais distante bate 1 DIA-LUZ | 38 s |
-| 22/12 | 21:15 | 21:45 | 22:15 | 1 colher = 1 BILHÃO de toneladas | **66 s (monetizável)** |
-| 23/12 | 15:15 | 15:45 | 16:15 | O TEMPO quase PARA (parte 1/3) | 24 s |
-| 23/12 | 18:15 | 18:45 | 19:15 | Seria ESTICADO (parte 2/3) | 25 s |
-| 23/12 | 21:15 | 21:45 | 22:15 | Buracos negros NÃO são eternos (parte 3/3) | 26 s |
+**As legendas.** A narração é em português e a **legenda queimada no vídeo é em japonês**. É a estética "dark/aesthetic" que muitas páginas usam: o texto japonês dá o clima e a voz explica. Prefere legenda em português? As versões estão em `posts-pt/`.
+
+**As hashtags.** São 5 por post, porque o Instagram passou a limitar a quantidade. A mistura é sempre a mesma:
+- 2 amplas (#espaço, #universo);
+- 2 do nicho (#astronomia, #ciencia);
+- 1 específica do assunto (#voyager, #buraconegro).
+
+**A descrição.** A primeira linha da descrição repete a palavra-chave do vídeo, porque a busca do TikTok e do Instagram lê o texto.
+
+| Dia | TikTok · Reels · Shorts | Vídeo | Descrição (primeira linha) | Hashtags |
+|---|---|---|---|---|
+| 22/12 | 15:15 · 15:45 · 16:15 | Chove VIDRO de lado (34 s) | planeta onde chove VIDRO de lado 😳🌧️ | #espaço #universo #astronomia #curiosidades #planetas |
+| 22/12 | 18:15 · 18:45 · 19:15 | Voyager a 1 DIA-LUZ (38 s) | a Voyager 1 acabou de chegar a 1 DIA-LUZ da Terra 🛰️ | #espaço #universo #nasa #voyager #curiosidades |
+| 22/12 | 21:15 · 21:45 · 22:15 | 1 colher = 1 BILHÃO de toneladas (**66 s, monetizável**) | estrela de nêutrons: uma colherzinha pesa 1 BILHÃO de toneladas 💀 | #espaço #universo #astronomia #ciencia #estreladeneutrons |
+| 23/12 | 15:15 · 15:45 · 16:15 | O TEMPO quase PARA (24 s) | perto de um buraco negro o tempo quase PARA ⏳ | #buraconegro #universo #ciencia #fisica #relatividade |
+| 23/12 | 18:15 · 18:45 · 19:15 | Seria ESTICADO (25 s) | cair num buraco negro não te esmaga… te ESTICA 🍝 | #buraconegro #universo #espaço #curiosidades #fisica |
+| 23/12 | 21:15 · 21:45 · 22:15 | Buracos negros também morrem (26 s) | buracos negros também morrem 🕳️ | #buraconegro #universo #astronomia #stephenhawking #espaço |
+
+Os textos completos de cada post estão em `roteiros/posts.json`.
 
 **Por que esses horários:**
 - 15h é o fim do almoço e a pausa da tarde.
@@ -75,7 +88,7 @@ Nenhum vídeo de terceiros foi usado.
 - 21h é o pico do dia.
 - O vídeo mais longo (o que monetiza) sai às 21h.
 
-Os textos de cada post (legenda + hashtags) estão em `roteiros/posts.json`.
+> Os emojis dos vídeos são do Twemoji (CC-BY 4.0). Coloque "Emojis: Twemoji (CC-BY 4.0)" na bio ou num comentário fixado.
 
 ## 5. Funil (do vídeo à venda)
 

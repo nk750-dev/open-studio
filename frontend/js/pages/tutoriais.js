@@ -86,6 +86,16 @@ const GUIAS = [
       <p><b>Regra de ouro:</b> efeito demais cansa. Use transições para mudar de assunto e deixe o resto em corte seco.</p>`,
   },
   {
+    titulo: 'Legenda "Em alta" 🔥 (e em outros idiomas)',
+    html: `
+      <ol>
+        <li>Clique na receita <b>Em alta 🔥</b>. A legenda fica com texto natural (sem ponto final robótico), a palavra-chave em <b>MAIÚSCULA colorida</b> e emojis que aparecem conforme a fala.</li>
+        <li>Não gostou de algum emoji? Desligue <b>Emojis automáticos</b> em Legendas animadas.</li>
+        <li><b>Outro idioma:</b> em <a href="#/baixar">Baixar</a>, clique no botão de texto do vídeo e envie o <code>.srt</code> traduzido (japonês, inglês, espanhol…).</li>
+        <li>Para <b>japonês, chinês ou coreano</b>, coloque a fonte grátis <b>Noto Sans JP</b> (Google Fonts) em <code>storage/marca</code>. O app usa sozinho.</li>
+      </ol>`,
+  },
+  {
     titulo: 'Estúdio IA: ganchos, legendas, títulos e análise',
     html: `
       <ol>

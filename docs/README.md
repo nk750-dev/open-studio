@@ -11,7 +11,7 @@ Plataforma própria para **páginas dark** (perfis sem rosto). Tudo roda no seu 
 | **Baixar** | Baixa vídeos por link (YouTube, TikTok, Twitch, Kick…) com legenda, ou envia do computador **com a legenda .srt/.vtt junto** (legenda animada sem pagar transcrição) |
 | **Cortes** | Um vídeo longo vira vários cortes 9:16 com legenda animada + **análise de viralização por IA** (nota, critérios, títulos). Ajuste fino com décimo de segundo e **"+ Adicionar trecho"** para marcar o que a análise não viu |
 | **Em massa** | Edita ou corta **dezenas de vídeos de uma vez** (fila que roda sozinha), envia até 30 arquivos juntos, agenda tudo em sequência e monta vídeos com **transições** + whoosh |
-| **Editor (pro)** | Legenda palavra por palavra (6 estilos), corte de silêncios e "ééé", zoom dinâmico, áudio de estúdio, música com ducking, 10 looks de cinema (teal & orange, filme, noir, sonho…), grão de filme, fade/zoom de entrada e saída, logo, barra de progresso, **tamanho da legenda (P/M/G/GG)** com ajuste automático de palavras longas, **capa com quadro limpo** (sem a legenda por trás) |
+| **Editor (pro)** | Legenda palavra por palavra (6 estilos), corte de silêncios e "ééé", zoom dinâmico, áudio de estúdio, música com ducking, 10 looks de cinema (teal & orange, filme, noir, sonho…), grão de filme, fade/zoom de entrada e saída, logo, barra de progresso, legenda **"Em alta"** (texto natural, palavra-chave colorida, emojis automáticos, também em **japonês**), **tamanho da legenda (P/M/G/GG)** com ajuste automático de palavras longas, **capa com quadro limpo** (sem a legenda por trás) |
 | **Estúdio IA** | Ganchos, legenda+hashtags, títulos, análise de roteiro, reescrita e plano de conteúdo |
 | **Ideias com IA** | Título, gancho, roteiro, legenda e hashtags por nicho |
 | **Agendador** | Agenda ou posta agora (pasta pronta ou webhook n8n). Edite legenda, hashtags e horário de cada post da fila |
@@ -177,6 +177,8 @@ Lista de repositórios úteis (20 mil+ estrelas), com licença e veredito: **[RE
 | Título com acento estranho ("BILHÃ\x83O") | Corrigido nesta versão. Atualize o app (`git pull`) |
 | Palavra longa saindo da tela | A legenda reduz sozinha o bloco que não cabe. Se ainda incomodar, use tamanho M |
 | Vídeo final enorme (centenas de MB) | Corrigido: a qualidade agora tem teto de 12 Mbps (alta), 8 (normal) e 4 (leve) |
+| Legenda em japonês/chinês/coreano saindo em quadradinhos | Coloque uma fonte **Noto Sans JP** (Google Fonts, grátis) em `storage/marca/`. O app usa sozinho para essas letras |
+| Quero a legenda em outro idioma | Baixar → no vídeo, botão de texto (Enviar/trocar legenda) → escolha o `.srt` traduzido |
 | Capa com legenda por trás | Na janela da capa, deixe "Quadro limpo" ligado (precisa do vídeo original na biblioteca) |
 
 ---

@@ -24,7 +24,23 @@ import { spawn } from 'child_process';
 import { rodar, temAudio, duracaoVideo, tamanhoVideo } from './exec.js';
 import { settings } from './settings.js';
 import { nomeDaFonte } from './fontInfo.js';
-import { gerarASS, palavrasDasFalas } from './legendas.js';
+import { gerarASS, palavrasDasFalas, emojisDaLegenda, temCJK } from './legendas.js';
+import { config } from '../config.js';
+import { fileURLToPath } from 'url';
+
+// Fonte para japonês/chinês/coreano: a de Configurações (fonteCJK) ou uma "Noto Sans JP/SC/KR"
+// colocada em storage/marca. Sem ela, essas letras sairiam como quadradinhos.
+function fonteCJK() {
+  const escolhida = settings.get('fonteCJK');
+  if (escolhida && fs.existsSync(escolhida)) return escolhida;
+  try {
+    const achada = fs.readdirSync(config.paths.marca).find((f) => /\.(ttf|otf)$/i.test(f) && /(jp|cjk|sc|tc|kr|japan|gothic|mincho)/i.test(f));
+    return achada ? path.join(config.paths.marca, achada) : null;
+  } catch { return null; }
+}
+
+// Emojis do estilo "Em alta" (Twemoji, CC-BY 4.0): backend/assets/emojis/<código>.png
+const PASTA_EMOJIS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'emojis');
 
 // Caminho dentro de um filtro do FFmpeg ("C:\pasta" -> 'C\:/pasta')
 const caminhoFiltro = (p) => `'${p.replace(/\\/g, '/').replace(/:/g, '\\:')}'`;
@@ -281,24 +297,32 @@ export async function editarVideo(entrada, saida, op = {}) {
 
     // Legendas animadas (.ass)
     const fonte = settings.fonte();
+    let emojis = [];
     if (palavrasOrigem.length && fonte && !op.legendaSomenteCortes) { // legendaSomenteCortes: usa as palavras só para cortar vícios
       const palavras = palavrasOrigem
         .filter((p) => p.fim > inicio && p.inicio < inicio + duracao)
         .map((p) => {
           const a = mapearTempo(Math.max(p.inicio, inicio) - inicio, ficam);
           const b = mapearTempo(Math.min(p.fim, inicio + duracao) - inicio, ficam);
-          return { texto: p.texto, inicio: a.t / velocidade, fim: b.t / velocidade, conta: a.dentro || b.dentro };
+          return { texto: p.texto, inicio: a.t / velocidade, fim: b.t / velocidade, conta: a.dentro || b.dentro, fimFrase: p.fimFrase };
         })
         .filter((p) => p.conta && p.fim - p.inicio > 0.02 && !(sim(op.removerVicios) && ehVicio(p.texto)));
       if (palavras.length) {
+        // Legenda em japonês/chinês/coreano: usa uma fonte que tenha essas letras
+        const fonteLeg = palavras.some((p) => temCJK(p.texto)) ? fonteCJK() || fonte : fonte;
         const arqASS = path.join(os.tmpdir(), `os-legenda-${process.pid}-${Date.now()}.ass`);
         fs.writeFileSync(arqASS, gerarASS(palavras, {
           estilo: op.legendaEstilo, cor: op.legendaCor || settings.get('corDestaque'), posicao: op.legendaPosicao,
           porBloco: op.legendaPalavras, tamanho: op.legendaTamanho, maiusculas: op.legendaMaiusculas === undefined ? true : sim(op.legendaMaiusculas),
-          fonte: nomeDaFonte(fonte), largura: W, altura: H,
+          fonte: nomeDaFonte(fonteLeg), largura: W, altura: H,
         }), 'utf8');
         temporarios.push(arqASS);
-        efeitos.push(`ass=filename=${caminhoFiltro(arqASS)}:fontsdir=${caminhoFiltro(path.dirname(fonte))}`);
+        // Estilo "Em alta": emojis automáticos pulando acima da legenda (desligue com legendaEmojis: 'nao')
+        if (op.legendaEstilo === 'emalta' && op.legendaEmojis !== 'nao') {
+          emojis = emojisDaLegenda(palavras, { posicao: op.legendaPosicao, porBloco: op.legendaPalavras, tamanho: op.legendaTamanho, largura: W, altura: H })
+            .filter((e) => fs.existsSync(path.join(PASTA_EMOJIS, `${e.codigo}.png`)));
+        }
+        efeitos.push(`ass=filename=${caminhoFiltro(arqASS)}:fontsdir=${caminhoFiltro(path.dirname(fonteLeg))}`);
       }
     }
 
@@ -323,6 +347,29 @@ export async function editarVideo(entrada, saida, op = {}) {
     const idxLogo = logo ? idx++ : null;
     if (musica) entradas.push('-stream_loop', '-1', '-i', musica);
     if (logo) entradas.push('-i', logo);
+    // Uma entrada por emoji diferente (reaproveitada com split se aparecer mais de uma vez)
+    const codigosEmoji = [...new Set(emojis.map((e) => e.codigo))];
+    const idxEmoji = {};
+    for (const c of codigosEmoji) {
+      idxEmoji[c] = idx++;
+      entradas.push('-loop', '1', '-framerate', String(FPS), '-t', D.toFixed(3), '-i', path.join(PASTA_EMOJIS, `${c}.png`));
+    }
+    if (emojis.length) {
+      for (const c of codigosEmoji) {
+        const usos = emojis.filter((e) => e.codigo === c);
+        const tam = usos[0].tamanho;
+        partes.push(`[${idxEmoji[c]}:v]format=rgba,scale=${tam}:${tam}${usos.length > 1 ? `,split=${usos.length}${usos.map((_, k) => `[em_${c}_${k}]`).join('')}` : `[em_${c}_0]`}`);
+      }
+      const contagem = {};
+      emojis.forEach((e, k) => {
+        const n = (contagem[e.codigo] = (contagem[e.codigo] ?? -1) + 1);
+        const a = e.inicio.toFixed(3);
+        // cai de cima e quica (amortecido), depois some
+        const yExpr = `${e.y}-90*exp(-6*(t-${a}))*abs(cos(10*(t-${a})))`;
+        partes.push(`${ultimo}[em_${e.codigo}_${n}]overlay=x=${e.x}:y='${yExpr}':enable='between(t,${a},${e.fim.toFixed(3)})'[emo${k}]`);
+        ultimo = `[emo${k}]`;
+      });
+    }
 
     // Barra de progresso: uma faixa da cor da marca que cresce até o fim
     if (sim(op.barraProgresso)) {

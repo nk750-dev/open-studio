@@ -17,7 +17,7 @@ const PERMITIDOS = {
   grao: ['nao', 'leve', 'forte'],
   entrada: ['nenhuma', 'fade', 'zoom'],
   saida: ['nenhuma', 'fade'],
-  legendaEstilo: ['karaoke', 'pop', 'caixa', 'neon', 'impacto', 'classico'],
+  legendaEstilo: ['emalta', 'karaoke', 'pop', 'caixa', 'neon', 'impacto', 'classico'],
   legendaPosicao: ['cima', 'centro', 'baixo'],
   legendaTamanho: ['p', 'm', 'g', 'gg'],
   removerSilencios: ['nao', 'natural', 'agressivo'],
@@ -25,7 +25,7 @@ const PERMITIDOS = {
   qualidade: ['alta', 'normal', 'leve'],
 };
 const LIVRES = ['inicio', 'duracao', 'velocidade', 'volume', 'enquadramento', 'musicaVolume', 'legendaPalavras'];
-const SIM_NAO = ['removerVicios', 'melhorarAudio', 'normalizar', 'barraProgresso', 'legendaMaiusculas'];
+const SIM_NAO = ['removerVicios', 'melhorarAudio', 'normalizar', 'barraProgresso', 'legendaMaiusculas', 'legendaEmojis'];
 
 /**
  * @param {object} corpo  dados do formulário (JSON ou FormData)
