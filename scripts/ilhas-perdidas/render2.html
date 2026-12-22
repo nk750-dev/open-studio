@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Página que o gravador controla: monta o episódio e desenha cada quadro
+import * as M from './motor2.js';
+import { EP } from './episodios.js';
+let atual = null, ctx = null, env = {};
+window.info = (ep) => ({ titulo: EP[ep].titulo, falas: EP[ep].falas, sons: EP[ep].sons || [], planos: EP[ep].planos.map((p) => p.ate) });
+window.usarVozes = (e) => { env = e || {}; };   // envelope de volume de cada personagem (30 por segundo) -> boca
+window.desenhar = (ep, t) => {
+  if (atual !== ep) { ctx = EP[ep].montar(); atual = ep; }
+  const plano = EP[ep].planos.find((p) => t < p.ate) || EP[ep].planos.at(-1);
+  const f = Math.round(t * M.FPS);
+  for (const [nome, p] of Object.entries(ctx.ps)) {
+    p.neutro(); p.expr = 'normal'; p.olharX = 0; p.olharY = 0; p.raiz.visible = true;
+    p.respirar(t); p.piscarEm(t);
+    p.falaVal = (env[nome] || [])[f] || 0;
+  }
+  const r = plano.anim(t, ctx) || {};
+  plano.cam(t, r);
+  for (const [nome, p] of Object.entries(ctx.ps)) {
+    if (p.atualizarRosto) { if (p.falaVal > 0.05) p.piscar = 0; p.atualizarRosto(); }
+    else if (p.falaVal > 0.05) p.brilhar(1 + p.falaVal * 0.6);
+  }
+  ctx.mundo.animar(t);
+  return M.quadro();
+};
+window.pronto = true;
+</script></body></html>

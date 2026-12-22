@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as M from './motor2.js';
+M.novaCena(); M.ceu(); M.luzes();
+M.ilha(0, 0, 0, 12, { semente: 2, caminho: true });
+M.ilha(-30, 14, -60, 9, { semente: 4 }); M.ilha(35, 20, -80, 11, { semente: 6 });
+const cac = M.cachoeira(-30, 13.5, -51, 4, 40);
+M.arvore(-7, 0, -6, 1, 3); M.arvore(8, 0, -8, 1.2, 5);
+const k = M.personagem('kiko'), m = M.personagem('mel'), s = M.personagem('sombra');
+k.raiz.position.set(-2.6, 0, 0.5); m.raiz.position.set(0.4, 0, 0.8); s.raiz.position.set(3.4, 0, -1.2); s.raiz.rotation.y = -0.4;
+[k, m, s].forEach((p) => M.cena.add(p.raiz));
+window.render = (pose) => {
+  [k, m].forEach((p) => p.neutro());
+  k.expr = pose.k; m.expr = pose.m; k.falaVal = pose.f || 0; m.falaVal = pose.f2 || 0;
+  k.raiz.rotation.y = 0.35; m.raiz.rotation.y = -0.15;
+  if (pose.k === 'feliz') k.bracosCima(0.5);
+  if (pose.m === 'medo') m.encolher(1);
+  k.atualizarRosto(); m.atualizarRosto(); s.brilhar(1); s.sorrir(pose.sorri || 0);
+  cac.animar(1);
+  M.cam(pose.cam || [0.5, 4.2, 15], pose.alvo || [0.3, 3.6, 0]);
+  return M.quadro();
+};
+window.pronto = true;
+</script></body></html>
