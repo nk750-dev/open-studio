@@ -1,0 +1,6 @@
+{
+  "name": "mundo-blokito",
+  "private": true,
+  "description": "Motor de animação 3D em blocos do canal Mundo Blokito (renderiza episódios para o Open Studio)",
+  "dependencies": { "three": "0.170.0", "playwright": "*" }
+}

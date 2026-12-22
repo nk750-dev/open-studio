@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as M from './motor.js';
+const { THREE } = M;
+const w = M.novaCena();
+M.C.chao(w.grupo);
+M.C.rua(w.grupo, 0, 0, 80, 7, Math.PI / 2);
+M.C.casa(w.grupo, -12, -12, { cor: 0xe8d6b0 }); M.C.casa(w.grupo, 2, -13, { cor: 0xb7d7f0, telhado: 0x2d6fb5 }); M.C.casa(w.grupo, 15, -12, { cor: 0xf3c2c2, telhado: 0x8a3a9a });
+M.C.poste(w.grupo, -6, -4, { luzReal: true }); M.C.poste(w.grupo, 9, -4, { luzReal: true });
+M.C.arvore(w.grupo, -20, -6); M.C.cerca(w.grupo, 22, -5, 8);
+const b = M.personagem('blokito'), l = M.personagem('luna'), v = M.personagem('vigia');
+b.raiz.position.set(-4, 0, 2); l.raiz.position.set(0, 0, 2); v.raiz.position.set(4.5, 0, 1);
+b.raiz.rotation.y = 0.25; v.raiz.rotation.y = -0.3;
+[b, l, v].forEach((p) => w.grupo.add(p.raiz));
+window.quadro = (t, expr) => {
+  [b, l, v].forEach((p) => { p.neutro(); p.respirar(t); p.rosto(expr || 'normal'); }); v.vento(t);
+  b.lanterna(true);
+  M.cam([0, 5.5, 17], [0, 3.6, 0], { fov: 36 });
+  return M.quadro();
+};
+window.pronto = true;
+</script></body></html>

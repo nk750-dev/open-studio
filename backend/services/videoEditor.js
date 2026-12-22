@@ -507,13 +507,16 @@ export async function trechoLimpo(original, segundoNaFonte, visual, saida) {
  * Capa (thumbnail) para o post: um quadro do vídeo + título grande.
  * Sai no mesmo formato do vídeo, pronta para usar como capa no TikTok/Reels.
  */
-export async function gerarCapa(video, imagem, { segundo = 1, titulo = '', cor = '#FFE14D' } = {}) {
+export async function gerarCapa(video, imagem, { segundo = 1, titulo = '', cor = '#FFE14D', horizontal = false } = {}) {
   const temporarios = [];
   try {
     const dur = await duracaoVideo(video);
     const s = Math.min(Math.max(0, Number(segundo) || 0), Math.max(0, dur - 0.1));
     const filtros = ['eq=brightness=-0.06:saturation=1.15'];
-    const t = drawtext(titulo, { y: '(h-text_h)/2', tamanho: 92, cor, max: 16 }, temporarios);
+    // Horizontal (YouTube): título embaixo, para não cobrir o rosto dos personagens
+    const t = horizontal
+      ? drawtext(titulo, { y: 'h*0.95-text_h', tamanho: 96, cor, max: 26 }, temporarios)
+      : drawtext(titulo, { y: '(h-text_h)/2', tamanho: 92, cor, max: 16 }, temporarios);
     if (t) filtros.push(t);
     await rodar('ffmpeg', ['-y', '-hide_banner', '-ss', String(s), '-i', video, '-frames:v', '1', '-vf', filtros.join(','), '-q:v', '2', imagem]);
     return imagem;

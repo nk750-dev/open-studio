@@ -146,7 +146,7 @@ r.post('/:id/capa', async (req, res) => {
       segundo = 0.1;
     }
     await gerarCapa(origem, path.join(config.paths.editados, capa), {
-      segundo, titulo: String(req.body.titulo || '').slice(0, 80), cor: settings.get('corDestaque'),
+      segundo, titulo: String(req.body.titulo || '').slice(0, 80), cor: settings.get('corDestaque'), horizontal: v.formato === 'horizontal',
     });
     if (v.capa) fs.rmSync(path.join(config.paths.editados, v.capa), { force: true });
     db.atualizar('videos', v.id, { capa });

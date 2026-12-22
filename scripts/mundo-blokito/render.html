@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+// Página que o gravador controla: carrega um episódio e desenha cena por cena
+import * as M from './motor.js';
+import { EP as E1 } from './semana1.js';
+const EPS = { ...E1 };
+try { const { EP: E2 } = await import('./semana2.js'); Object.assign(EPS, E2); } catch (e) { console.log('semana2 ainda não existe: ' + e.message); }
+let atual = { ep: null, cena: -1, ctx: null };
+window.info = (ep) => ({ titulo: EPS[ep].titulo, cenas: EPS[ep].cenas.map((c) => ({ legenda: c.legenda, quem: c.quem, leg: c.leg, reels: c.reels || null, sons: c.sons || [] })) });
+window.desenhar = (ep, i, t, transicao = false) => {
+  if (atual.ep !== ep || atual.cena !== i) {
+    if (transicao) M.guardarUltimoQuadro();
+    atual = { ep, cena: i, ctx: EPS[ep].cenas[i].montar() };
+  }
+  const efeito = EPS[ep].cenas[i].animar(t, atual.ctx) || {};
+  return M.quadro(1 / M.FPS, efeito);
+};
+window.pronto = true;
+</script></body></html>
