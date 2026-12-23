@@ -1,0 +1,19 @@
+{
+  "name": "open-studio-editor-pro",
+  "version": "2.0.0",
+  "description": "Editor de vídeo com linha do tempo no navegador: cortes, transições, textos animados, legendas automáticas, cor, áudio e exportação com FFmpeg",
+  "type": "module",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js",
+    "test": "node --test",
+    "test:navegador": "node tests/e2e/navegador.mjs"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "multer": "^2.0.0"
+  }
+}

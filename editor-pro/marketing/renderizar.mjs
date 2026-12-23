@@ -1,0 +1,22 @@
+// ============================================================
+// marketing/renderizar.mjs — Renderiza os vídeos do Remotion
+//   node renderizar.mjs demos   → cenas de demonstração em public/demos/
+//   node renderizar.mjs promo   → o comercial em saida/editor-pro-comercial.mp4
+// Se você tiver um Chrome "headless shell" instalado, aponte com a variável
+// REMOTION_BROWSER; senão, o Remotion baixa um sozinho na primeira vez.
+// ============================================================
+import { execFileSync } from 'child_process';
+import fs from 'fs';
+
+const navegador = process.env.REMOTION_BROWSER ? ['--browser-executable', process.env.REMOTION_BROWSER] : [];
+const remotion = (args) => execFileSync('npx', ['remotion', ...args, ...navegador, '--log=error'], { stdio: 'inherit' });
+
+if (process.argv[2] === 'demos') {
+  fs.mkdirSync('public/demos', { recursive: true });
+  for (const c of ['Aurora', 'Bokeh', 'PorDoSol']) remotion(['render', 'src/index.jsx', c, `public/demos/${c}.mp4`, '--crf=18']);
+  remotion(['still', 'src/index.jsx', 'PorDoSol', 'public/demos/retrato.png', '--frame=100']);
+} else {
+  fs.mkdirSync('saida', { recursive: true });
+  remotion(['render', 'src/index.jsx', 'Promo', 'saida/editor-pro-comercial.mp4', '--crf=17', '--audio-bitrate=256k']);
+}
+console.log('Pronto!');
