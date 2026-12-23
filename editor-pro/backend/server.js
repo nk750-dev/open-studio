@@ -48,7 +48,10 @@ export function criarApp() {
   });
 
   // Arquivos estáticos: a interface, as regras compartilhadas, as mídias e os vídeos prontos
-  app.use('/', express.static(path.join(config.raiz, 'frontend')));
+  // Página inicial (vitrine do produto) e o editor em si
+  app.get('/', (req, res) => res.sendFile(path.join(config.raiz, 'frontend', 'inicio', 'escolher.html')));
+  app.get('/editor', (req, res) => res.sendFile(path.join(config.raiz, 'frontend', 'editor.html')));
+  app.use('/', express.static(path.join(config.raiz, 'frontend'), { index: false, extensions: ['html'] }));
   app.use('/shared', express.static(path.join(config.raiz, 'shared')));
   app.use('/arquivos/midias', express.static(config.pastas.midias, { index: false }));
   app.use('/arquivos/exportacoes', express.static(config.pastas.exportacoes, { index: false }));

@@ -96,7 +96,7 @@ async function clicar(alvo, op) {
 const ed = (fn, arg) => pagina.evaluate(fn, arg);
 
 // ---------- Preparação ----------
-await pagina.goto(base);
+await pagina.goto(base + '/editor');
 await pagina.waitForFunction(() => window.editorPro?.estado.projeto);
 await ed(() => window.editorPro.estado.mudar((p) => { p.nome = 'Fim de tarde'; }));
 // Publicação automática "conectada" (só para a tela mostrar a opção; nada é enviado nesta gravação)

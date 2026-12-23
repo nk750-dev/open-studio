@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escolha a entrada do Editor PRO</title>
+<!-- ============================================================
+     Página TEMPORÁRIA: mostra os 3 layouts de entrada para você escolher.
+     Depois da escolha, a página inicial (/) passa a ser o layout vencedor.
+     ============================================================ -->
+<style>
+@font-face { font-family: 'Bricolage'; src: url('/fontes/Bricolage-ExtraBold.woff2') format('woff2'); font-weight: 800; }
+@font-face { font-family: 'Manrope'; src: url('/fontes/Manrope-Medium.woff2') format('woff2'); font-weight: 500; }
+@font-face { font-family: 'Manrope'; src: url('/fontes/Manrope-Bold.woff2') format('woff2'); font-weight: 700; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: #f4f5f7; color: #15171c; font: 500 16px/1.55 Manrope, system-ui, sans-serif; }
+.envolve { width: min(1200px, 100% - 40px); margin: 0 auto; padding: 56px 0 70px; }
+h1 { font: 800 clamp(34px, 4.4vw, 56px)/1.05 Bricolage, sans-serif; letter-spacing: -0.03em; margin: 0 0 10px; }
+.sub { color: #5b6170; margin: 0 0 40px; max-width: 40em; }
+.opcoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.opcao { display: block; text-decoration: none; color: inherit; background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 1px 0 rgba(0,0,0,.05), 0 14px 34px rgba(20,24,35,.1); transition: transform .18s, box-shadow .18s; }
+.opcao:hover, .opcao:focus-visible { transform: translateY(-4px); box-shadow: 0 22px 50px rgba(20,24,35,.18); outline: none; }
+.opcao img { display: block; width: 100%; aspect-ratio: 16/11; object-fit: cover; object-position: top; background: #ddd; }
+.opcao div { padding: 18px 20px 22px; }
+.letra { font: 800 14px Bricolage, sans-serif; letter-spacing: .12em; color: #8a8f9c; }
+.opcao h2 { font: 800 26px Bricolage, sans-serif; margin: 2px 0 6px; letter-spacing: -0.02em; }
+.opcao p { margin: 0 0 14px; color: #5b6170; font-size: 15px; }
+.ver { font-weight: 700; }
+.rodape { margin-top: 40px; color: #5b6170; font-size: 15px; }
+.rodape a { color: #15171c; font-weight: 700; }
+@media (max-width: 900px) { .opcoes { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="envolve">
+  <h1>Qual entrada combina com o Editor PRO?</h1>
+  <p class="sub">Três caminhos bem diferentes para a primeira tela do produto. Abra cada um, role até o fim e veja qual tem a sua cara. Os vídeos são gravações reais do editor.</p>
+  <div class="opcoes">
+    <a class="opcao" href="/inicio/a"><img src="/inicio/midia/previa-a.jpg" alt="Prévia do layout A"><div><span class="letra">LAYOUT A</span><h2>Ilha de Edição</h2><p>Escuro e cinematográfico. A linha do tempo do vídeo de exemplo se monta sozinha e anda junto com ele.</p><span class="ver">Ver layout A →</span></div></a>
+    <a class="opcao" href="/inicio/b"><img src="/inicio/midia/previa-b.jpg" alt="Prévia do layout B"><div><span class="letra">LAYOUT B</span><h2>Storyboard</h2><p>Claro e feito à mão. Os passos viram cartões colados com fita, com recados de caneta e marca-texto.</p><span class="ver">Ver layout B →</span></div></a>
+    <a class="opcao" href="/inicio/c"><img src="/inicio/midia/previa-c.jpg" alt="Prévia do layout C"><div><span class="letra">LAYOUT C</span><h2>Feed</h2><p>Imersivo e vibrante. Um celular passa Reels sozinho e, ao rolar a página, se abre e vira o editor.</p><span class="ver">Ver layout C →</span></div></a>
+  </div>
+  <p class="rodape">Quer ir direto para a ferramenta? <a href="/editor">Abrir o editor</a></p>
+</div>
+</body>
+</html>

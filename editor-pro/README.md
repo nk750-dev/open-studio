@@ -70,7 +70,8 @@ editor-pro/
 │   ├── modelo.js            ← AS REGRAS: tempo, camadas, animações, transições, cor, som
 │   └── operacoes.js         ← as ferramentas: dividir, aparar, mover, legendas, silêncios…
 ├── frontend/
-│   ├── index.html, css/estilo.css, fontes/ (fontes livres, licença OFL)
+│   ├── editor.html, css/estilo.css, fontes/ (fontes livres, licença OFL)
+│   ├── inicio/          ← página de entrada: escolher.html + layouts a, b, c (e midia/ com as gravações)
 │   └── js/  app.js · estado.js · previa.js · linha-do-tempo.js · inspetor.js · paineis.js · texto.js · api.js · ui.js
 ├── automacoes/n8n-editor-pro.json   ← fluxo pronto do n8n (importar e usar)
 ├── scripts/gerar-fluxo-n8n.mjs      ← gera o fluxo acima
@@ -108,6 +109,8 @@ npm install
 npm start
 ```
 Vai aparecer `Editor PRO no ar!`. Abra **http://localhost:3001** no navegador (Chrome recomendado).
+- **http://localhost:3001** → página de entrada (vitrine do produto). Por enquanto, mostra os 3 layouts para escolher.
+- **http://localhost:3001/editor** → a ferramenta de edição.
 Para desligar: clique no terminal e aperte `Ctrl + C`.
 
 ---

@@ -40,7 +40,7 @@ try {
   const p = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
   p.on('console', (m) => { if (m.type() === 'error') erros.push(m.text()); });
   p.on('pageerror', (e) => erros.push(e.message));
-  await p.goto(base);
+  await p.goto(base + '/editor');
   await p.waitForFunction(() => window.editorPro?.estado.projeto);
   confere(true, 'editor abriu');
 

@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor PRO · Do bruto ao post em minutos</title>
+<meta name="description" content="Corte, legende, dê cor e agende seus Reels, TikToks e Shorts num lugar só.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ffb347'/><path d='M12 9l11 7-11 7z' fill='%2314161b'/></svg>">
+<!-- ============================================================
+     LAYOUT A — "Ilha de Edição"
+     Escuro e cinematográfico, continuação natural do editor.
+     Assinatura: a linha do tempo do próprio vídeo de exemplo se monta
+     e a agulha anda junto com o vídeo (é o projeto REAL que gerou ele).
+     ============================================================ -->
+<style>
+@font-face { font-family: 'Bricolage'; src: url('/fontes/Bricolage-ExtraBold.woff2') format('woff2'); font-weight: 800; font-display: swap; }
+@font-face { font-family: 'Bricolage'; src: url('/fontes/Bricolage-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Manrope'; src: url('/fontes/Manrope-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Manrope'; src: url('/fontes/Manrope-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Mono'; src: url('/fontes/JetBrainsMono.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+:root {
+  --carvao: #111317; --painel: #1a1d24; --painel2: #22262f; --linha: #2e333d;
+  --papel: #ece7de; --cinza: #9aa1ae; --ambar: #ffb347;
+  --c-video: #6d7cff; --c-sobre: #b07cff; --c-texto: #ff6f91; --c-audio: #36c5b0;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--carvao); color: var(--papel); font: 500 17px/1.6 Manrope, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ambar); outline-offset: 3px; border-radius: 6px; }
+.envolve { width: min(1180px, 100% - 48px); margin: 0 auto; }
+.mono { font-family: Mono, monospace; }
+
+/* ---------- Topo ---------- */
+.topo { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(14px); background: rgba(17, 19, 23, .72); border-bottom: 1px solid rgba(255,255,255,.06); }
+.topo .envolve { display: flex; align-items: center; gap: 28px; height: 68px; }
+.marca { display: flex; align-items: center; gap: 10px; font: 800 20px Bricolage, sans-serif; text-decoration: none; }
+.marca i { width: 26px; height: 26px; border-radius: 7px; background: var(--ambar); position: relative; }
+.marca i::after { content: ''; position: absolute; left: 10px; top: 7px; border: 6px solid transparent; border-left: 9px solid var(--carvao); }
+.marca b { color: var(--ambar); }
+.topo nav { display: flex; gap: 24px; margin-left: auto; font-size: 15px; color: var(--cinza); }
+.topo nav a { text-decoration: none; }
+.topo nav a:hover { color: var(--papel); }
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: 13px 22px; border-radius: 12px; font-weight: 700; text-decoration: none; border: 1px solid var(--linha); transition: transform .15s, filter .15s; }
+.btn:hover { transform: translateY(-1px); }
+.btn-ambar { background: var(--ambar); color: #1b1305; border-color: var(--ambar); }
+.btn-ambar:hover { filter: brightness(1.07); }
+.btn-pequeno { padding: 9px 16px; font-size: 15px; }
+
+/* ---------- Herói ---------- */
+.heroi { padding: 72px 0 40px; display: grid; grid-template-columns: 1.02fr 1fr; gap: 56px; align-items: center; }
+.sobre { font: 500 13px Mono, monospace; letter-spacing: .12em; color: var(--ambar); text-transform: uppercase; }
+h1 { font: 800 clamp(48px, 6.4vw, 86px)/0.98 Bricolage, sans-serif; letter-spacing: -0.035em; margin: 18px 0 22px; }
+h1 em { font-style: normal; color: var(--ambar); }
+.heroi p { color: var(--cinza); font-size: 19px; max-width: 30em; margin: 0 0 30px; }
+.acoes { display: flex; gap: 12px; flex-wrap: wrap; }
+.notinha { margin-top: 22px; font-size: 14px; color: var(--cinza); display: flex; gap: 18px; flex-wrap: wrap; }
+.notinha span::before { content: '✓ '; color: var(--c-audio); }
+
+/* O "monitor": celular com o vídeo + a linha do tempo de verdade */
+.monitor { background: var(--painel); border: 1px solid var(--linha); border-radius: 22px; padding: 18px; box-shadow: 0 40px 100px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.02) inset; }
+.monitor-topo { display: flex; justify-content: space-between; align-items: center; font: 500 12px Mono, monospace; color: var(--cinza); margin-bottom: 14px; }
+.monitor-topo .tc { color: var(--ambar); font-size: 15px; }
+.bolinhas { display: flex; gap: 6px; }
+.bolinhas i { width: 10px; height: 10px; border-radius: 50%; background: #343946; }
+.palco { display: grid; place-items: center; background: #0c0d10; border-radius: 14px; padding: 16px 0; }
+.celular { width: 168px; aspect-ratio: 9/16; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 5px #050608, 0 20px 40px rgba(0,0,0,.6); }
+.celular video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tl { margin-top: 14px; position: relative; padding-left: 74px; }
+.trilha { position: relative; height: 26px; margin: 5px 0; background: rgba(255,255,255,.025); border-radius: 6px; }
+.trilha::before { content: attr(data-nome); position: absolute; left: -74px; top: 4px; font: 500 11px Mono, monospace; color: var(--cinza); }
+.clipe { position: absolute; top: 2px; bottom: 2px; border-radius: 5px; background: color-mix(in srgb, var(--cor) 35%, #15171c); border: 1px solid color-mix(in srgb, var(--cor) 80%, #000);
+  font: 700 10px Manrope, sans-serif; padding: 3px 6px; white-space: nowrap; overflow: hidden; color: #f3efe8;
+  transform-origin: left; animation: entra .7s cubic-bezier(.2, 1, .3, 1) both; animation-delay: var(--atraso); }
+@keyframes entra { from { transform: translateY(-14px) scaleX(.2); opacity: 0; } }
+.agulha { position: absolute; top: -6px; bottom: -4px; width: 2px; background: var(--ambar); left: 74px; box-shadow: 0 0 12px rgba(255,179,71,.6); }
+.agulha::before { content: ''; position: absolute; top: -2px; left: -6px; width: 14px; height: 10px; background: var(--ambar); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.legenda-monitor { margin-top: 12px; font-size: 13px; color: var(--cinza); text-align: center; }
+
+/* ---------- Seções ---------- */
+section { padding: 96px 0; }
+.titulo-secao { font: 800 clamp(34px, 4vw, 52px)/1.05 Bricolage, sans-serif; letter-spacing: -0.03em; margin: 10px 0 14px; max-width: 16em; }
+.sub { color: var(--cinza); max-width: 36em; margin: 0 0 40px; }
+
+/* Como funciona: régua de tempo com os passos + gravação real */
+.passos { display: grid; grid-template-columns: 340px 1fr; gap: 40px; align-items: start; }
+.lista-passos { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--linha); }
+.lista-passos button { all: unset; cursor: pointer; display: block; width: 100%; box-sizing: border-box; padding: 16px 0 16px 26px; position: relative; color: var(--cinza); }
+.lista-passos button::before { content: ''; position: absolute; left: -5px; top: 24px; width: 9px; height: 9px; border-radius: 50%; background: var(--linha); transition: background .2s; }
+.lista-passos .tc { font: 500 12px Mono, monospace; display: block; letter-spacing: .08em; }
+.lista-passos b { font: 700 21px Bricolage, sans-serif; color: var(--papel); display: block; margin: 2px 0 4px; }
+.lista-passos small { font-size: 15px; display: none; }
+.lista-passos .ativo { color: var(--papel); }
+.lista-passos .ativo::before { background: var(--ambar); box-shadow: 0 0 0 5px rgba(255,179,71,.18); }
+.lista-passos .ativo small { display: block; }
+.lista-passos .ativo .tc { color: var(--ambar); }
+.barrinha { height: 2px; background: var(--linha); margin-top: 10px; display: none; }
+.ativo .barrinha { display: block; }
+.barrinha i { display: block; height: 100%; width: 0; background: var(--ambar); }
+.janela { border-radius: 16px; overflow: hidden; border: 1px solid var(--linha); background: #0c0d10; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+.janela-barra { height: 34px; display: flex; align-items: center; gap: 6px; padding: 0 14px; background: var(--painel); border-bottom: 1px solid var(--linha); }
+.janela-barra i { width: 10px; height: 10px; border-radius: 50%; background: #343946; }
+.janela-barra span { margin-left: 10px; font: 500 12px Mono, monospace; color: var(--cinza); }
+.janela video { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; }
+
+/* Recursos: cada um é um "clipe" na cor da trilha */
+.recursos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.recurso { background: var(--painel); border: 1px solid var(--linha); border-radius: 14px; padding: 22px; position: relative; overflow: hidden; }
+.recurso::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--cor); }
+.recurso b { font: 700 18px Bricolage, sans-serif; display: block; margin-bottom: 6px; }
+.recurso p { margin: 0; color: var(--cinza); font-size: 15px; line-height: 1.5; }
+
+/* Postar */
+.postar { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.modo { border-radius: 18px; padding: 30px; border: 1px solid var(--linha); background: linear-gradient(160deg, var(--painel), #15171c); }
+.modo .tag { font: 500 12px Mono, monospace; color: var(--ambar); letter-spacing: .1em; }
+.modo h3 { font: 800 28px Bricolage, sans-serif; margin: 8px 0 10px; }
+.modo p { color: var(--cinza); margin: 0 0 18px; }
+.redes { display: flex; gap: 8px; flex-wrap: wrap; }
+.redes span { font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: var(--painel2); border: 1px solid var(--linha); }
+
+/* Chamada final */
+.final { text-align: center; padding: 120px 0 130px; position: relative; overflow: hidden; }
+.final::before { content: ''; position: absolute; inset: auto 50% 0 50%; width: 900px; height: 900px; transform: translate(-50%, 55%); border-radius: 50%; background: radial-gradient(circle, rgba(255,179,71,.22), transparent 62%); pointer-events: none; }
+.final h2 { font: 800 clamp(40px, 6vw, 76px)/1 Bricolage, sans-serif; letter-spacing: -0.035em; margin: 0 0 18px; }
+.final p { color: var(--cinza); margin: 0 0 32px; }
+footer { border-top: 1px solid var(--linha); padding: 28px 0; color: var(--cinza); font-size: 14px; }
+footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+/* Aparecer ao rolar */
+.revela { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, 1, .3, 1); }
+.revela.visivel { opacity: 1; transform: none; }
+
+@media (max-width: 960px) {
+  .heroi, .passos, .postar { grid-template-columns: 1fr; }
+  .recursos { grid-template-columns: 1fr 1fr; }
+  .topo nav { display: none; }
+  .topo .btn { margin-left: auto; }
+}
+@media (max-width: 560px) { .recursos { grid-template-columns: 1fr; } section { padding: 70px 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } .revela { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="envolve">
+    <a class="marca" href="#"><i></i>Editor <b>PRO</b></a>
+    <nav aria-label="Seções"><a href="#como">Como funciona</a><a href="#recursos">Recursos</a><a href="#postar">Postar nas redes</a></nav>
+    <a class="btn btn-ambar btn-pequeno" href="/editor">Abrir o editor</a>
+  </div>
+</header>
+
+<main>
+  <div class="envolve heroi">
+    <div>
+      <div class="sobre">Editor de vídeo para quem posta todo dia</div>
+      <h1>Do bruto ao post <em>em minutos.</em></h1>
+      <p>Corte, legende, dê cor e agende seus Reels, TikToks e Shorts num lugar só. Você vê o resultado na hora, enquanto edita.</p>
+      <div class="acoes">
+        <a class="btn btn-ambar" href="/editor">Começar a editar →</a>
+        <a class="btn" href="#como">Ver como funciona</a>
+      </div>
+      <div class="notinha"><span>Abre no navegador</span><span>Exporta em 1080p</span><span>Legenda automática</span></div>
+    </div>
+
+    <div class="monitor" aria-label="Exemplo: o projeto real que gerou este vídeo">
+      <div class="monitor-topo"><div class="bolinhas"><i></i><i></i><i></i></div><span>fim-de-tarde.projeto</span><span class="tc" id="tc">00:00.0</span></div>
+      <div class="palco"><div class="celular"><video id="video-heroi" src="midia/resultado.mp4" poster="midia/resultado.jpg" autoplay muted loop playsinline></video></div></div>
+      <div class="tl" id="tl">
+        <div class="trilha" data-nome="Legendas"><span class="clipe" style="--cor:var(--c-texto);left:21.1%;width:27.8%;--atraso:.9s">olha esse pôr do sol…</span></div>
+        <div class="trilha" data-nome="Texto"><span class="clipe" style="--cor:var(--c-texto);left:2.2%;width:16.7%;--atraso:.7s">FIM DE TARDE</span></div>
+        <div class="trilha" data-nome="Principal"><span class="clipe" style="--cor:var(--c-video);left:0;width:38.9%;--atraso:.1s">PorDoSol</span><span class="clipe" style="--cor:var(--c-video);left:36.1%;width:33.3%;--atraso:.3s">Bokeh</span><span class="clipe" style="--cor:var(--c-video);left:66.7%;width:33.3%;--atraso:.5s">Aurora</span></div>
+        <div class="trilha" data-nome="Áudio"><span class="clipe" style="--cor:var(--c-audio);left:0;width:91.1%;--atraso:1.1s">trilha.wav</span></div>
+        <div class="agulha" id="agulha"></div>
+      </div>
+      <div class="legenda-monitor">Este vídeo foi feito no Editor PRO. Essa é a linha do tempo de verdade dele.</div>
+    </div>
+  </div>
+
+  <section id="como">
+    <div class="envolve">
+      <div class="sobre revela">Como funciona</div>
+      <h2 class="titulo-secao revela">Cinco passos. Nenhum manual.</h2>
+      <p class="sub revela">Gravações reais do editor, sem efeito especial. Clique num passo para ver.</p>
+      <div class="passos revela">
+        <ol class="lista-passos" id="passos">
+          <li><button data-video="midia/passo-montar.mp4" data-nome="importar"><span class="tc">00:00 · IMPORTAR</span><b>Arraste seus vídeos</b><small>Vídeos, fotos e músicas entram na linha do tempo já no formato vertical.</small><div class="barrinha"><i></i></div></button></li>
+          <li><button data-video="midia/passo-texto.mp4" data-nome="cortar"><span class="tc">00:15 · CORTAR</span><b>Transições e textos</b><small>Um clique entre dois clipes cria a transição. Títulos já vêm animados.</small><div class="barrinha"><i></i></div></button></li>
+          <li><button data-video="midia/passo-cor.mp4" data-nome="cor"><span class="tc">00:30 · COR</span><b>Cor de cinema</b><small>Filtros prontos e ajustes finos, com prévia ao vivo.</small><div class="barrinha"><i></i></div></button></li>
+          <li><button data-video="midia/passo-legendas.mp4" data-nome="legendar"><span class="tc">00:45 · LEGENDAR</span><b>Legenda que acompanha a fala</b><small>A palavra falada acende na hora certa, estilo karaokê.</small><div class="barrinha"><i></i></div></button></li>
+          <li><button data-video="midia/passo-postar.mp4" data-nome="postar"><span class="tc">01:00 · POSTAR</span><b>Agende e poste</b><small>TikTok, Instagram e YouTube: no automático ou com o assistente.</small><div class="barrinha"><i></i></div></button></li>
+        </ol>
+        <div class="janela">
+          <div class="janela-barra"><i></i><i></i><i></i><span id="janela-nome">editor-pro · importar</span></div>
+          <video id="video-passo" src="midia/passo-montar.mp4" poster="midia/passo-montar.jpg" muted playsinline preload="metadata"></video>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="recursos">
+    <div class="envolve">
+      <div class="sobre revela">Recursos</div>
+      <h2 class="titulo-secao revela">Tudo que um vídeo curto precisa.</h2>
+      <p class="sub revela">E nada que atrapalhe. Cada ferramenta faz uma coisa, e faz bem.</p>
+      <div class="recursos">
+        <div class="recurso revela" style="--cor:var(--c-video)"><b>Linha do tempo</b><p>Trilhas de vídeo, texto e áudio. Arraste, apare e divida com a tecla S.</p></div>
+        <div class="recurso revela" style="--cor:var(--c-video)"><b>8 transições</b><p>Dissolver, flash, zoom, empurrar. Uma em cada corte, ou em todos de uma vez.</p></div>
+        <div class="recurso revela" style="--cor:var(--c-sobre)"><b>Chroma key</b><p>Tire o fundo verde e coloque você em cima de qualquer cena.</p></div>
+        <div class="recurso revela" style="--cor:var(--c-sobre)"><b>Movimento de câmera</b><p>Zoom lento e passeio que dão vida a fotos e vídeos parados.</p></div>
+        <div class="recurso revela" style="--cor:var(--c-texto)"><b>Legendas karaokê</b><p>Automáticas pela fala ou importadas de um arquivo .srt.</p></div>
+        <div class="recurso revela" style="--cor:var(--c-texto)"><b>Textos animados</b><p>Oito modelos prontos, seis fontes, contorno, caixa e destaque.</p></div>
+        <div class="recurso revela" style="--cor:var(--c-audio)"><b>Corta silêncio</b><p>Acha as pausas da fala e corta sozinho. Seu vídeo fica mais dinâmico.</p></div>
+        <div class="recurso revela" style="--cor:var(--c-audio)"><b>Som no ponto</b><p>A música abaixa quando você fala e o volume sai no padrão das redes.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="postar">
+    <div class="envolve">
+      <div class="sobre revela">Postar nas redes</div>
+      <h2 class="titulo-secao revela">Exportou? Já pode agendar.</h2>
+      <p class="sub revela">Escolha o dia e a hora. O resto, o editor resolve do seu jeito.</p>
+      <div class="postar">
+        <div class="modo revela"><div class="tag">MODO ASSISTIDO</div><h3>Você posta, ele prepara.</h3><p>Na hora marcada, o editor avisa e deixa tudo pronto: vídeo baixado, legenda copiada e a página da rede aberta.</p><div class="redes"><span>TikTok</span><span>Instagram</span><span>YouTube</span><span>Facebook</span><span>Kwai</span></div></div>
+        <div class="modo revela"><div class="tag">MODO AUTOMÁTICO</div><h3>Ele envia por você.</h3><p>Conectado ao seu n8n, o vídeo sai sozinho pelas APIs oficiais (no TikTok, chega nos rascunhos para você revisar). Se a internet cair, ele tenta de novo.</p><div class="redes"><span>TikTok</span><span>Instagram Reels</span><span>YouTube Shorts</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="envolve">
+      <h2 class="revela">Seu próximo vídeo<br>começa agora.</h2>
+      <p class="revela">Abra o editor, arraste um vídeo e veja o resultado na hora.</p>
+      <a class="btn btn-ambar revela" href="/editor">Abrir o editor →</a>
+    </div>
+  </section>
+</main>
+<footer><div class="envolve"><span>Editor PRO · Open Studio</span><span class="mono">feito para quem cria</span></div></footer>
+
+<script>
+// Agulha e contador de tempo andam junto com o vídeo do herói
+const v = document.getElementById('video-heroi');
+const agulha = document.getElementById('agulha');
+const tl = document.getElementById('tl');
+const tc = document.getElementById('tc');
+function tique() {
+  if (v.duration) {
+    const p = v.currentTime / v.duration;
+    agulha.style.left = `calc(74px + (100% - 74px) * ${p})`;
+    const s = v.currentTime;
+    tc.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+  }
+  requestAnimationFrame(tique);
+}
+tique();
+
+// Passos: clique troca a gravação; quando um acaba, vai para o próximo
+const botoes = [...document.querySelectorAll('#passos button')];
+const vp = document.getElementById('video-passo');
+const nome = document.getElementById('janela-nome');
+let atual = 0;
+function abrir(i, tocar = true) {
+  atual = i;
+  botoes.forEach((b, k) => b.classList.toggle('ativo', k === i));
+  vp.src = botoes[i].dataset.video;
+  vp.poster = botoes[i].dataset.video.replace('.mp4', '.jpg');
+  nome.textContent = `editor-pro · ${botoes[i].dataset.nome}`;
+  if (tocar) vp.play().catch(() => {});
+}
+botoes.forEach((b, i) => b.addEventListener('click', () => abrir(i)));
+vp.addEventListener('ended', () => abrir((atual + 1) % botoes.length));
+vp.addEventListener('timeupdate', () => {
+  const barra = botoes[atual].querySelector('.barrinha i');
+  if (vp.duration) barra.style.width = `${(vp.currentTime / vp.duration) * 100}%`;
+});
+abrir(0, false);
+
+// Seções aparecem ao rolar; os vídeos dos passos só tocam quando estão na tela
+const obs = new IntersectionObserver((itens) => itens.forEach((it) => {
+  if (it.isIntersecting) it.target.classList.add('visivel');
+}), { threshold: 0.15 });
+document.querySelectorAll('.revela').forEach((e) => obs.observe(e));
+new IntersectionObserver(([it]) => (it.isIntersecting ? vp.play().catch(() => {}) : vp.pause()), { threshold: 0.4 }).observe(vp);
+</script>
+<script src="/inicio/escolha.js"></script>
+</body>
+</html>
