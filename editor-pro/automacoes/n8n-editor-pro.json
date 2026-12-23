@@ -1,0 +1,767 @@
+{
+  "name": "Editor PRO → TikTok, Instagram e YouTube",
+  "nodes": [
+    {
+      "id": "os-nota-0",
+      "name": "Nota 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -360
+      ],
+      "parameters": {
+        "content": "## 🎬 Editor PRO → Redes sociais\nRecebe o vídeo do editor e publica pelas **APIs oficiais**.\n\n1. Edite o nó **⚙️ Configurações**\n2. No nó **YouTube**, escolha sua credencial Google\n3. Ative o fluxo (canto de cima)\n4. Copie a *Production URL* do Webhook e cole no Editor PRO",
+        "width": 420,
+        "height": 260
+      }
+    },
+    {
+      "id": "os-2",
+      "name": "Recebe do Editor PRO",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "editor-pro",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "b7f3c6f0-5d1e-4c39-9a1b-0e6d7c2a4f11"
+    },
+    {
+      "id": "os-3",
+      "name": "⚙️ Configurações",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// ============================================================\n// ⚙️ CONFIGURAÇÕES — o ÚNICO nó que você precisa editar\n// Troque os textos entre aspas pelos seus dados. Não apague as aspas.\n// ============================================================\nconst cfg = {\n  // A MESMA senha que você colou no Editor PRO (Configurações → Token de segurança).\n  // Deixe vazio ('') só para testar.\n  token: '',\n\n  // ---------- INSTAGRAM (conta Profissional ligada a uma Página do Facebook) ----------\n  ig_user_id: 'COLE_AQUI_O_ID_DA_CONTA_INSTAGRAM',   // números, ex.: 17841400000000000\n  ig_token: 'COLE_AQUI_O_TOKEN_DO_INSTAGRAM',         // token de longa duração (60 dias)\n\n  // ---------- TIKTOK (app no TikTok for Developers com Content Posting API) ----------\n  tiktok_token: 'COLE_AQUI_O_TOKEN_DO_TIKTOK',        // access_token do usuário (escopo video.upload)\n  tiktok_modo: 'rascunho',                            // 'rascunho' (vai para a caixa do app) ou 'direto' (precisa do escopo video.publish)\n  tiktok_privacidade: 'SELF_ONLY',                    // no modo direto: SELF_ONLY (só você) até o app ser aprovado pelo TikTok\n\n  // ---------- YOUTUBE ----------\n  // O login é feito no próprio nó \"YouTube: envia vídeo\" (credencial Google do n8n).\n  yt_privacidade: 'private',                          // 'private' (teste seguro), 'unlisted' ou 'public'\n\n  // ---------- Endereços das APIs (não mexa) ----------\n  graph_url: 'https://graph.facebook.com/v21.0',\n  rupload_url: 'https://rupload.facebook.com/ig-api-upload/v21.0',\n  tiktok_url: 'https://open.tiktokapis.com',\n};\n\nconst corpo = $json.body || {};\nconst cabecalhos = $json.headers || {};\nconst recebido = String(cabecalhos['x-editor-token'] || '');\nlet plataformas = [];\ntry { plataformas = JSON.parse(corpo.plataformas || '[]'); } catch (e) { plataformas = []; }\n\n// rota: 0 = senha errada, 1 = teste de conexão, 2 = publicar\nlet rota = 2;\nif (cfg.token && recebido !== cfg.token) rota = 0;\nelse if (String(corpo.teste) === 'true') rota = 1;\n\nreturn {\n  json: {\n    rota,\n    id: corpo.id || '',\n    plataformas,\n    titulo: String(corpo.titulo || '').slice(0, 100),\n    legenda: corpo.legenda || '',\n    legenda_completa: corpo.legenda_completa || '',\n    video_bytes: Number(corpo.video_bytes || 0),\n    video_url: corpo.video_url || '',\n    cfg,\n  },\n  binary: $input.item.binary,\n};"
+      }
+    },
+    {
+      "id": "os-4",
+      "name": "O que fazer?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ $json.rota }}"
+      }
+    },
+    {
+      "id": "os-5",
+      "name": "Senha errada",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        -200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, erro: \"Token de segurança não confere\" }) }}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "os-6",
+      "name": "Teste OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, mensagem: \"Conexão com o n8n funcionando!\" }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "os-7",
+      "name": "Recebido",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, recebido: $json.plataformas }) }}",
+        "options": {
+          "responseCode": 202
+        }
+      }
+    },
+    {
+      "id": "os-8",
+      "name": "Separa por rede",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Um item por rede social (cada um leva o vídeo junto)\nconst saida = [];\nfor (const item of $input.all()) {\n  for (const plataforma of item.json.plataformas) {\n    saida.push({ json: { ...item.json, plataforma }, binary: item.binary });\n  }\n}\nreturn saida;"
+      }
+    },
+    {
+      "id": "os-9",
+      "name": "Qual rede?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1200,
+        200
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 4,
+        "output": "={{ ['youtube', 'instagram', 'tiktok'].includes($json.plataforma) ? ['youtube', 'instagram', 'tiktok'].indexOf($json.plataforma) : 3 }}"
+      }
+    },
+    {
+      "id": "os-10",
+      "name": "YouTube: envia vídeo",
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        1460,
+        -120
+      ],
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "={{ $json.titulo || 'Vídeo' }}",
+        "regionCode": "BR",
+        "categoryId": "22",
+        "binaryProperty": "video",
+        "options": {
+          "description": "={{ $json.legenda_completa }}",
+          "privacyStatus": "={{ $json.cfg.yt_privacidade }}",
+          "selfDeclaredMadeForKids": false
+        }
+      }
+    },
+    {
+      "id": "os-11",
+      "name": "Instagram: cria container",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1460,
+        120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.cfg.graph_url }}/{{ $json.cfg.ig_user_id }}/media",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "media_type",
+              "value": "REELS"
+            },
+            {
+              "name": "upload_type",
+              "value": "resumable"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $json.legenda_completa }}"
+            },
+            {
+              "name": "share_to_feed",
+              "value": "true"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $json.cfg.ig_token }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "os-12",
+      "name": "Instagram: junta vídeo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1700,
+        120
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Junta a resposta do Instagram (id do container) com o vídeo recebido\nconst original = $('Separa por rede').item;\nreturn { json: { ...original.json, container_id: $json.id }, binary: original.binary };"
+      }
+    },
+    {
+      "id": "os-13",
+      "name": "Instagram: envia vídeo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1940,
+        120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.cfg.rupload_url }}/{{ $json.container_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=OAuth {{ $json.cfg.ig_token }}"
+            },
+            {
+              "name": "offset",
+              "value": "0"
+            },
+            {
+              "name": "file_size",
+              "value": "={{ $json.video_bytes }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "video",
+        "options": {}
+      }
+    },
+    {
+      "id": "os-14",
+      "name": "Espera o Instagram processar",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2180,
+        120
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 40,
+        "unit": "seconds"
+      },
+      "webhookId": "c2a1d9e4-7b53-4f0e-8a66-3d2f1b9c8e21"
+    },
+    {
+      "id": "os-15",
+      "name": "Instagram: está pronto?",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        120
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Instagram: junta vídeo').item.json.cfg.graph_url }}/{{ $('Instagram: junta vídeo').item.json.container_id }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "status_code"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Instagram: junta vídeo').item.json.cfg.ig_token }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "os-16",
+      "name": "Pronto para publicar?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2660,
+        120
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ $json.status_code === 'FINISHED' ? 0 : ($json.status_code === 'ERROR' ? 1 : 2) }}"
+      }
+    },
+    {
+      "id": "os-17",
+      "name": "Instagram: publica",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2900,
+        40
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Instagram: junta vídeo').item.json.cfg.graph_url }}/{{ $('Instagram: junta vídeo').item.json.cfg.ig_user_id }}/media_publish",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "creation_id",
+              "value": "={{ $('Instagram: junta vídeo').item.json.container_id }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Instagram: junta vídeo').item.json.cfg.ig_token }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "os-18",
+      "name": "Instagram recusou o vídeo",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2900,
+        200
+      ],
+      "parameters": {
+        "errorMessage": "O Instagram não aceitou o vídeo (status ERROR). Confira formato 9:16, duração (3 s a 15 min) e tamanho."
+      }
+    },
+    {
+      "id": "os-19",
+      "name": "Espera mais um pouco",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2900,
+        360
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 60,
+        "unit": "seconds"
+      },
+      "webhookId": "e8b4f2a7-1c6d-4e93-b5a0-7f3c2d1e9a42"
+    },
+    {
+      "id": "os-20",
+      "name": "Instagram: e agora, pronto?",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3140,
+        360
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Instagram: junta vídeo').item.json.cfg.graph_url }}/{{ $('Instagram: junta vídeo').item.json.container_id }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "status_code"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Instagram: junta vídeo').item.json.cfg.ig_token }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "os-21",
+      "name": "Pronto na segunda vez?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        3380,
+        360
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.status_code === 'FINISHED' ? 0 : 1 }}"
+      }
+    },
+    {
+      "id": "os-22",
+      "name": "Instagram demorou demais",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        3620,
+        440
+      ],
+      "parameters": {
+        "errorMessage": "O Instagram ainda está processando o vídeo depois de 100 s. Veja o post no app ou tente de novo pelo editor."
+      }
+    },
+    {
+      "id": "os-23",
+      "name": "TikTok: inicia envio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1460,
+        600
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.cfg.tiktok_url }}/v2/post/publish/{{ $json.cfg.tiktok_modo === 'direto' ? '' : 'inbox/' }}video/init/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.cfg.tiktok_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({ source_info: { source: 'FILE_UPLOAD', video_size: $json.video_bytes, chunk_size: $json.video_bytes, total_chunk_count: 1 } }, $json.cfg.tiktok_modo === 'direto' ? { post_info: { title: $json.legenda_completa.slice(0, 2200), privacy_level: $json.cfg.tiktok_privacidade } } : {})) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "os-24",
+      "name": "TikTok: junta vídeo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1700,
+        600
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Junta a resposta do TikTok (endereço de envio) com o vídeo recebido\nconst original = $('Separa por rede').item;\nconst dados = $json.data || {};\nif (!dados.upload_url) throw new Error('TikTok não devolveu o endereço de envio: ' + JSON.stringify($json.error || $json));\nreturn { json: { ...original.json, publish_id: dados.publish_id, upload_url: dados.upload_url }, binary: original.binary };"
+      }
+    },
+    {
+      "id": "os-25",
+      "name": "TikTok: envia vídeo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1940,
+        600
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.upload_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Range",
+              "value": "=bytes 0-{{ $json.video_bytes - 1 }}/{{ $json.video_bytes }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "video/mp4"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "video",
+        "options": {}
+      }
+    },
+    {
+      "id": "os-26",
+      "name": "Rede sem automação",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1460,
+        820
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Recebe do Editor PRO": {
+      "main": [
+        [
+          {
+            "node": "⚙️ Configurações",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "⚙️ Configurações": {
+      "main": [
+        [
+          {
+            "node": "O que fazer?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "O que fazer?": {
+      "main": [
+        [
+          {
+            "node": "Senha errada",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Teste OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Recebido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recebido": {
+      "main": [
+        [
+          {
+            "node": "Separa por rede",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separa por rede": {
+      "main": [
+        [
+          {
+            "node": "Qual rede?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qual rede?": {
+      "main": [
+        [
+          {
+            "node": "YouTube: envia vídeo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Instagram: cria container",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "TikTok: inicia envio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rede sem automação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram: cria container": {
+      "main": [
+        [
+          {
+            "node": "Instagram: junta vídeo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram: junta vídeo": {
+      "main": [
+        [
+          {
+            "node": "Instagram: envia vídeo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram: envia vídeo": {
+      "main": [
+        [
+          {
+            "node": "Espera o Instagram processar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Espera o Instagram processar": {
+      "main": [
+        [
+          {
+            "node": "Instagram: está pronto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram: está pronto?": {
+      "main": [
+        [
+          {
+            "node": "Pronto para publicar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pronto para publicar?": {
+      "main": [
+        [
+          {
+            "node": "Instagram: publica",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Instagram recusou o vídeo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Espera mais um pouco",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Espera mais um pouco": {
+      "main": [
+        [
+          {
+            "node": "Instagram: e agora, pronto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram: e agora, pronto?": {
+      "main": [
+        [
+          {
+            "node": "Pronto na segunda vez?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pronto na segunda vez?": {
+      "main": [
+        [
+          {
+            "node": "Instagram: publica",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Instagram demorou demais",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TikTok: inicia envio": {
+      "main": [
+        [
+          {
+            "node": "TikTok: junta vídeo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TikTok: junta vídeo": {
+      "main": [
+        [
+          {
+            "node": "TikTok: envia vídeo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

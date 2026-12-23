@@ -1,0 +1,17 @@
+{
+  "name": "editor-pro-marketing",
+  "private": true,
+  "description": "Vídeo de marketing do Editor PRO, feito com Remotion (React)",
+  "type": "module",
+  "scripts": {
+    "estudio": "remotion studio src/index.jsx",
+    "demos": "node renderizar.mjs demos",
+    "video": "node renderizar.mjs promo"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.551",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "remotion": "4.0.551"
+  }
+}
