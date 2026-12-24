@@ -6,7 +6,7 @@
 // Cada função devolve { id, link, aviso? }.
 // ============================================================
 import fs from 'fs';
-import { url, graph, pedir, tokenValido, opcoesDa } from './contas.js';
+import { url, igBase, pedir, tokenValido, opcoesDa } from './contas.js';
 
 const MB = 1024 * 1024;
 const espera = (ms, sinal) => new Promise((ok, falha) => {
@@ -40,9 +40,10 @@ export async function postarInstagram(arquivo, { legenda }, sinal) {
   const conta = await tokenValido('instagram');
   const tamanho = fs.statSync(arquivo).size;
   const tk = encodeURIComponent(conta.token);
+  const ig = igBase(conta);
   // 1) Cria o "container" do Reel
   const q = new URLSearchParams({ media_type: 'REELS', upload_type: 'resumable', caption: legenda.slice(0, 2200), share_to_feed: 'true', access_token: conta.token });
-  const { dados: cont } = await pedir(`${graph()}/${conta.igUserId}/media?${q}`, { method: 'POST', sinal }, 'Instagram');
+  const { dados: cont } = await pedir(`${ig}/${conta.igUserId}/media?${q}`, { method: 'POST', sinal }, 'Instagram');
   // 2) Envia o vídeo
   const destinoUpload = cont.uri || `${url('rupload')}/ig-api-upload/v21.0/${cont.id}`;
   await pedir(destinoUpload, { method: 'POST', sinal, limiteMs: 30 * 60000, headers: { Authorization: `OAuth ${conta.token}`, offset: '0', file_size: String(tamanho) }, body: fs.readFileSync(arquivo) }, 'Instagram');
@@ -51,15 +52,15 @@ export async function postarInstagram(arquivo, { legenda }, sinal) {
   for (let i = 0; i < 60 && status !== 'FINISHED'; i++) {
     const intervalo = Number(process.env.REDES_INTERVALO_MS || 5000);
     await espera(i === 0 ? Math.min(3000, intervalo) : intervalo, sinal);
-    const { dados } = await pedir(`${graph()}/${cont.id}?fields=status_code,status&access_token=${tk}`, { sinal }, 'Instagram');
+    const { dados } = await pedir(`${ig}/${cont.id}?fields=status_code,status&access_token=${tk}`, { sinal }, 'Instagram');
     status = dados.status_code;
     if (status === 'ERROR' || status === 'EXPIRED') throw new Error(`O Instagram recusou o vídeo (${dados.status || status}). Confira: 9:16, de 3 s a 15 min.`);
   }
   if (status !== 'FINISHED') throw new Error('O Instagram demorou demais para processar o vídeo. Tente de novo em alguns minutos.');
   // 4) Publica
-  const { dados: pub } = await pedir(`${graph()}/${conta.igUserId}/media_publish?creation_id=${cont.id}&access_token=${tk}`, { method: 'POST', sinal }, 'Instagram');
+  const { dados: pub } = await pedir(`${ig}/${conta.igUserId}/media_publish?creation_id=${cont.id}&access_token=${tk}`, { method: 'POST', sinal }, 'Instagram');
   let link = null;
-  try { link = (await pedir(`${graph()}/${pub.id}?fields=permalink&access_token=${tk}`, { sinal }, 'Instagram')).dados.permalink || null; } catch { /* o link é opcional */ }
+  try { link = (await pedir(`${ig}/${pub.id}?fields=permalink&access_token=${tk}`, { sinal }, 'Instagram')).dados.permalink || null; } catch { /* o link é opcional */ }
   return { id: pub.id, link };
 }
 

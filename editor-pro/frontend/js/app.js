@@ -595,11 +595,13 @@ async function janelaConfig() {
     const segredo = el('input', { type: 'password', placeholder: c.temSegredo ? 'Segredo salvo (deixe vazio para manter)' : 'Client secret', autocomplete: 'off' });
     const opcoes = rede === 'youtube'
       ? el('select', {}, [['private', 'Privado (recomendado para testar)'], ['unlisted', 'Não listado'], ['public', 'Público']].map(([v, n]) => el('option', { value: v, selected: c.opcoes.privacidade === v }, n)))
+      : rede === 'instagram'
+        ? el('select', {}, [['instagram', 'Login do Instagram (recomendado, sem Página do Facebook)'], ['facebook', 'Login do Facebook (conta ligada a uma Página)']].map(([v, n]) => el('option', { value: v, selected: c.opcoes.metodo === v }, n)))
       : rede === 'tiktok'
         ? el('select', {}, [['rascunho', 'Rascunho no app (você revisa e publica)'], ['direto', 'Publicar direto (só eu, até o app ser aprovado)']].map(([v, n]) => el('option', { value: v, selected: c.opcoes.modo === v }, n)))
         : null;
     const salvarApp = async () => {
-      await api(`/api/contas/${rede}/app`, { metodo: 'PUT', corpo: { clientId: id.value, ...(segredo.value ? { clientSecret: segredo.value } : {}), opcoes: opcoes ? (rede === 'youtube' ? { privacidade: opcoes.value } : { modo: opcoes.value }) : undefined } });
+      await api(`/api/contas/${rede}/app`, { metodo: 'PUT', corpo: { clientId: id.value, ...(segredo.value ? { clientSecret: segredo.value } : {}), opcoes: opcoes ? ({ youtube: { privacidade: opcoes.value }, instagram: { metodo: opcoes.value }, tiktok: { modo: opcoes.value } })[rede] : undefined } });
     };
     const conectar = el('button', { class: 'btn', type: 'button' }, c.conectado ? 'Reconectar' : 'Conectar conta');
     conectar.onclick = async () => {
@@ -619,7 +621,7 @@ async function janelaConfig() {
       el('summary', {}, el('b', {}, c.nome), el('span', { class: c.conectado ? 'ok' : '' }, c.conectado ? ` · conectado: ${c.conta}` : c.configurado ? ' · app salvo, falta conectar' : ' · não configurado')),
       el('p', { class: 'dica' }, 'Endereço de retorno (cole no app da rede): ', el('code', {}, c.retorno)),
       el('div', { class: 'campo' }, el('label', {}, 'App de desenvolvedor ', el('a', { href: c.painel, target: '_blank', rel: 'noopener' }, 'abrir painel ↗')), id, segredo),
-      opcoes ? el('div', { class: 'campo' }, el('label', {}, rede === 'youtube' ? 'Privacidade dos vídeos' : 'Como chega no TikTok'), opcoes) : null,
+      opcoes ? el('div', { class: 'campo' }, el('label', {}, { youtube: 'Privacidade dos vídeos', instagram: 'Tipo de login', tiktok: 'Como chega no TikTok' }[rede]), opcoes) : null,
       el('div', { class: 'linha-campos', style: { marginTop: '10px' } }, conectar, sair));
   };
   const caixa = { salvarRedes: [] };

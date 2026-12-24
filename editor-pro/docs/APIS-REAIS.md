@@ -23,12 +23,13 @@ Cada rede pede o endereço para onde ela te devolve depois do login. O editor mo
 em Configurações, em cada rede (algo como `http://localhost:3001/api/contas/youtube/retorno`).
 **Copie exatamente esse endereço** para o app da rede.
 
-- **YouTube e Instagram** aceitam `http://localhost` enquanto o app está em modo de teste.
-- **TikTok exige HTTPS.** Use um túnel grátis:
-  1. Instale o cloudflared: `sudo apt install cloudflared` (ou baixe em developers.cloudflare.com).
+- **YouTube** aceita `http://localhost`.
+- **Instagram e TikTok exigem HTTPS.** Use um túnel grátis:
+  1. Instale o cloudflared (Chromebook/Linux): `curl -L -o cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb && sudo dpkg -i cloudflared.deb`
   2. Rode `cloudflared tunnel --url http://localhost:3001` e copie o endereço `https://….trycloudflare.com`.
   3. No editor: Configurações → Publicação automática → **URL pública** = esse endereço → Salvar.
-  4. O endereço de retorno do TikTok muda para `https://…/api/contas/tiktok/retorno`. Use esse.
+  4. Os endereços de retorno passam a ser `https://…/api/contas/instagram/retorno` e `…/tiktok/retorno`. Use esses.
+  5. Atenção: no modo grátis o endereço muda a cada vez que você abre o túnel; aí é preciso atualizar no app da rede.
 
 ---
 
@@ -41,17 +42,28 @@ em Configurações, em cada rede (algo como `http://localhost:3001/api/contas/yo
    em **URIs de redirecionamento autorizados**, cole o endereço de retorno do YouTube.
 5. Copie o **ID do cliente** e a **Chave secreta** → cole no editor → **Conectar conta** → autorize.
 
-## 2. Instagram (Meta) — ~20 minutos
-Pré-requisito: conta do Instagram **Profissional** (Criador ou Empresa) **ligada a uma Página do Facebook**
-(no app do Instagram: Configurações → Conta → Mudar para conta profissional; depois ligue à Página).
-1. Acesse <https://developers.facebook.com/apps> → **Criar app** → caso de uso de **Instagram / Empresa**.
-2. Adicione o produto **Login do Facebook para Empresas** (ou Login do Facebook) e, em **Configurações**,
-   coloque o endereço de retorno do Instagram em **URIs de redirecionamento do OAuth válidos**.
-3. Em **Funções do app**, confirme que você é administrador (o app em modo de desenvolvimento funciona para você).
-4. **Configurações → Básico**: copie o **ID do app** e a **Chave secreta do app** → cole no editor → **Conectar conta**.
-5. Na janela do Facebook, marque a Página e a conta do Instagram e autorize todas as permissões pedidas.
+## 2. Instagram — ~20 minutos
+O editor usa o **Login do Instagram** (padrão, não precisa de Página do Facebook).
+O Instagram exige endereço **https**: faça antes o túnel da seção "endereço de retorno" (vale também para o TikTok).
 
-O acesso dura 60 dias e o editor renova sozinho quando você posta. Se ficar mais de 60 dias sem postar, clique em Reconectar.
+**No celular (2 min):** Instagram → Configurações → **Tipo de conta e ferramentas** → **Mudar para conta profissional** (Criador ou Empresa).
+
+**No computador:**
+1. Entre em <https://developers.facebook.com> com o seu Facebook → **Meus apps → Criar app**.
+2. Caso de uso: **Gerenciar mensagens e conteúdo no Instagram** (pode aparecer em inglês: *Manage messaging & content on Instagram*). Dê um nome e crie.
+3. No painel do app: **Casos de uso → Personalizar → Configuração da API com login do Instagram**.
+4. Em **Funções do app → Funções** (ou *Testadores do Instagram*), adicione o **@ do seu Instagram** como testador.
+   No Instagram (app ou site): **Configurações → Apps e sites → Convites de testador → Aceitar**.
+5. Na configuração da API com login do Instagram: em **Configurar login empresarial do Instagram**,
+   cole o endereço de retorno https (mostrado no editor) em **URIs de redirecionamento OAuth**.
+6. Copie o **ID do app do Instagram** e a **Chave secreta do app do Instagram** (atenção: são os *do Instagram*, não os do Facebook).
+7. No editor: Configurações → Instagram → Tipo de login **Login do Instagram** → cole ID e chave → **Conectar conta** → autorize.
+
+O app fica em **modo de desenvolvimento**, que já funciona para a sua conta (testador), sem precisar de análise da Meta.
+O acesso dura 60 dias e o editor renova sozinho quando você posta.
+
+> Alternativa: **Login do Facebook** (conta Profissional ligada a uma Página). Escolha esse tipo no editor e use
+> um app com o produto *Login do Facebook* e as permissões `instagram_basic`, `instagram_content_publish`, `pages_show_list`.
 
 ## 3. TikTok — ~20 minutos (+ análise do TikTok)
 1. Acesse <https://developers.tiktok.com> → **Manage apps → Connect an app**.
@@ -91,7 +103,9 @@ Na fila, cada rede mostra o resultado e o link do post. Se uma rede falhar, o ed
 | `redirect_uri_mismatch` (Google) | Endereço de retorno diferente | Copie exatamente o endereço mostrado no editor para o app |
 | `Access blocked: app has not completed verification` | Seu Gmail não está em Usuários de teste | Adicione na tela de consentimento OAuth |
 | `quotaExceeded` (YouTube) | Cota diária da API | Espere o dia seguinte ou peça mais cota no Google Cloud |
-| `Não achei uma conta Instagram Profissional` | Instagram pessoal ou sem Página | Mude para Profissional e ligue a uma Página |
+| `Invalid redirect_uri` (Instagram) | Endereço diferente ou sem https | Use o túnel e copie o endereço exato do editor |
+| `Insufficient developer role` | Seu @ não aceitou o convite de testador | Aceite em Instagram → Apps e sites → Convites de testador |
+| `Não achei uma conta Instagram Profissional` | (Login do Facebook) Instagram sem Página | Use o Login do Instagram ou ligue a uma Página |
 | `(#10) Application does not have permission` | Permissão não autorizada | Reconecte e marque todas as permissões |
 | TikTok `redirect_uri` inválido | Endereço sem HTTPS | Use o túnel (cloudflared) e a URL pública |
 | TikTok `spam_risk_too_many_pending_share` | Muitos rascunhos parados | Publique ou apague rascunhos no app |

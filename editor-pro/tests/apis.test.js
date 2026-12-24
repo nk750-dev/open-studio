@@ -35,6 +35,10 @@ const sim = http.createServer((req, res) => {
     if (p === '/googleApi/youtube/v3/channels') return json({ items: [{ id: 'UC1', snippet: { title: 'Meu Canal' } }] });
     if (p === '/googleApi/upload/youtube/v3/videos') return json({}, 200, { Location: `http://127.0.0.1:${sim.address().port}/googleApi/upload-sessao/1` });
     if (p === '/googleApi/upload-sessao/1') return json({ id: 'vidYT123' });
+    // Instagram (Login do Instagram, sem Página)
+    if (p === '/instagramApi/oauth/access_token') return json({ access_token: 'igl-curto', user_id: 999 });
+    if (p === '/instagramGraph/access_token') return json({ access_token: 'igl-longo', expires_in: 5184000 });
+    if (p === '/instagramGraph/v21.0/me') return json({ user_id: '1784', username: 'meu.perfil' });
     // Meta / Instagram
     if (p === '/graph/v21.0/oauth/access_token') return json({ access_token: r.q.grant_type === 'fb_exchange_token' ? 'ig-longo' : 'ig-curto', expires_in: 5184000 });
     if (p === '/graph/v21.0/me/accounts') return json({ data: [{ name: 'Página', instagram_business_account: { id: '1784', username: 'meu.perfil' } }] });
@@ -119,6 +123,14 @@ test('login OAuth das 3 redes, sem expor tokens', async () => {
   assert.equal(yt.searchParams.get('access_type'), 'offline');
   assert.match(yt.searchParams.get('scope'), /youtube\.upload/);
   assert.equal(yt.searchParams.get('redirect_uri'), `${base}/api/contas/youtube/retorno`);
+  // Padrão: Login do Instagram (sem Página do Facebook)
+  const igl = await conectar('instagram');
+  assert.equal(igl.pathname, '/instagramAuth/oauth/authorize');
+  assert.match(igl.searchParams.get('scope'), /instagram_business_content_publish/);
+  assert.equal(contas.lerContas().instagram.token, 'igl-longo');
+  assert.ok(log.some((x) => x.caminho === '/instagramApi/oauth/access_token' && x.texto.includes('grant_type=authorization_code')));
+  // Alternativa: Login do Facebook (conta ligada a uma Página)
+  await api('/api/contas/instagram/app', 'PUT', { opcoes: { metodo: 'facebook' } });
   const ig = await conectar('instagram');
   assert.match(ig.searchParams.get('scope'), /instagram_content_publish/);
   const tt = await conectar('tiktok');
