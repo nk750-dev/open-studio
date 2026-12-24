@@ -21,6 +21,8 @@ import fs from 'fs';
 import path from 'path';
 import { config } from '../config.js';
 import { novoId } from '../../shared/modelo.js';
+import { PUBLICADORES } from './redes.js';
+import { conectada } from './contas.js';
 
 const ARQ = path.join(config.pastas.storage, 'publicacoes.json');
 const ARQ_CONFIG = path.join(config.pastas.storage, 'publicacao-config.json');
@@ -79,7 +81,12 @@ export function criarPost(dados) {
   if (!video || !fs.existsSync(path.join(config.pastas.exportacoes, video))) throw new Error('Escolha um vídeo pronto (exporte o vídeo antes de postar).');
   const plataformas = [...new Set((Array.isArray(dados.plataformas) ? dados.plataformas : []).filter((p) => PLATAFORMAS[p]))];
   if (!plataformas.length) throw new Error('Marque pelo menos uma plataforma.');
-  const modo = dados.modo === 'automatico' ? 'automatico' : 'manual';
+  const modo = ['automatico', 'direto'].includes(dados.modo) ? dados.modo : 'manual';
+  if (modo === 'direto') {
+    // Direto pelas suas contas: só redes com API e com a conta conectada
+    const semConta = plataformas.filter((p) => !PUBLICADORES[p] || !conectada(p));
+    if (semConta.length) throw new Error(`Para postar direto, conecte ${semConta.map((p) => PLATAFORMAS[p].nome).join(' e ')} em Configurações → Contas das redes (ou use o modo manual para ${semConta.length > 1 ? 'elas' : 'ela'}).`);
+  }
   if (modo === 'automatico' && !lerConfigPublicacao().webhook) {
     throw new Error('Para postar sozinho, primeiro conecte seu n8n ou Make em Configurações → Publicação automática.');
   }
@@ -195,8 +202,11 @@ async function verificarAgora() {
     }
     atualizar(post.id, { estado: 'enviando' });
     try {
-      const r = await enviarParaWebhook(post);
-      atualizar(post.id, { estado: 'publicado', publicadoEm: new Date().toISOString(), resultado: r });
+      if (post.modo === 'direto') await publicarDireto(post);
+      else {
+        const r = await enviarParaWebhook(post);
+        atualizar(post.id, { estado: 'publicado', publicadoEm: new Date().toISOString(), resultado: r });
+      }
     } catch (e) {
       const tentativas = post.tentativas + 1;
       const desiste = tentativas >= MAX_TENTATIVAS;
@@ -207,6 +217,31 @@ async function verificarAgora() {
       });
     }
   }
+}
+
+/**
+ * MODO DIRETO: publica em cada rede pelas suas contas conectadas.
+ * Guarda o resultado de cada rede; numa nova tentativa, só refaz as que falharam.
+ */
+async function publicarDireto(post) {
+  const arquivo = path.join(config.pastas.exportacoes, post.video);
+  const legenda = `${post.legenda}\n\n${post.hashtags.join(' ')}`.trim();
+  const resultados = { ...(post.resultados || {}) };
+  const erros = [];
+  for (const rede of post.plataformas) {
+    if (resultados[rede]?.ok) continue;
+    try {
+      const r = await PUBLICADORES[rede](arquivo, { titulo: post.titulo, legenda });
+      resultados[rede] = { ok: true, ...r, em: new Date().toISOString() };
+    } catch (e) {
+      resultados[rede] = { ok: false, erro: e.message };
+      erros.push(`${PLATAFORMAS[rede].nome}: ${e.message}`);
+    }
+    atualizar(post.id, { resultados });
+  }
+  const resumo = post.plataformas.map((r) => `${PLATAFORMAS[r].nome}: ${resultados[r]?.ok ? 'publicado' : 'falhou'}`).join(' · ');
+  if (erros.length) { const e = new Error(erros.join(' | ')); e.resumo = resumo; throw e; }
+  atualizar(post.id, { estado: 'publicado', publicadoEm: new Date().toISOString(), resultado: resumo });
 }
 
 // Ao ligar o servidor: posts que ficaram "enviando" (servidor caiu no meio) voltam para a fila

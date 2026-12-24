@@ -11,9 +11,10 @@ import { config } from '../config.js';
 import { ffmpeg } from './ffmpeg.js';
 import { buscar, caminho } from './midias.js';
 
+// TRANSCRICAO_URL troca o endereço (útil para testes ou para um Whisper próprio compatível com a OpenAI)
 const PROVEDORES = {
-  groq: { url: 'https://api.groq.com/openai/v1', modelo: 'whisper-large-v3-turbo' },
-  openai: { url: 'https://api.openai.com/v1', modelo: 'whisper-1' },
+  groq: { url: process.env.TRANSCRICAO_URL || 'https://api.groq.com/openai/v1', modelo: 'whisper-large-v3-turbo' },
+  openai: { url: process.env.TRANSCRICAO_URL || 'https://api.openai.com/v1', modelo: 'whisper-1' },
 };
 const ARQ_CONFIG = path.join(config.pastas.storage, 'config.json');
 

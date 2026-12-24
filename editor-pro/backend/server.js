@@ -30,6 +30,9 @@ import { criarTarefa, verTarefa, cancelarTarefa } from './servicos/tarefas.js';
 import { transcrever, configPublica, salvarChave } from './servicos/transcricao.js';
 import { versaoFFmpeg } from './servicos/ffmpeg.js';
 import * as publicacao from './servicos/publicacao.js';
+import * as contas from './servicos/contas.js';
+import { gerarPost, configIA, salvarChaveIA } from './servicos/ia.js';
+import * as projetosServ from './servicos/projetos.js';
 import { trechosComFala } from '../shared/operacoes.js';
 
 export function criarApp() {
@@ -174,6 +177,42 @@ export function criarApp() {
   app.get('/api/publicacao/config', (req, res) => res.json(publicacao.configPublicacaoPublica()));
   app.put('/api/publicacao/config', rota(async (req, res) => res.json(publicacao.salvarConfigPublicacao(req.body || {}))));
   app.post('/api/publicacao/testar', rota(async (req, res) => res.json({ mensagem: await publicacao.testarWebhook() })));
+
+  // ---------- CONTAS DAS REDES (login oficial OAuth) ----------
+  // Endereço base para o retorno do login: a URL pública (se configurada) ou o endereço atual
+  const baseRetorno = (req) => publicacao.lerConfigPublicacao().urlPublica || `${req.protocol}://${req.get('host')}`;
+  app.get('/api/contas', (req, res) => {
+    const r = contas.resumo();
+    for (const rede of Object.keys(r)) r[rede].retorno = contas.enderecoRetorno(rede, baseRetorno(req));
+    res.json(r);
+  });
+  app.put('/api/contas/:rede/app', rota(async (req, res) => res.json(contas.salvarApp(req.params.rede, req.body || {}))));
+  app.delete('/api/contas/:rede', (req, res) => { contas.desconectar(req.params.rede); res.json({ ok: true }); });
+  const paginaRetorno = (ok, msg) => `<!DOCTYPE html><meta charset="utf-8"><title>Editor PRO</title><body style="font:16px system-ui;background:#14161b;color:#ece7de;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><div><h1 style="color:${ok ? '#36c5b0' : '#ff6b6b'}">${ok ? 'Conta conectada!' : 'Não deu certo'}</h1><p>${msg.replace(/[<>&]/g, '')}</p><p>Pode fechar esta janela.</p></div><script>try{opener&&opener.postMessage({tipo:'conta-redes',ok:${ok}},location.origin)}catch(e){};${ok ? 'setTimeout(()=>close(),1500)' : ''}</script>`;
+  app.get('/api/contas/:rede/conectar', (req, res) => {
+    try { res.redirect(contas.linkDeLogin(req.params.rede, baseRetorno(req))); } catch (e) { res.status(400).send(paginaRetorno(false, e.message)); }
+  });
+  app.get('/api/contas/:rede/retorno', async (req, res) => {
+    try {
+      const c = await contas.concluirLogin(req.params.rede, req.query);
+      res.send(paginaRetorno(true, `${contas.REDES[req.params.rede].nome}: ${c.nome}`));
+    } catch (e) { res.status(400).send(paginaRetorno(false, e.message)); }
+  });
+
+  // ---------- IA DE CONTEÚDO (Claude) ----------
+  app.get('/api/ia/config', (req, res) => res.json(configIA()));
+  app.put('/api/ia/config', rota(async (req, res) => res.json(salvarChaveIA(req.body?.chave))));
+  app.post('/api/ia/post', rota(async (req, res) => {
+    const { projetoId, descricao = '', plataformas = [] } = req.body || {};
+    const p = projetoId ? projetosServ.abrirProjeto(projetoId) : null;
+    // Textos do vídeo em ordem de tempo (títulos e legendas), sem repetir os blocos do karaokê
+    const textos = [];
+    if (p) {
+      const clipes = p.trilhas.filter((t) => t.tipo === 'texto').flatMap((t) => t.clipes).sort((a, b) => a.inicio - b.inicio);
+      for (const c of clipes) { const t = String(c.texto).trim(); if (t && textos.at(-1) !== t) textos.push(t); }
+    }
+    res.json(await gerarPost({ textosDoVideo: textos.slice(0, 80), descricao: String(descricao).slice(0, 1000), plataformas: plataformas.slice(0, 5) }));
+  }));
 
   // ---------- CONFIGURAÇÕES ----------
   app.get('/api/config', (req, res) => res.json(configPublica()));

@@ -139,7 +139,9 @@ Para desligar: clique no terminal e aperte `Ctrl + C`.
 
 ---
 
-## 5. Postar nas redes (manual e automático)
+## 5. Postar nas redes (direto, manual e automático)
+
+- **Direto (suas contas)**: conecte YouTube, Instagram e TikTok com o login oficial e publique pelas APIs, de dentro do editor. A IA (Claude) pode escrever a legenda. Passo a passo em **[docs/APIS-REAIS.md](docs/APIS-REAIS.md)**.
 
 - **Manual assistido** (funciona na hora, sem configurar nada): na hora marcada, a aba **Postar** avisa
   (e o navegador manda notificação). O assistente te guia: **1)** baixar o vídeo, **2)** copiar a legenda, **3)** abrir a rede. No fim, clique **Já postei**.
@@ -156,7 +158,7 @@ Para desligar: clique no terminal e aperte `Ctrl + C`.
 ```bash
 npm test
 ```
-Roda **38 testes**: regras de tempo e animação (incluindo a prova de que a prévia e o FFmpeg calculam igual),
+Roda **46 testes**: regras de tempo e animação (incluindo a prova de que a prévia e o FFmpeg calculam igual),
 todas as ferramentas de edição, exportações reais em 9:16, 16:9 e 1:1, API, segurança e a fila de publicação com um n8n simulado.
 
 ```bash

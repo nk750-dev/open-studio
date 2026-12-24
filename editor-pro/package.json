@@ -10,8 +10,11 @@
     "test": "node --test",
     "test:navegador": "node tests/e2e/navegador.mjs"
   },
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "dotenv": "^16.4.5",
     "express": "^4.21.0",
     "multer": "^2.0.0"

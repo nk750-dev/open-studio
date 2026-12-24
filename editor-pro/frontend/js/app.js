@@ -454,12 +454,14 @@ function janelaExportar() {
 async function janelaPublicar(arquivo) {
   let cfg;
   let info;
+  let contas;
   try {
-    [cfg, info] = await Promise.all([api('/api/publicacao/config'), api('/api/publicacoes')]);
+    [cfg, info, contas] = await Promise.all([api('/api/publicacao/config'), api('/api/publicacoes'), api('/api/contas')]);
   } catch (e) { return toast(e.message, true); }
+  const conectadas = Object.entries(contas).filter(([, c]) => c.conectado).map(([r]) => r);
   const plataformas = info.plataformas;
   const marcadas = new Set(['tiktok', 'instagram', 'youtube']);
-  let modo = cfg.automaticoPronto ? 'automatico' : 'manual';
+  let modo = conectadas.length ? 'direto' : cfg.automaticoPronto ? 'automatico' : 'manual';
   let quando = 'agora';
   const legenda = el('textarea', { rows: 4, maxlength: 5000, placeholder: 'Ex.: Você sabia que dá para editar um Reels em 2 minutos? 👀' });
   const hashtags = el('input', { type: 'text', placeholder: '#edicao #reels #dicas' });
@@ -485,6 +487,8 @@ async function janelaPublicar(arquivo) {
       class: `chip${marcadas.has(id) ? ' ativo' : ''}`, onclick: () => { marcadas.has(id) ? marcadas.delete(id) : marcadas.add(id); desenhar(); atualizarContador(); },
     }, p.nome)));
     areaModo.replaceChildren(
+      el('button', { class: `opcao-grande${modo === 'direto' ? ' ativa' : ''}`, onclick: () => { if (!conectadas.length) { toast('Conecte suas contas em Configurações → Contas das redes.', true); return; } modo = 'direto'; desenhar(); } },
+        el('b', {}, 'Direto (suas contas)'), el('span', {}, conectadas.length ? `Publica pelas APIs oficiais em: ${conectadas.map((r) => contas[r].nome).join(', ')}.` : 'Conecte YouTube, Instagram ou TikTok em Configurações.')),
       el('button', { class: `opcao-grande${modo === 'manual' ? ' ativa' : ''}`, onclick: () => { modo = 'manual'; desenhar(); } },
         el('b', {}, 'Manual assistido'), el('span', {}, 'Na hora, o editor te avisa e deixa tudo pronto: vídeo, legenda copiada e a página da rede aberta.')),
       el('button', { class: `opcao-grande${modo === 'automatico' ? ' ativa' : ''}`, onclick: () => { if (!cfg.automaticoPronto) { toast('Conecte seu n8n ou Make em Configurações para postar sozinho.', true); return; } modo = 'automatico'; desenhar(); } },
@@ -497,10 +501,28 @@ async function janelaPublicar(arquivo) {
   desenhar();
   atualizarContador();
   const enviar = el('button', { class: 'btn-principal' }, 'Confirmar publicação');
+  // IA: escreve título, legenda e hashtags a partir dos textos do vídeo + uma descrição sua
+  const sobre = el('input', { type: 'text', maxlength: 300, placeholder: 'Ex.: pôr do sol na praia, dica rápida de edição…' });
+  const ia = el('button', { class: 'btn', type: 'button' }, '✨ Escrever com IA');
+  ia.onclick = async () => {
+    ia.disabled = true;
+    ia.textContent = 'Escrevendo…';
+    try {
+      const r = await api('/api/ia/post', { metodo: 'POST', corpo: { projetoId: estado.projeto?.id, descricao: sobre.value, plataformas: [...marcadas] } });
+      legenda.value = r.legenda;
+      hashtags.value = r.hashtags.join(' ');
+      titulo.value = r.titulo;
+      atualizarContador();
+      toast('Pronto! Revise o texto antes de publicar.');
+    } catch (e) { toast(e.message, true); }
+    ia.disabled = false;
+    ia.textContent = '✨ Escrever com IA';
+  };
   const { fechar } = janela([
     el('h2', {}, 'Publicar nas redes'),
     el('p', { class: 'dica' }, arquivo),
     el('p', { class: 'titulo-secao' }, 'Onde postar'), areaPlataformas,
+    el('div', { class: 'campo' }, el('label', {}, 'Do que é o vídeo? (para a IA)'), el('div', { class: 'linha-campos' }, sobre, ia)),
     el('div', { class: 'campo' }, el('label', {}, 'Legenda', contador), legenda),
     el('div', { class: 'campo' }, el('label', {}, 'Hashtags'), hashtags),
     el('div', { class: 'campo' }, el('label', {}, 'Título (YouTube)'), titulo),
@@ -518,7 +540,7 @@ async function janelaPublicar(arquivo) {
       fechar();
       if (window.Notification && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
       toast(quando === 'agora'
-        ? modo === 'automatico' ? 'Enviando para o seu automatizador…' : 'Pronto! Abrindo o assistente de postagem.'
+        ? modo === 'direto' ? 'Publicando nas suas contas… acompanhe na aba Postar.' : modo === 'automatico' ? 'Enviando para o seu automatizador…' : 'Pronto! Abrindo o assistente de postagem.'
         : `Agendado para ${new Date(post.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.`);
       paineis.abrir('prontos');
       setTimeout(() => paineis.carregarPosts(), 1500);
@@ -563,7 +585,44 @@ async function assistentePostagem(post) {
 async function janelaConfig() {
   let cfg;
   let pub;
-  try { [cfg, pub] = await Promise.all([api('/api/config'), api('/api/publicacao/config')]); } catch (e) { return toast(e.message, true); }
+  let contas;
+  let iaCfg;
+  try { [cfg, pub, contas, iaCfg] = await Promise.all([api('/api/config'), api('/api/publicacao/config'), api('/api/contas'), api('/api/ia/config')]); } catch (e) { return toast(e.message, true); }
+  const chaveIA = el('input', { type: 'password', placeholder: iaCfg.temChave ? `Chave salva (termina em ${iaCfg.final})` : 'sk-ant-…', autocomplete: 'off' });
+  // Uma caixa por rede: app de desenvolvedor (Client ID/Secret) + conectar/desconectar
+  const caixaRede = (rede, c) => {
+    const id = el('input', { type: 'text', value: c.clientId, placeholder: rede === 'tiktok' ? 'Client key' : 'Client ID', autocomplete: 'off' });
+    const segredo = el('input', { type: 'password', placeholder: c.temSegredo ? 'Segredo salvo (deixe vazio para manter)' : 'Client secret', autocomplete: 'off' });
+    const opcoes = rede === 'youtube'
+      ? el('select', {}, [['private', 'Privado (recomendado para testar)'], ['unlisted', 'Não listado'], ['public', 'Público']].map(([v, n]) => el('option', { value: v, selected: c.opcoes.privacidade === v }, n)))
+      : rede === 'tiktok'
+        ? el('select', {}, [['rascunho', 'Rascunho no app (você revisa e publica)'], ['direto', 'Publicar direto (só eu, até o app ser aprovado)']].map(([v, n]) => el('option', { value: v, selected: c.opcoes.modo === v }, n)))
+        : null;
+    const salvarApp = async () => {
+      await api(`/api/contas/${rede}/app`, { metodo: 'PUT', corpo: { clientId: id.value, ...(segredo.value ? { clientSecret: segredo.value } : {}), opcoes: opcoes ? (rede === 'youtube' ? { privacidade: opcoes.value } : { modo: opcoes.value }) : undefined } });
+    };
+    const conectar = el('button', { class: 'btn', type: 'button' }, c.conectado ? 'Reconectar' : 'Conectar conta');
+    conectar.onclick = async () => {
+      try { await salvarApp(); } catch (e) { return toast(e.message, true); }
+      const janelaLogin = window.open(`/api/contas/${rede}/conectar`, 'login-rede', 'width=520,height=720');
+      const aoVoltar = (ev) => {
+        if (ev.origin !== location.origin || ev.data?.tipo !== 'conta-redes') return;
+        window.removeEventListener('message', aoVoltar);
+        if (ev.data.ok) { toast(`${c.nome} conectado!`); fechar(); janelaConfig(); }
+      };
+      window.addEventListener('message', aoVoltar);
+      if (!janelaLogin) toast('O navegador bloqueou a janela de login. Permita pop-ups para este site.', true);
+    };
+    const sair = c.conectado ? el('button', { class: 'btn btn-perigo', type: 'button', onclick: async () => { await api(`/api/contas/${rede}`, { metodo: 'DELETE' }); toast(`${c.nome} desconectado.`); fechar(); janelaConfig(); } }, 'Desconectar') : null;
+    caixa.salvarRedes.push(salvarApp);
+    return el('details', { class: 'rede-caixa', open: !c.conectado && !c.configurado ? false : undefined },
+      el('summary', {}, el('b', {}, c.nome), el('span', { class: c.conectado ? 'ok' : '' }, c.conectado ? ` · conectado: ${c.conta}` : c.configurado ? ' · app salvo, falta conectar' : ' · não configurado')),
+      el('p', { class: 'dica' }, 'Endereço de retorno (cole no app da rede): ', el('code', {}, c.retorno)),
+      el('div', { class: 'campo' }, el('label', {}, 'App de desenvolvedor ', el('a', { href: c.painel, target: '_blank', rel: 'noopener' }, 'abrir painel ↗')), id, segredo),
+      opcoes ? el('div', { class: 'campo' }, el('label', {}, rede === 'youtube' ? 'Privacidade dos vídeos' : 'Como chega no TikTok'), opcoes) : null,
+      el('div', { class: 'linha-campos', style: { marginTop: '10px' } }, conectar, sair));
+  };
+  const caixa = { salvarRedes: [] };
   const provedor = el('select', {}, [['groq', 'Groq (grátis, recomendado)'], ['openai', 'OpenAI']].map(([v, n]) => el('option', { value: v, selected: cfg.transcricao?.provedor === v }, n)));
   const chave = el('input', { type: 'password', placeholder: cfg.transcricao ? `Chave salva (termina em ${cfg.transcricao.final})` : 'Cole a chave aqui', autocomplete: 'off' });
   const webhook = el('input', { type: 'text', value: pub.webhook, placeholder: 'https://seu-n8n.com/webhook/editor-pro' });
@@ -587,6 +646,12 @@ async function janelaConfig() {
     el('p', { class: 'dica' }, 'Crie uma chave grátis em console.groq.com → API Keys e cole abaixo. Ela fica salva só no seu computador.'),
     el('div', { class: 'campo' }, el('label', {}, 'Serviço'), provedor),
     el('div', { class: 'campo' }, el('label', {}, 'Chave'), chave),
+    el('p', { class: 'titulo-secao' }, 'Contas das redes (postar direto)'),
+    el('p', { class: 'dica' }, 'Crie um app grátis em cada rede e conecte sua conta. Passo a passo em docs/APIS-REAIS.md.'),
+    ...Object.entries(contas).map(([rede, c]) => caixaRede(rede, c)),
+    el('p', { class: 'titulo-secao' }, 'IA de conteúdo (Claude)'),
+    el('p', { class: 'dica' }, 'Escreve legenda, título e hashtags dos posts. Pegue a chave em console.anthropic.com → API Keys.'),
+    el('div', { class: 'campo' }, el('label', {}, 'Chave da Anthropic'), chaveIA),
     el('p', { class: 'titulo-secao' }, 'Publicação automática (n8n ou Make)'),
     el('p', { class: 'dica' }, 'Importe o fluxo pronto (pasta automacoes do editor) no n8n, copie a "Production URL" do Webhook e cole aqui.'),
     el('div', { class: 'campo' }, el('label', {}, 'Endereço do webhook'), webhook),
@@ -600,6 +665,8 @@ async function janelaConfig() {
     salvar.disabled = true;
     try {
       if (chave.value.trim()) await api('/api/config', { metodo: 'PUT', corpo: { provedor: provedor.value, chave: chave.value.trim() } });
+      if (chaveIA.value.trim()) await api('/api/ia/config', { metodo: 'PUT', corpo: { chave: chaveIA.value.trim() } });
+      for (const salvar of caixa.salvarRedes) await salvar();
       await api('/api/publicacao/config', { metodo: 'PUT', corpo: { webhook: webhook.value, urlPublica: urlPublica.value, enviarArquivo: enviarArquivo.checked, ...(token.value ? { token: token.value } : {}) } });
       fechar();
       toast('Configurações salvas.');

@@ -267,7 +267,7 @@ export class Paineis {
     const itensFila = fila.map((p) => {
       const quando = new Date(p.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
       const nomes = p.plataformas.map((x) => this.plataformas[x]?.nome || x).join(', ');
-      const acoes = el('div', { class: 'pronto-acoes' }, el('small', {}, `${ESTADOS[p.estado]} · ${p.modo === 'automatico' ? 'automático' : 'manual'}`));
+      const acoes = el('div', { class: 'pronto-acoes' }, el('small', {}, `${ESTADOS[p.estado]} · ${{ automatico: 'automático (n8n)', direto: 'direto', manual: 'manual' }[p.modo]}`));
       if (p.estado === 'aguardando-voce') acoes.append(el('button', { class: 'btn-principal', onclick: () => this.aoPublicar?.assistente(p) }, 'Postar agora'));
       if (p.estado === 'agendado') acoes.append(el('button', { class: 'btn', onclick: async () => { await api(`/api/publicacoes/${p.id}/cancelar`, { metodo: 'POST' }); this.carregarPosts(); toast('Post cancelado.'); } }, 'Cancelar'));
       if (p.estado === 'erro') acoes.append(el('button', { class: 'btn', onclick: async () => { await api(`/api/publicacoes/${p.id}/tentar`, { metodo: 'POST' }); this.carregarPosts(); toast('Tentando de novo…'); } }, 'Tentar de novo'));
@@ -275,6 +275,8 @@ export class Paineis {
         el('div', { style: { fontWeight: 700 } }, p.legenda.split('\n')[0].slice(0, 60) || p.video),
         el('div', { class: 'dica', style: { margin: '2px 0' } }, `${quando} · ${nomes}`),
         p.resultado ? el('div', { class: 'dica', style: { margin: '2px 0', color: p.estado === 'erro' ? 'var(--erro)' : 'var(--texto-2)' } }, p.resultado) : null,
+        ...Object.entries(p.resultados || {}).map(([rede, r]) => el('div', { class: 'dica', style: { margin: '2px 0', color: r.ok ? 'var(--c-audio)' : 'var(--erro)' } },
+          `${this.plataformas[rede]?.nome || rede}: `, r.ok ? (r.link ? el('a', { href: r.link, target: '_blank', rel: 'noopener', style: { color: 'inherit' } }, 'ver post ↗') : r.aviso || 'enviado') : r.erro)),
         acoes);
     });
     const itensProntos = (this.prontos || []).map((v) => el('div', { class: 'pronto' },
