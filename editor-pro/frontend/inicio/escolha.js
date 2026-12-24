@@ -1,6 +1,6 @@
 // Etiqueta flutuante "Layout X · trocar" — existe só enquanto a gente escolhe o visual.
 // Depois da escolha, é só apagar este arquivo e a linha <script> que o chama.
-const letra = location.pathname.match(/\/inicio\/([abc])/)?.[1]?.toUpperCase();
+const letra = location.pathname.match(/\/inicio\/([a-g])/)?.[1]?.toUpperCase();
 if (letra) {
   const a = document.createElement('a');
   a.href = '/';

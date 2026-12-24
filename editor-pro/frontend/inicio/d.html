@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor PRO · Seu vídeo, camada por camada</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23ff4a1c'/><path d='M12 9l11 7-11 7z' fill='white'/></svg>">
+<!-- ============================================================
+     LAYOUT D — "Obra"
+     Um canteiro de obras em 3D: conforme você rola, o guindaste desce
+     as camadas do vídeo (o bruto, os cortes, o texto, o som) e, no fim,
+     a "obra" fica de pé e vira um celular tocando o Reel pronto.
+     Feito com three.js (frontend/vendor/three.min.js).
+     ============================================================ -->
+<style>
+@font-face { font-family: 'Bebas'; src: url('/fontes/BebasNeue.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Anton'; src: url('/fontes/Anton.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Manrope'; src: url('/fontes/Manrope-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Manrope'; src: url('/fontes/Manrope-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Mono'; src: url('/fontes/JetBrainsMono.woff2') format('woff2'); font-display: swap; }
+:root { --concreto: #e9ebee; --tinta: #0d0f12; --laranja: #ff4a1c; --cinza: #5f6672; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--concreto); color: var(--tinta); font: 500 17px/1.6 Manrope, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--laranja); outline-offset: 3px; }
+.mono { font-family: Mono, monospace; }
+
+.topo { position: fixed; inset: 0 0 auto 0; z-index: 30; display: flex; align-items: center; gap: 24px; padding: 18px 32px; }
+.marca { font: 400 30px Bebas, sans-serif; letter-spacing: .04em; text-decoration: none; display: flex; align-items: center; gap: 10px; }
+.marca i { width: 26px; height: 26px; background: var(--laranja); display: grid; place-items: center; }
+.marca i::after { content: ''; border: 6px solid transparent; border-left: 9px solid #fff; margin-left: 6px; }
+.topo .placa { margin-left: auto; font: 500 12px Mono, monospace; letter-spacing: .1em; color: var(--cinza); }
+.btn { display: inline-flex; align-items: center; gap: 10px; background: var(--laranja); color: #fff; text-decoration: none; font: 400 22px Bebas, sans-serif; letter-spacing: .06em; padding: 12px 22px 10px; transition: background .15s; }
+.btn:hover { background: var(--tinta); }
+.btn-pequeno { font-size: 18px; padding: 9px 16px 7px; }
+
+/* ---------- A história (rolagem + cena 3D presa na tela) ---------- */
+.historia { height: 640vh; position: relative; }
+.palco { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+#cena { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.textos { position: absolute; left: 32px; top: 50%; transform: translateY(-50%); width: min(470px, 42vw); }
+.texto { position: absolute; top: 0; left: 0; right: 0; transform: translateY(-50%) translateY(20px); opacity: 0; transition: opacity .45s, transform .45s; pointer-events: none; }
+.texto.ativo { opacity: 1; transform: translateY(-50%); pointer-events: auto; }
+.etapa { font: 500 13px Mono, monospace; letter-spacing: .14em; color: var(--laranja); }
+.texto h1, .texto h2 { font: 400 clamp(56px, 7.4vw, 118px)/.86 Bebas, sans-serif; letter-spacing: .005em; margin: 10px 0 16px; }
+.texto h2 { font-size: clamp(48px, 5.8vw, 92px); }
+.texto p { margin: 0 0 22px; color: var(--cinza); font-size: 18px; max-width: 26em; }
+.placar { position: absolute; right: 36px; bottom: 34px; text-align: right; }
+.placar .n { font: 400 clamp(90px, 13vw, 200px)/.8 Bebas, sans-serif; color: var(--tinta); }
+.placar .n small { font-size: .35em; color: var(--laranja); }
+.placar .l { font: 500 12px Mono, monospace; letter-spacing: .14em; color: var(--cinza); }
+.regua { position: absolute; left: 32px; right: 32px; bottom: 16px; height: 4px; background: rgba(13,15,18,.08); }
+.regua i { display: block; height: 100%; width: 0; background: var(--laranja); }
+.dica-rolar { position: absolute; left: 32px; bottom: 34px; font: 500 12px Mono, monospace; letter-spacing: .12em; color: var(--cinza); }
+.sem-3d #cena { display: none; }
+.sem-3d .palco { background: url('/inicio/midia/resultado.jpg') right 8% center / auto 80% no-repeat; }
+
+/* ---------- Depois da história ---------- */
+.ficha { background: var(--tinta); color: #fff; padding: 110px 32px; }
+.ficha-grade { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 2px solid #2a2e36; }
+.item { padding: 26px 22px 30px 0; border-right: 1px solid #2a2e36; margin-right: 22px; }
+.item:last-child { border-right: 0; }
+.item .mono { font-size: 12px; color: var(--laranja); letter-spacing: .12em; }
+.item b { display: block; font: 400 34px/1 Bebas, sans-serif; letter-spacing: .02em; margin: 10px 0 8px; }
+.item p { margin: 0; color: #a5abb6; font-size: 15px; }
+.ficha h2 { max-width: 1240px; margin: 0 auto 40px; font: 400 clamp(48px, 6vw, 96px)/.9 Bebas, sans-serif; }
+.ficha h2 em { font-style: normal; color: var(--laranja); }
+.final { padding: 130px 32px; text-align: center; background: var(--laranja); color: #fff; }
+.final h2 { font: 400 clamp(64px, 10vw, 170px)/.85 Bebas, sans-serif; margin: 0 0 30px; }
+.final .btn { background: var(--tinta); }
+.final .btn:hover { background: #fff; color: var(--tinta); }
+footer { display: flex; justify-content: space-between; padding: 22px 32px; font: 500 12px Mono, monospace; letter-spacing: .1em; color: var(--cinza); flex-wrap: wrap; gap: 10px; }
+
+@media (max-width: 900px) {
+  .textos { left: 20px; right: 20px; width: auto; top: 30%; }
+  .texto h1 { font-size: 64px; } .texto h2 { font-size: 54px; }
+  .texto p { font-size: 16px; background: rgba(233,235,238,.86); }
+  .placar { right: 20px; bottom: 30px; } .placar .n { font-size: 86px; }
+  .topo .placa { display: none; } .topo .btn { margin-left: auto; }
+  .ficha-grade { grid-template-columns: 1fr 1fr; }
+  .dica-rolar { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<script type="importmap">{ "imports": { "three": "/vendor/three.min.js" } }</script>
+</head>
+<body>
+<header class="topo">
+  <a class="marca" href="#"><i></i>EDITOR PRO</a>
+  <span class="placa">OBRA Nº 001 · REEL VERTICAL 1080×1920</span>
+  <a class="btn btn-pequeno" href="/editor">ABRIR O EDITOR</a>
+</header>
+
+<main>
+  <div class="historia" id="historia">
+    <div class="palco">
+      <canvas id="cena" aria-label="Animação 3D: um guindaste monta um vídeo camada por camada"></canvas>
+      <div class="textos">
+        <div class="texto ativo"><span class="etapa">ROLE PARA CONSTRUIR ↓</span><h1>SEU VÍDEO,<br>CAMADA POR<br>CAMADA.</h1><p>Do vídeo bruto ao Reel pronto para postar. Veja a obra subir.</p><a class="btn" href="/editor">COMEÇAR A OBRA →</a></div>
+        <div class="texto"><span class="etapa">01 · FUNDAÇÃO</span><h2>O BRUTO</h2><p>Seus vídeos entram primeiro, como base. Arraste para a janela e eles já se ajeitam no formato vertical.</p></div>
+        <div class="texto"><span class="etapa">02 · ESTRUTURA</span><h2>OS CORTES</h2><p>Divida com a tecla S, reordene e cole com transições. Cada emenda vira um efeito.</p></div>
+        <div class="texto"><span class="etapa">03 · ACABAMENTO</span><h2>TEXTO E LEGENDA</h2><p>Títulos animados e legendas que acendem bem na palavra falada.</p></div>
+        <div class="texto"><span class="etapa">04 · INSTALAÇÃO</span><h2>O SOM</h2><p>Música que abaixa sozinha quando você fala e volume no padrão das redes.</p></div>
+        <div class="texto"><span class="etapa">05 · ENTREGA</span><h2>PRONTO PARA POSTAR</h2><p>A obra está de pé. Exporte em 1080p e agende no TikTok, Reels e Shorts.</p><a class="btn" href="/editor">ABRIR O EDITOR →</a></div>
+      </div>
+      <div class="placar" aria-hidden="true"><div class="n" id="placar-n">0<small>/4</small></div><div class="l" id="placar-l">CAMADAS NA OBRA</div></div>
+      <div class="dica-rolar">ROLE ↓</div>
+      <div class="regua"><i id="regua"></i></div>
+    </div>
+  </div>
+
+  <section class="ficha">
+    <h2>FICHA TÉCNICA DA <em>OBRA</em></h2>
+    <div class="ficha-grade">
+      <div class="item"><span class="mono">MATERIAL</span><b>VÍDEO, FOTO, MÚSICA</b><p>MP4, MOV, JPG, PNG, MP3, WAV. Arraste tudo junto.</p></div>
+      <div class="item"><span class="mono">FERRAMENTAS</span><b>8 TRANSIÇÕES</b><p>Dissolver, flash, zoom, empurrar. Animações de entrada e saída.</p></div>
+      <div class="item"><span class="mono">ACABAMENTO</span><b>COR E CHROMA</b><p>Filtros de cinema, ajustes finos e fundo verde removido.</p></div>
+      <div class="item"><span class="mono">ENTREGA</span><b>AGENDADA</b><p>Modo assistido ou automático via n8n. TikTok, Instagram e YouTube.</p></div>
+    </div>
+  </section>
+
+  <section class="final"><h2>BORA LEVANTAR<br>O PRÓXIMO?</h2><a class="btn" href="/editor">ABRIR O EDITOR →</a></section>
+</main>
+<footer><span>EDITOR PRO · OPEN STUDIO</span><span>OBRA SEM ATRASO DESDE 2026</span></footer>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ---------- Textos e placar conforme a rolagem ----------
+const historia = document.getElementById('historia');
+const textos = [...document.querySelectorAll('.texto')];
+const placarN = document.getElementById('placar-n');
+const placarL = document.getElementById('placar-l');
+const regua = document.getElementById('regua');
+const ETAPAS = 6;
+let progresso = 0;
+function lerRolagem() {
+  const r = historia.getBoundingClientRect();
+  progresso = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+  const etapa = Math.min(ETAPAS - 1, Math.floor(progresso * ETAPAS));
+  textos.forEach((t, i) => t.classList.toggle('ativo', i === etapa));
+  const camadas = [0, 1, 1, 2, 3, 4][etapa];
+  if (etapa === 5) { placarN.innerHTML = '100<small>%</small>'; placarL.textContent = 'PRONTO PARA POSTAR'; }
+  else { placarN.innerHTML = `${camadas}<small>/4</small>`; placarL.textContent = 'CAMADAS NA OBRA'; }
+  regua.style.width = `${progresso * 100}%`;
+}
+addEventListener('scroll', lerRolagem, { passive: true });
+lerRolagem();
+
+// ---------- Cena 3D ----------
+const canvas = document.getElementById('cena');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch { document.body.classList.add('sem-3d'); }
+if (renderer) iniciar();
+
+function iniciar() {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const cena = new THREE.Scene();
+  cena.fog = new THREE.Fog(0xe9ebee, 26, 60);
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 200);
+  cena.add(new THREE.HemisphereLight(0xffffff, 0x9aa0aa, 1.6));
+  const sol = new THREE.DirectionalLight(0xffffff, 1.8);
+  sol.position.set(6, 12, 8);
+  cena.add(sol);
+
+  // Chão de obra com grade
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ color: 0xdfe2e6 }));
+  chao.rotation.x = -Math.PI / 2;
+  cena.add(chao);
+  const grade = new THREE.GridHelper(60, 60, 0xc6ccd4, 0xd3d8de);
+  grade.position.y = 0.002;
+  cena.add(grade);
+  // Sombra suave (um degradê redondo no chão)
+  const cs = document.createElement('canvas'); cs.width = cs.height = 128;
+  const g = cs.getContext('2d'); const rg = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+  rg.addColorStop(0, 'rgba(13,15,18,.35)'); rg.addColorStop(1, 'rgba(13,15,18,0)'); g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
+  const sombra = new THREE.Mesh(new THREE.PlaneGeometry(7, 9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cs), transparent: true, depthWrite: false }));
+  sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.01;
+  cena.add(sombra);
+
+  // Vídeos que viram textura
+  function textura(src) {
+    const v = document.createElement('video');
+    Object.assign(v, { src, muted: true, loop: true, playsInline: true, crossOrigin: 'anonymous' });
+    v.play().catch(() => {});
+    const t = new THREE.VideoTexture(v); t.colorSpace = THREE.SRGBColorSpace;
+    return { v, t };
+  }
+  const bruto = textura('/inicio/midia/reel-pordosol.mp4');
+  const final = textura('/inicio/midia/resultado.mp4');
+
+  const LARG = 2.7, PROF = 4.8, ALT = 0.16;
+  const lateral = new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: .6 });
+  const laranja = new THREE.MeshStandardMaterial({ color: 0xff4a1c, roughness: .5 });
+  const obra = new THREE.Group();
+  cena.add(obra);
+
+  // CAMADA 1: o vídeo bruto, em 3 pedaços (para "abrir" nos cortes)
+  const pedacos = [];
+  for (let k = 0; k < 3; k++) {
+    const tex = new THREE.VideoTexture(bruto.v); tex.colorSpace = THREE.SRGBColorSpace;
+    tex.repeat.set(1, 1 / 3); tex.offset.set(0, (2 - k) / 3);
+    const topo = new THREE.MeshBasicMaterial({ map: tex });
+    const caixa = new THREE.Mesh(new THREE.BoxGeometry(LARG, ALT, PROF / 3), [lateral, lateral, topo, lateral, lateral, lateral]);
+    caixa.userData.z = -PROF / 3 + k * (PROF / 3);
+    obra.add(caixa); pedacos.push(caixa);
+  }
+  // Emendas (transições) que acendem entre os pedaços
+  const emendas = [0, 1].map((k) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(LARG + 0.06, ALT + 0.04, 0.05), new THREE.MeshBasicMaterial({ color: 0xff4a1c, transparent: true, opacity: 0 }));
+    m.userData.k = k; obra.add(m); return m;
+  });
+
+  // CAMADA 2: texto e legenda (vidro com letras)
+  const ct = document.createElement('canvas'); ct.width = 540; ct.height = 960;
+  const tx = ct.getContext('2d');
+  function desenharTexto() {
+    tx.clearRect(0, 0, 540, 960);
+    tx.textAlign = 'center'; tx.fillStyle = '#fff'; tx.shadowColor = 'rgba(0,0,0,.55)'; tx.shadowBlur = 12;
+    tx.font = '86px Anton, Bebas, sans-serif'; tx.fillText('FIM DE TARDE', 270, 300); tx.fillText('PERFEITO', 270, 392);
+    tx.shadowBlur = 0; tx.font = '44px Anton, sans-serif';
+    tx.fillStyle = 'rgba(13,15,18,.8)'; tx.fillRect(70, 690, 400, 70);
+    tx.fillStyle = '#fff'; tx.fillText('OLHA ESSE', 210, 742); tx.fillStyle = '#ffd23f'; tx.fillText('PÔR', 385, 742);
+    texTexto.needsUpdate = true;
+  }
+  const texTexto = new THREE.CanvasTexture(ct); texTexto.colorSpace = THREE.SRGBColorSpace;
+  document.fonts.ready.then(desenharTexto); desenharTexto();
+  const vidro = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: .28, roughness: .1 });
+  const camTexto = new THREE.Group();
+  camTexto.add(new THREE.Mesh(new THREE.BoxGeometry(LARG, 0.06, PROF), vidro));
+  const letras = new THREE.Mesh(new THREE.PlaneGeometry(LARG, PROF), new THREE.MeshBasicMaterial({ map: texTexto, transparent: true, depthWrite: false }));
+  letras.rotation.x = -Math.PI / 2; letras.position.y = 0.035;
+  camTexto.add(letras);
+  obra.add(camTexto);
+
+  // CAMADA 3: o som (barras que dançam)
+  const camSom = new THREE.Group();
+  camSom.add(new THREE.Mesh(new THREE.BoxGeometry(LARG, 0.05, PROF), new THREE.MeshStandardMaterial({ color: 0x16181d, transparent: true, opacity: .55 })));
+  const N = 26;
+  const barras = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 1, 0.07), laranja, N);
+  camSom.add(barras);
+  obra.add(camSom);
+  const aux = new THREE.Object3D();
+
+  // A TELA FINAL (o Reel pronto) e a moldura do celular
+  const telaFinal = new THREE.Mesh(new THREE.PlaneGeometry(LARG, PROF), new THREE.MeshBasicMaterial({ map: final.t, transparent: true, opacity: 0 }));
+  telaFinal.rotation.x = -Math.PI / 2;
+  obra.add(telaFinal);
+  const forma = new THREE.Shape();
+  const W2 = LARG / 2 + 0.22, D2 = PROF / 2 + 0.3, R = 0.42;
+  forma.moveTo(-W2 + R, -D2); forma.lineTo(W2 - R, -D2); forma.quadraticCurveTo(W2, -D2, W2, -D2 + R); forma.lineTo(W2, D2 - R);
+  forma.quadraticCurveTo(W2, D2, W2 - R, D2); forma.lineTo(-W2 + R, D2); forma.quadraticCurveTo(-W2, D2, -W2, D2 - R); forma.lineTo(-W2, -D2 + R); forma.quadraticCurveTo(-W2, -D2, -W2 + R, -D2);
+  const buraco = new THREE.Path(); buraco.moveTo(-LARG / 2, -PROF / 2); buraco.lineTo(LARG / 2, -PROF / 2); buraco.lineTo(LARG / 2, PROF / 2); buraco.lineTo(-LARG / 2, PROF / 2); buraco.lineTo(-LARG / 2, -PROF / 2);
+  forma.holes.push(buraco);
+  const moldura = new THREE.Mesh(new THREE.ExtrudeGeometry(forma, { depth: 0.5, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 3 }), new THREE.MeshStandardMaterial({ color: 0x0d0f12, roughness: .35, metalness: .3, transparent: true, opacity: 0 }));
+  moldura.rotation.x = -Math.PI / 2;
+  obra.add(moldura);
+
+  // GUINDASTE (laranja, ao lado da obra)
+  const guindaste = new THREE.Group();
+  const viga = (w, h, d, x, y, z, mat = laranja) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); guindaste.add(m); return m; };
+  viga(0.3, 8.4, 0.3, -4.6, 4.2, -2.4);          // torre
+  viga(8.2, 0.26, 0.3, -1.4, 8.4, -2.4);         // lança
+  viga(2.6, 0.26, 0.3, -6.4, 8.4, -2.4);         // contralança
+  viga(0.8, 0.8, 0.8, -7.2, 8, -2.4, lateral); // contrapeso
+  viga(0.7, 0.6, 0.6, -4.6, 7.8, -2.4, lateral); // cabine
+  const carrinho = viga(0.5, 0.2, 0.5, 0, 8.2, -2.4, lateral);
+  const cabo = viga(0.03, 1, 0.03, 0, 9, -2.4, lateral);
+  const gancho = viga(0.34, 0.24, 0.34, 0, 6, -2.4, lateral);
+  cena.add(guindaste);
+
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
+  const quique = (t) => (t < 1 ? 1 - Math.pow(1 - t, 3) + Math.sin(t * Math.PI) * 0.06 : 1);
+  const faixa = (p, a, b) => Math.min(1, Math.max(0, (p - a) / (b - a)));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function redimensionar() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  addEventListener('resize', redimensionar); redimensionar();
+
+  let visivel = true;
+  new IntersectionObserver(([e]) => { visivel = e.isIntersecting; }).observe(canvas);
+  const relogio = new THREE.Clock();
+
+  function quadro() {
+    requestAnimationFrame(quadro);
+    if (!visivel) return;
+    const t = relogio.getElapsedTime();
+    const s = progresso * ETAPAS; // 0..6
+    const tBase = ease(faixa(s, 0.6, 1.4));
+    const tCorte = faixa(s, 1.6, 2.7);
+    const tTexto = quique(faixa(s, 2.6, 3.5));
+    const tSom = quique(faixa(s, 3.6, 4.5));
+    const tFim = ease(faixa(s, 4.7, 5.6));
+    const ALTO = 6.2;
+
+    // Camada 1 desce; nos cortes os pedaços se afastam e voltam
+    const abre = Math.sin(Math.PI * tCorte) * 0.55;
+    pedacos.forEach((p, k) => { p.position.set(0, lerp(ALTO, ALT / 2, tBase), p.userData.z + (k - 1) * abre); });
+    emendas.forEach((m) => {
+      m.position.set(0, pedacos[0].position.y, -PROF / 6 + m.userData.k * (PROF / 3));
+      m.material.opacity = Math.min(1, abre * 2.4) * (1 - tFim);
+    });
+    // Camadas 2 e 3 descem do gancho
+    camTexto.position.y = lerp(ALTO + 1, ALT + 0.05, tTexto);
+    camTexto.visible = tTexto > 0;
+    camSom.position.y = lerp(ALTO + 2, ALT + 0.16, tSom);
+    camSom.visible = tSom > 0;
+    for (let i = 0; i < N; i++) {
+      const h = 0.12 + Math.abs(Math.sin(t * 3.2 + i * 0.55) * Math.cos(t * 1.3 + i * 0.2)) * 0.75;
+      aux.position.set(-LARG / 2 + 0.25 + (i % 2) * (LARG - 0.5), h / 2 + 0.03, -PROF / 2 + 0.25 + Math.floor(i / 2) * ((PROF - 0.5) / (N / 2 - 1)));
+      aux.scale.set(1, h, 1); aux.updateMatrix(); barras.setMatrixAt(i, aux.matrix);
+    }
+    barras.instanceMatrix.needsUpdate = true;
+    // Gancho acompanha a camada que está descendo
+    let alvoGancho = 7.4;
+    if (tBase > 0 && tBase < 1) alvoGancho = pedacos[1].position.y + 0.5;
+    else if (tTexto > 0 && tTexto < 1) alvoGancho = camTexto.position.y + 0.5;
+    else if (tSom > 0 && tSom < 1) alvoGancho = camSom.position.y + 0.5;
+    gancho.position.y = lerp(gancho.position.y, alvoGancho, 0.25);
+    cabo.scale.y = Math.max(0.01, 8.2 - gancho.position.y);
+    cabo.position.y = (8.2 + gancho.position.y) / 2;
+    guindaste.position.x = lerp(0, -3, tFim); guindaste.position.y = lerp(0, -12, tFim);
+
+    // Entrega: a obra fica de pé e vira um celular
+    obra.rotation.x = lerp(0, Math.PI / 2, tFim);
+    obra.position.y = lerp(0, PROF / 2 + 0.6, tFim);
+    telaFinal.position.y = lerp(ALT + 0.4, ALT + 0.02, tFim);
+    telaFinal.material.opacity = faixa(tFim, 0.3, 0.9);
+    camTexto.children.forEach((c) => { c.material.opacity = (c === letras ? 1 : 0.28) * (1 - faixa(tFim, 0.2, 0.7)); });
+    camSom.scale.setScalar(1 - faixa(tFim, 0.2, 0.6) * 0.999);
+    moldura.material.opacity = faixa(tFim, 0.4, 1);
+    moldura.position.y = 0.3;
+    moldura.visible = tFim > 0.4;
+    sombra.material.opacity = 1 - tFim * 0.6;
+
+    // Câmera: gira de leve em volta da obra; na entrega, fica de frente
+    const giro = reduz ? 0.6 : 0.6 + Math.sin(t * 0.25) * 0.18 + progresso * 0.5;
+    const dist = lerp(17, 14.5, tFim);
+    camera.position.set(lerp(Math.sin(giro) * dist, 0, tFim), lerp(8, PROF / 2 + 0.6, tFim), lerp(Math.cos(giro) * dist, 14.5, tFim));
+    const olhar = new THREE.Vector3(lerp(-1, 0, tFim), lerp(2.2, PROF / 2 + 0.6, tFim), 0);
+    // em telas largas, a obra fica à direita do texto
+    if (innerWidth > 900) camera.position.x -= lerp(4.2, 3.2, tFim), olhar.x -= lerp(4.2, 3.2, tFim);
+    camera.lookAt(olhar);
+    renderer.render(cena, camera);
+  }
+  quadro();
+}
+</script>
+<script src="/inicio/escolha.js"></script>
+</body>
+</html>

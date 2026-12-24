@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor PRO · Aperte REC</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='%23111'/><circle cx='16' cy='16' r='7' fill='%23ff2e2e'/></svg>">
+<!-- ============================================================
+     LAYOUT F — "Fita VHS"
+     Nostalgia anos 90: uma TV de tubo toca os Reels, com chiado ao trocar de canal
+     (os botões do videocassete funcionam). Cada passo é uma fita com etiqueta.
+     ============================================================ -->
+<style>
+@font-face { font-family: 'VCR'; src: url('/fontes/VT323.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Caneta'; src: url('/fontes/PermanentMarker.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Manrope'; src: url('/fontes/Manrope-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Manrope'; src: url('/fontes/Manrope-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+:root { --fundo: #0b0b10; --azul: #1b2ad1; --rec: #ff2e2e; --etiqueta: #f4f0e6; --vhs1: #ff2e2e; --vhs2: #ff8a1f; --vhs3: #ffd21f; --vhs4: #2fd06b; --vhs5: #2f7bff; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: #f2f2f2; font: 500 17px/1.6 Manrope, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--vhs3); outline-offset: 3px; }
+.vcr { font-family: VCR, monospace; }
+.listras { height: 10px; background: linear-gradient(90deg, var(--vhs1) 0 20%, var(--vhs2) 0 40%, var(--vhs3) 0 60%, var(--vhs4) 0 80%, var(--vhs5) 0); }
+.envolve { width: min(1200px, 100% - 44px); margin: 0 auto; }
+.topo .envolve { display: flex; align-items: center; height: 76px; gap: 20px; }
+.marca { font: 400 34px VCR, monospace; text-decoration: none; letter-spacing: .04em; }
+.marca span { color: var(--rec); }
+.topo nav { margin-left: auto; display: flex; gap: 24px; font: 400 22px VCR, monospace; }
+.topo nav a { text-decoration: none; }
+.topo nav a:hover { color: var(--vhs3); }
+.btn { display: inline-flex; align-items: center; gap: 10px; font: 400 26px VCR, monospace; letter-spacing: .04em; text-decoration: none; background: var(--rec); color: #fff; padding: 8px 20px; border-radius: 4px; box-shadow: 0 4px 0 #8c1010; transition: transform .1s, box-shadow .1s; }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #8c1010; }
+
+/* ---------- Herói: TV de tubo ---------- */
+.heroi { display: grid; grid-template-columns: 1fr 1.1fr; gap: 50px; align-items: center; padding: 50px 0 80px; }
+h1 { font: 400 clamp(56px, 7.6vw, 116px)/.86 VCR, monospace; margin: 0 0 20px; letter-spacing: .01em; }
+h1 .rec { color: var(--rec); animation: pisca 1.2s steps(1) infinite; }
+@keyframes pisca { 50% { opacity: 0; } }
+.heroi p { color: #b9b9c4; font-size: 19px; max-width: 28em; margin: 0 0 28px; }
+.tv { background: linear-gradient(160deg, #3a3833, #1e1d1a); border-radius: 34px; padding: 30px 30px 74px; box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.08); position: relative; }
+.tela { position: relative; aspect-ratio: 4/3; border-radius: 40px / 32px; overflow: hidden; background: #000; box-shadow: inset 0 0 60px rgba(0,0,0,.9); }
+.tela video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(1.25) contrast(1.1) blur(.4px); }
+.tela canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .08s; }
+.tela canvas.ligado { opacity: 1; }
+.tela::before { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 2px, transparent 2px 4px); }
+.tela::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.65)); }
+.osd { position: absolute; z-index: 4; font: 400 28px VCR, monospace; color: #fff; text-shadow: 2px 2px 0 rgba(0,0,0,.6); }
+.osd.play { top: 18px; left: 26px; } .osd.ch { top: 18px; right: 26px; color: var(--vhs4); }
+.osd.data { bottom: 16px; left: 26px; font-size: 24px; } .osd.recd { bottom: 16px; right: 26px; color: var(--rec); font-size: 24px; }
+.painel { position: absolute; left: 30px; right: 30px; bottom: 18px; display: flex; align-items: center; gap: 10px; }
+.painel button { font: 400 22px VCR, monospace; background: #111; color: #ddd; border: 1px solid #555; border-radius: 6px; padding: 4px 14px; cursor: pointer; }
+.painel button:hover { color: var(--vhs3); border-color: var(--vhs3); }
+.painel .marca-tv { margin-left: auto; font: 400 20px VCR, monospace; color: #8d8a80; letter-spacing: .2em; }
+
+/* ---------- Fitas (passos) ---------- */
+section { padding: 90px 0; }
+h2 { font: 400 clamp(44px, 5.4vw, 80px)/.9 VCR, monospace; margin: 0 0 40px; }
+h2 small { display: block; font-size: .45em; color: var(--vhs3); margin-bottom: 8px; }
+.fitas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; }
+.fita { background: #151519; border-radius: 10px; padding: 18px; box-shadow: 0 16px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06); }
+.fita .rotulo { background: var(--etiqueta); color: #16161a; border-radius: 4px; padding: 12px 14px 14px; display: grid; grid-template-columns: 1fr 150px; gap: 14px; align-items: center; position: relative; overflow: hidden; }
+.fita .rotulo::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 8px; background: linear-gradient(90deg, var(--vhs1) 0 20%, var(--vhs2) 0 40%, var(--vhs3) 0 60%, var(--vhs4) 0 80%, var(--vhs5) 0); }
+.fita .lado { font: 400 18px VCR, monospace; color: #6b6b74; margin-top: 6px; display: block; }
+.fita h3 { font: 400 30px/1.05 Caneta, cursive; margin: 2px 0 6px; transform: rotate(-1.5deg); }
+.fita p { margin: 0; font-size: 14px; color: #3b3b44; line-height: 1.45; }
+.fita video { width: 150px; aspect-ratio: 16/10; object-fit: cover; border-radius: 3px; display: block; filter: saturate(1.2) contrast(1.05); }
+.rolos { display: flex; justify-content: center; gap: 60px; margin-top: 16px; }
+.rolos i { width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle, #222 0 26%, #3a3a40 27% 32%, #0e0e12 33%); border: 3px solid #2a2a30; animation: gira 2.4s linear infinite; }
+.rolos i::after { content: ''; display: block; width: 100%; height: 100%; background: conic-gradient(from 0deg, transparent 0 20%, rgba(255,255,255,.12) 0 22%, transparent 0 53%, rgba(255,255,255,.12) 0 55%, transparent 0 86%, rgba(255,255,255,.12) 0 88%, transparent 0); border-radius: 50%; }
+@keyframes gira { to { transform: rotate(360deg); } }
+
+/* ---------- Programação (postar) ---------- */
+.grade-tv { border: 2px solid #2a2a33; border-radius: 10px; overflow: hidden; }
+.linha { display: grid; grid-template-columns: 120px 1fr 180px; border-bottom: 1px solid #2a2a33; font: 400 26px VCR, monospace; }
+.linha:last-child { border: 0; }
+.linha > * { padding: 14px 18px; }
+.linha .hora { background: var(--azul); color: #fff; }
+.linha .rede { color: var(--vhs3); text-align: right; }
+.linha.ao-vivo .hora { background: var(--rec); }
+.modos { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 26px; }
+.modos div { background: #151519; border-radius: 10px; padding: 22px; }
+.modos b { font: 400 30px VCR, monospace; color: var(--vhs4); }
+.modos p { margin: 6px 0 0; color: #b9b9c4; font-size: 15px; }
+
+.final { text-align: center; padding: 110px 0 120px; background: var(--azul); }
+.final h2 { font-size: clamp(60px, 9vw, 140px); margin-bottom: 30px; }
+footer { padding: 24px 0; font: 400 22px VCR, monospace; color: #77778a; }
+footer .envolve { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+
+/* Falha de imagem (glitch) quando um título aparece */
+.glitch.visivel { animation: falha .5s steps(2) 1; }
+@keyframes falha { 0% { clip-path: inset(10% 0 60% 0); transform: translate(-6px); text-shadow: 3px 0 var(--vhs1), -3px 0 var(--vhs5); } 50% { clip-path: inset(50% 0 10% 0); transform: translate(5px); } 100% { clip-path: inset(0); transform: none; text-shadow: none; } }
+
+@media (max-width: 900px) {
+  .heroi, .fitas, .modos { grid-template-columns: 1fr; }
+  .topo nav { display: none; } .topo .btn { margin-left: auto; }
+  .fita .rotulo { grid-template-columns: 1fr; } .fita video { width: 100%; }
+  .linha { grid-template-columns: 90px 1fr; } .linha .rede { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="listras"></div>
+<header class="topo"><div class="envolve"><a class="marca" href="#">EDITOR<span>●</span>PRO</a><nav aria-label="Seções"><a href="#fitas">FITAS</a><a href="#programacao">PROGRAMAÇÃO</a></nav><a class="btn" href="/editor">▶ PLAY</a></div></header>
+<main>
+  <div class="envolve heroi">
+    <div>
+      <h1>APERTE<br><span class="rec">● REC.</span><br>O RESTO<br>É COM A GENTE.</h1>
+      <p>Você grava. O Editor PRO corta, legenda, dá cor e agenda seus Reels, TikToks e Shorts. Sem rebobinar nada.</p>
+      <a class="btn" href="/editor">▶ ABRIR O EDITOR</a>
+    </div>
+    <div class="tv">
+      <div class="tela">
+        <video id="canal" src="/inicio/midia/resultado.mp4" autoplay muted loop playsinline></video>
+        <canvas id="chiado" width="160" height="120"></canvas>
+        <span class="osd play">PLAY ▶</span><span class="osd ch" id="ch">CH 01</span>
+        <span class="osd data" id="data">DEZ 23 2026</span><span class="osd recd">● REC</span>
+      </div>
+      <div class="painel"><button id="ant" aria-label="Canal anterior">◀◀</button><button id="prox" aria-label="Próximo canal">▶▶</button><span class="marca-tv">TRINITRON-ISH</span></div>
+    </div>
+  </div>
+
+  <section id="fitas">
+    <div class="envolve">
+      <h2 class="glitch revela"><small>COMO FUNCIONA</small>4 FITAS. 1 VÍDEO PRONTO.</h2>
+      <div class="fitas">
+        <div class="fita revela"><div class="rotulo"><div><span class="lado">LADO A · 00:00</span><h3>Joga tudo na timeline</h3><p>Arraste vídeos, fotos e música. Já entra no formato vertical.</p></div><video src="/inicio/midia/passo-montar.mp4" muted loop playsinline></video></div><div class="rolos"><i></i><i></i></div></div>
+        <div class="fita revela"><div class="rotulo"><div><span class="lado">LADO A · 00:15</span><h3>Corta e enfeita</h3><p>Tecla S divide. Transições, títulos animados e cor de cinema.</p></div><video src="/inicio/midia/passo-texto.mp4" muted loop playsinline></video></div><div class="rolos"><i></i><i></i></div></div>
+        <div class="fita revela"><div class="rotulo"><div><span class="lado">LADO B · 00:30</span><h3>Legenda que acende</h3><p>A palavra falada brilha na hora certa, estilo karaokê.</p></div><video src="/inicio/midia/passo-legendas.mp4" muted loop playsinline></video></div><div class="rolos"><i></i><i></i></div></div>
+        <div class="fita revela"><div class="rotulo"><div><span class="lado">LADO B · 00:45</span><h3>Agenda e vai ao ar</h3><p>TikTok, Instagram e YouTube na hora que você escolher.</p></div><video src="/inicio/midia/passo-postar.mp4" muted loop playsinline></video></div><div class="rolos"><i></i><i></i></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="programacao">
+    <div class="envolve">
+      <h2 class="glitch revela"><small>POSTAR NAS REDES</small>SUA PROGRAMAÇÃO DA SEMANA</h2>
+      <div class="grade-tv revela">
+        <div class="linha ao-vivo"><span class="hora">12:00</span><span>FIM DE TARDE PERFEITO</span><span class="rede">TIKTOK</span></div>
+        <div class="linha"><span class="hora">18:00</span><span>LUZES DA CIDADE</span><span class="rede">REELS</span></div>
+        <div class="linha"><span class="hora">20:00</span><span>NOITE DE AURORA</span><span class="rede">SHORTS</span></div>
+      </div>
+      <div class="modos">
+        <div class="revela"><b>MODO ASSISTIDO</b><p>Na hora marcada, o editor avisa com o vídeo, a legenda copiada e a rede aberta.</p></div>
+        <div class="revela"><b>MODO AUTOMÁTICO</b><p>Conectado ao n8n, envia pelas APIs oficiais. No TikTok, cai nos rascunhos para revisar.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="final"><div class="envolve"><h2 class="glitch revela">BOA SESSÃO.</h2><a class="btn" href="/editor">▶ ABRIR O EDITOR</a></div></section>
+</main>
+<div class="listras"></div>
+<footer><div class="envolve"><span>EDITOR●PRO · OPEN STUDIO</span><span>SEJA GENTIL, REBOBINE.</span></div></footer>
+
+<script>
+// Canais da TV: cada botão troca o vídeo com um chiado no meio
+const canais = ['resultado', 'reel-bokeh', 'reel-aurora', 'reel-pordosol'];
+let canal = 0;
+const video = document.getElementById('canal');
+const chiado = document.getElementById('chiado');
+const g = chiado.getContext('2d');
+const img = g.createImageData(160, 120);
+let chiando = 0;
+function desenharChiado() {
+  if (chiando > 0) {
+    for (let i = 0; i < img.data.length; i += 4) { const c = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = c; img.data[i + 3] = 255; }
+    g.putImageData(img, 0, 0);
+    chiando--;
+    if (!chiando) chiado.classList.remove('ligado');
+  }
+  requestAnimationFrame(desenharChiado);
+}
+desenharChiado();
+function trocar(d) {
+  canal = (canal + d + canais.length) % canais.length;
+  chiado.classList.add('ligado');
+  chiando = 14;
+  setTimeout(() => { video.src = `/inicio/midia/${canais[canal]}.mp4`; video.play().catch(() => {}); }, 150);
+  document.getElementById('ch').textContent = `CH 0${canal + 1}`;
+}
+document.getElementById('prox').onclick = () => trocar(1);
+document.getElementById('ant').onclick = () => trocar(-1);
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => trocar(1), 6000);
+// Relógio da câmera
+const meses = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+setInterval(() => { const d = new Date(); document.getElementById('data').textContent = `${meses[d.getMonth()]} ${String(d.getDate()).padStart(2, '0')} ${d.getFullYear()}  ${d.toTimeString().slice(0, 8)}`; }, 1000);
+// Aparecer ao rolar (com falha de imagem) e tocar só o que está na tela
+const obs = new IntersectionObserver((itens) => itens.forEach((it) => {
+  if (it.isIntersecting) it.target.classList.add('visivel');
+  const v = it.target.querySelector?.('video');
+  if (v) it.isIntersecting ? v.play().catch(() => {}) : v.pause();
+}), { threshold: 0.25 });
+document.querySelectorAll('.revela').forEach((e) => obs.observe(e));
+</script>
+<script src="/inicio/escolha.js"></script>
+</body>
+</html>

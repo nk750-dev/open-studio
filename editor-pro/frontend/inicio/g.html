@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor PRO · Corta. Colore. Legenda. Posta.</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23ff2d20'/><path d='M12 9l11 7-11 7z' fill='white'/></svg>">
+<!-- ============================================================
+     LAYOUT G — "Tipografia Viva"
+     Suíço e brutalista: letras gigantes com o VÍDEO tocando dentro delas
+     (truque: texto preto + mix-blend-mode screen por cima do vídeo).
+     Os recursos deslizam para o lado enquanto você rola.
+     ============================================================ -->
+<style>
+@font-face { font-family: 'Peso'; src: url('/fontes/ArchivoBlack.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Manrope'; src: url('/fontes/Manrope-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Manrope'; src: url('/fontes/Manrope-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Mono'; src: url('/fontes/JetBrainsMono.woff2') format('woff2'); font-display: swap; }
+:root { --papel: #ffffff; --tinta: #000000; --vermelho: #ff2d20; --cinza: #6e6e6e; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--papel); color: var(--tinta); font: 500 16px/1.55 Manrope, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--vermelho); outline-offset: 2px; }
+.mono { font: 500 12px Mono, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.grade { display: grid; grid-template-columns: repeat(12, 1fr); gap: 0 20px; padding: 0 28px; }
+
+.topo { position: sticky; top: 0; z-index: 10; background: var(--papel); border-bottom: 2px solid var(--tinta); }
+.topo .grade { align-items: center; height: 58px; }
+.marca { grid-column: span 3; font: 400 20px Peso, sans-serif; text-decoration: none; letter-spacing: -.02em; }
+.marca span { color: var(--vermelho); }
+.topo .mono { grid-column: span 6; color: var(--cinza); }
+.topo .abrir { grid-column: span 3; justify-self: end; font: 400 15px Peso, sans-serif; text-decoration: none; background: var(--vermelho); color: #fff; padding: 9px 16px; }
+.topo .abrir:hover { background: var(--tinta); }
+
+/* ---------- Palavras com vídeo dentro ---------- */
+.palavras { border-bottom: 2px solid var(--tinta); }
+.palavra { position: relative; overflow: hidden; border-bottom: 2px solid var(--tinta); height: clamp(130px, 21vw, 300px); }
+.palavra:last-child { border-bottom: 0; }
+.palavra video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.palavra .mascara { position: absolute; inset: 0; background: var(--papel); mix-blend-mode: screen; display: flex; align-items: center; padding: 0 22px; }
+.palavra .mascara span { font: 400 clamp(110px, 19.5vw, 290px)/1 Peso, sans-serif; letter-spacing: -.055em; color: #000; white-space: nowrap; transform: translateX(var(--x, 0)); transition: transform .1s linear; }
+.palavra .meta { position: absolute; right: 28px; top: 16px; z-index: 2; text-align: right; }
+.palavra .meta b { display: block; font: 400 15px Peso, sans-serif; color: var(--vermelho); }
+.intro { padding: 36px 0 40px; border-bottom: 2px solid var(--tinta); }
+.intro .grade { align-items: end; }
+.intro p { grid-column: 1 / span 6; font: 400 clamp(26px, 3vw, 42px)/1.1 Peso, sans-serif; letter-spacing: -.02em; margin: 0; }
+.intro p em { font-style: normal; color: var(--vermelho); }
+.intro .lado { grid-column: 8 / span 5; display: flex; justify-content: space-between; align-items: end; gap: 20px; }
+.intro .lado p { font: 500 15px Manrope, sans-serif; letter-spacing: 0; color: var(--cinza); max-width: 22em; }
+.btn { display: inline-block; font: 400 18px Peso, sans-serif; background: var(--tinta); color: #fff; padding: 16px 24px; text-decoration: none; white-space: nowrap; }
+.btn:hover { background: var(--vermelho); }
+
+/* ---------- Recursos deslizando para o lado ---------- */
+.trilho { height: 420vh; position: relative; border-bottom: 2px solid var(--tinta); }
+.trilho .fixo { position: sticky; top: 58px; height: calc(100vh - 58px); overflow: hidden; display: flex; flex-direction: column; }
+.trilho .cabeca { display: flex; justify-content: space-between; padding: 18px 28px; border-bottom: 2px solid var(--tinta); }
+.vagao { display: flex; height: 100%; will-change: transform; }
+.painel { flex: 0 0 min(78vw, 980px); border-right: 2px solid var(--tinta); display: grid; grid-template-rows: auto 1fr auto; padding: 26px 28px; gap: 18px; }
+.painel .n { font: 400 clamp(80px, 9vw, 150px)/.8 Peso, sans-serif; letter-spacing: -.05em; }
+.painel .n i { font-style: normal; color: var(--vermelho); }
+.painel video { width: 100%; height: 100%; min-height: 0; object-fit: cover; border: 2px solid var(--tinta); }
+.painel .rodape { display: flex; justify-content: space-between; gap: 30px; align-items: end; }
+.painel h3 { font: 400 clamp(28px, 3vw, 44px)/1 Peso, sans-serif; letter-spacing: -.03em; margin: 0; }
+.painel p { margin: 0; color: var(--cinza); max-width: 26em; }
+
+/* ---------- Postar: tabela suíça ---------- */
+.postar { padding: 70px 0; border-bottom: 2px solid var(--tinta); }
+.postar h2 { grid-column: 1 / span 12; font: 400 clamp(48px, 7vw, 110px)/.9 Peso, sans-serif; letter-spacing: -.05em; margin: 0 0 40px; }
+.coluna { grid-column: span 6; border-top: 2px solid var(--tinta); padding-top: 18px; }
+.coluna h3 { font: 400 30px Peso, sans-serif; margin: 6px 0 10px; letter-spacing: -.02em; }
+.coluna p { margin: 0; color: var(--cinza); }
+.final { background: var(--vermelho); color: #fff; padding: 60px 0 40px; }
+.final h2 { grid-column: 1 / span 12; font: 400 clamp(70px, 14vw, 230px)/.82 Peso, sans-serif; letter-spacing: -.06em; margin: 0 0 40px; }
+.final .btn { grid-column: 1 / span 4; justify-self: start; }
+.final .btn:hover { background: #fff; color: var(--tinta); }
+footer .grade { padding-top: 18px; padding-bottom: 18px; }
+footer span { grid-column: span 6; } footer span:last-child { text-align: right; }
+
+@media (max-width: 860px) {
+  .topo .mono { display: none; } .marca { grid-column: span 6; } .topo .abrir { grid-column: span 6; }
+  .intro p, .intro .lado { grid-column: 1 / -1; } .intro .lado { margin-top: 20px; flex-direction: column; align-items: start; }
+  .coluna { grid-column: 1 / -1; margin-bottom: 26px; }
+  .painel { flex-basis: 86vw; } .painel .rodape { flex-direction: column; align-items: start; gap: 8px; }
+  .final .btn { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { .palavra .mascara span { transform: none !important; } }
+</style>
+</head>
+<body>
+<header class="topo"><div class="grade"><a class="marca" href="#">EDITOR <span>PRO</span></a><span class="mono">Editor de vídeo para Reels, TikTok e Shorts — 2026</span><a class="abrir" href="/editor">Abrir o editor ↗</a></div></header>
+<main>
+  <div class="palavras">
+    <div class="palavra"><video src="/inicio/midia/reel-pordosol.mp4" autoplay muted loop playsinline></video><div class="mascara"><span>CORTA.</span></div><div class="meta mono"><b>01</b>Tecla S divide</div></div>
+    <div class="palavra"><video src="/inicio/midia/reel-aurora.mp4" autoplay muted loop playsinline></video><div class="mascara"><span>COLORE.</span></div><div class="meta mono"><b>02</b>Filtros de cinema</div></div>
+    <div class="palavra"><video src="/inicio/midia/reel-bokeh.mp4" autoplay muted loop playsinline></video><div class="mascara"><span>LEGENDA.</span></div><div class="meta mono"><b>03</b>Palavra que acende</div></div>
+    <div class="palavra"><video src="/inicio/midia/resultado.mp4" autoplay muted loop playsinline></video><div class="mascara"><span>POSTA.</span></div><div class="meta mono"><b>04</b>Agendado nas redes</div></div>
+  </div>
+  <div class="intro"><div class="grade"><p>Um editor que faz <em>quatro coisas</em> muito bem — e te devolve o resto do dia.</p><div class="lado"><p>Do vídeo bruto ao post agendado, sem trocar de app e sem tutorial de uma hora.</p><a class="btn" href="/editor">Começar →</a></div></div></div>
+
+  <div class="trilho" id="trilho">
+    <div class="fixo">
+      <div class="cabeca mono"><span>Como funciona</span><span id="contador">01 / 05</span></div>
+      <div class="vagao" id="vagao">
+        <article class="painel"><div class="n">01<i>.</i></div><video src="/inicio/midia/passo-montar.mp4" muted loop playsinline></video><div class="rodape"><h3>Arraste e solte</h3><p>Vídeos, fotos e música entram em sequência, já no formato vertical.</p></div></article>
+        <article class="painel"><div class="n">02<i>.</i></div><video src="/inicio/midia/passo-texto.mp4" muted loop playsinline></video><div class="rodape"><h3>Transições e títulos</h3><p>Um clique entre os clipes cria a transição. Textos já vêm animados.</p></div></article>
+        <article class="painel"><div class="n">03<i>.</i></div><video src="/inicio/midia/passo-cor.mp4" muted loop playsinline></video><div class="rodape"><h3>Cor de cinema</h3><p>Filtros prontos e ajustes finos, com prévia ao vivo.</p></div></article>
+        <article class="painel"><div class="n">04<i>.</i></div><video src="/inicio/midia/passo-legendas.mp4" muted loop playsinline></video><div class="rodape"><h3>Legendas karaokê</h3><p>Automáticas pela fala ou importadas de um .srt.</p></div></article>
+        <article class="painel"><div class="n">05<i>.</i></div><video src="/inicio/midia/passo-postar.mp4" muted loop playsinline></video><div class="rodape"><h3>Agende e poste</h3><p>TikTok, Instagram e YouTube, no automático ou com o assistente.</p></div></article>
+      </div>
+    </div>
+  </div>
+
+  <section class="postar"><div class="grade"><h2>Postar, do seu jeito.</h2>
+    <div class="coluna"><span class="mono">A — Assistido</span><h3>Ele prepara, você publica.</h3><p>Na hora marcada chega o aviso com o vídeo, a legenda copiada e a página da rede aberta.</p></div>
+    <div class="coluna"><span class="mono">B — Automático</span><h3>Ele envia sozinho.</h3><p>Conectado ao n8n, pelas APIs oficiais do TikTok, Instagram e YouTube. No TikTok, cai nos rascunhos.</p></div>
+  </div></section>
+
+  <section class="final"><div class="grade"><h2>Próximo<br>vídeo.</h2><a class="btn" href="/editor">Abrir o editor ↗</a></div></section>
+</main>
+<footer><div class="grade mono"><span>Editor PRO — Open Studio</span><span>Feito para quem cria</span></div></footer>
+
+<script>
+// As palavras deslizam de leve conforme a rolagem (umas para a esquerda, outras para a direita)
+const spans = [...document.querySelectorAll('.palavra .mascara span')];
+const trilho = document.getElementById('trilho');
+const vagao = document.getElementById('vagao');
+const contador = document.getElementById('contador');
+const paineis = [...vagao.children];
+function rolar() {
+  spans.forEach((s, i) => { const r = s.parentElement.getBoundingClientRect(); const k = (r.top + r.height / 2 - innerHeight / 2) / innerHeight; s.style.setProperty('--x', `${(i % 2 ? 1 : -1) * k * 9}vw`); });
+  // Trilho horizontal: a rolagem vertical empurra os painéis para o lado
+  const t = trilho.getBoundingClientRect();
+  const p = Math.min(1, Math.max(0, -t.top / (t.height - innerHeight)));
+  const max = vagao.scrollWidth - innerWidth;
+  vagao.style.transform = `translateX(${-p * max}px)`;
+  const atual = Math.min(paineis.length - 1, Math.round(p * (paineis.length - 1)));
+  contador.textContent = `0${atual + 1} / 0${paineis.length}`;
+  paineis.forEach((pn, i) => { const v = pn.querySelector('video'); if (Math.abs(i - p * (paineis.length - 1)) < 0.8 && t.top < innerHeight && t.bottom > 0) v.play().catch(() => {}); else v.pause(); });
+}
+addEventListener('scroll', rolar, { passive: true });
+addEventListener('resize', rolar);
+rolar();
+</script>
+<script src="/inicio/escolha.js"></script>
+</body>
+</html>

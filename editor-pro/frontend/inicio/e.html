@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor PRO · Do bruto ao post</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='16' fill='%23050507'/><path d='M12 9l11 7-11 7z' fill='%23e8d9b8'/></svg>">
+<!-- ============================================================
+     LAYOUT E — "Cinema"
+     Um celular 3D flutua no escuro, envolvido por duas fitas de filme
+     (com cenas dos vídeos) e poeira de luz. Letras gigantes e finas dos lados.
+     Depois, capítulos em tela cheia: UM · CORTE, DOIS · COR...
+     Feito com three.js.
+     ============================================================ -->
+<style>
+@font-face { font-family: 'Unbounded'; src: url('/fontes/Unbounded-Light.woff2') format('woff2'); font-weight: 300; font-display: swap; }
+@font-face { font-family: 'Unbounded'; src: url('/fontes/Unbounded-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Manrope'; src: url('/fontes/Manrope-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Mono'; src: url('/fontes/JetBrainsMono.woff2') format('woff2'); font-display: swap; }
+:root { --breu: #050507; --marfim: #e8d9b8; --nevoa: #8d8a84; --brasa: #ff7a3d; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--breu); color: var(--marfim); font: 500 16px/1.6 Manrope, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+:focus-visible { outline: 1px solid var(--marfim); outline-offset: 4px; }
+.topo { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; align-items: center; padding: 22px 34px; mix-blend-mode: difference; }
+.marca { font: 700 15px Unbounded, sans-serif; letter-spacing: .18em; text-decoration: none; display: flex; gap: 10px; align-items: center; }
+.marca i { width: 9px; height: 9px; border-radius: 50%; background: var(--brasa); box-shadow: 0 0 12px var(--brasa); }
+.topo nav { margin: 0 auto; display: flex; gap: 34px; font: 500 11px Mono, monospace; letter-spacing: .2em; }
+.topo nav a { text-decoration: none; }
+.link { font: 300 13px Unbounded, sans-serif; letter-spacing: .12em; text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 3px; }
+
+/* ---------- Herói 3D ---------- */
+.heroi { height: 100vh; position: relative; overflow: hidden; }
+#cena { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gigante { position: absolute; top: 50%; transform: translateY(-50%); font: 300 clamp(54px, 9vw, 150px)/.9 Unbounded, sans-serif; letter-spacing: -.02em; pointer-events: none; }
+.gigante.esq { left: 4vw; } .gigante.dir { right: 4vw; text-align: right; }
+.legenda-heroi { position: absolute; left: 4vw; bottom: 40px; max-width: 300px; font-size: 14px; color: var(--nevoa); }
+.legenda-heroi b { color: var(--marfim); font-weight: 500; }
+.cta-heroi { position: absolute; right: 4vw; bottom: 40px; text-align: right; }
+.btn { display: inline-flex; gap: 14px; align-items: center; font: 700 13px Unbounded, sans-serif; letter-spacing: .14em; text-decoration: none; color: var(--breu); background: var(--marfim); padding: 16px 26px; border-radius: 999px; transition: background .2s, transform .2s; }
+.btn:hover { background: #fff; transform: translateY(-2px); }
+.contador { font: 500 11px Mono, monospace; letter-spacing: .2em; color: var(--nevoa); display: block; margin-bottom: 14px; }
+.sem-3d #cena { display: none; }
+.sem-3d .heroi { background: url('/inicio/midia/resultado.jpg') center / auto 70% no-repeat; }
+
+/* ---------- Capítulos ---------- */
+.capitulo { height: 100vh; position: relative; overflow: hidden; display: grid; align-items: end; }
+.capitulo video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.85) contrast(1.05); transform: scale(1.08); transition: transform 2.4s cubic-bezier(.2, .8, .2, 1); }
+.capitulo.visivel video { transform: scale(1); }
+.capitulo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,5,7,.65) 0%, rgba(5,5,7,.1) 40%, rgba(5,5,7,.92) 100%); }
+.capitulo .conteudo { position: relative; z-index: 1; padding: 0 4vw 7vh; display: grid; grid-template-columns: 1fr 340px; gap: 40px; align-items: end; }
+.capitulo .num { font: 500 12px Mono, monospace; letter-spacing: .3em; color: var(--brasa); }
+.capitulo h2 { font: 300 clamp(70px, 15vw, 250px)/.82 Unbounded, sans-serif; letter-spacing: -.04em; margin: 10px 0 0; opacity: 0; transform: translateY(60px); transition: opacity 1.2s, transform 1.2s cubic-bezier(.2, .8, .2, 1); }
+.capitulo.visivel h2 { opacity: 1; transform: none; }
+.capitulo p { margin: 0; color: #cfc6b4; font-size: 17px; border-left: 1px solid rgba(232,217,184,.35); padding-left: 18px; }
+.capitulo.tela-editor video { object-fit: contain; background: #000; }
+
+.final { min-height: 100vh; display: grid; place-items: center; text-align: center; padding: 80px 24px; background: radial-gradient(60vw 40vw at 50% 60%, rgba(255,122,61,.16), transparent 70%); }
+.final h2 { font: 300 clamp(48px, 8vw, 128px)/.95 Unbounded, sans-serif; letter-spacing: -.03em; margin: 0 0 40px; }
+.final h2 b { font-weight: 700; }
+footer { display: flex; justify-content: space-between; padding: 26px 4vw; font: 500 11px Mono, monospace; letter-spacing: .2em; color: var(--nevoa); flex-wrap: wrap; gap: 12px; }
+
+@media (max-width: 860px) {
+  .gigante { font-size: 44px; top: auto; transform: none; }
+  .gigante.esq { top: 100px; } .gigante.dir { bottom: 150px; }
+  .topo nav { display: none; } .topo .link { margin-left: auto; }
+  .legenda-heroi { display: none; } .cta-heroi { left: 4vw; text-align: center; }
+  .capitulo .conteudo { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .capitulo h2 { opacity: 1; transform: none; } }
+</style>
+<script type="importmap">{ "imports": { "three": "/vendor/three.min.js" } }</script>
+</head>
+<body>
+<header class="topo"><a class="marca" href="#"><i></i>EDITOR PRO</a><nav aria-label="Capítulos"><a href="#um">UM</a><a href="#dois">DOIS</a><a href="#tres">TRÊS</a><a href="#quatro">QUATRO</a></nav><a class="link" href="/editor">ABRIR O EDITOR</a></header>
+<main>
+  <div class="heroi">
+    <canvas id="cena" aria-label="Celular em 3D envolvido por fitas de filme"></canvas>
+    <div class="gigante esq">DO<br>BRUTO</div>
+    <div class="gigante dir">AO<br>POST</div>
+    <p class="legenda-heroi"><b>Editor PRO.</b> Corte, cor, legenda e postagem para Reels, TikTok e Shorts. Tudo em um lugar, tudo em minutos.</p>
+    <div class="cta-heroi"><span class="contador">ROLE PARA O CAPÍTULO UM ↓</span><a class="btn" href="/editor">COMEÇAR →</a></div>
+  </div>
+
+  <section class="capitulo" id="um"><video src="/inicio/midia/passo-montar.mp4" muted loop playsinline preload="none"></video><div class="conteudo"><div><span class="num">CAPÍTULO UM</span><h2>Corte</h2></div><p>Arraste seus vídeos, divida com uma tecla e cole com transições. A linha do tempo cuida do encaixe.</p></div></section>
+  <section class="capitulo" id="dois"><video src="/inicio/midia/reel-aurora.mp4" muted loop playsinline preload="none"></video><div class="conteudo"><div><span class="num">CAPÍTULO DOIS</span><h2>Cor</h2></div><p>Filtros de cinema e ajustes finos. O clima certo para cada cena, num clique.</p></div></section>
+  <section class="capitulo" id="tres"><video src="/inicio/midia/passo-legendas.mp4" muted loop playsinline preload="none"></video><div class="conteudo"><div><span class="num">CAPÍTULO TRÊS</span><h2>Legenda</h2></div><p>A fala vira texto, e a palavra dita acende na hora certa. É o que segura o dedo do público.</p></div></section>
+  <section class="capitulo" id="quatro"><video src="/inicio/midia/reel-bokeh.mp4" muted loop playsinline preload="none"></video><div class="conteudo"><div><span class="num">CAPÍTULO QUATRO</span><h2>Post</h2></div><p>Agende no TikTok, Instagram e YouTube. No modo assistido ou no automático, com o n8n.</p></div></section>
+
+  <section class="final"><div><h2>Sua próxima cena<br><b>começa agora.</b></h2><a class="btn" href="/editor">ABRIR O EDITOR →</a></div></section>
+</main>
+<footer><span>EDITOR PRO · OPEN STUDIO</span><span>FIM.</span></footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three';
+
+// Capítulos: animam e tocam quando aparecem
+const obs = new IntersectionObserver((itens) => itens.forEach((it) => {
+  it.target.classList.toggle('visivel', it.isIntersecting);
+  const v = it.target.querySelector('video');
+  if (v) { if (it.isIntersecting) v.play().catch(() => {}); else v.pause(); }
+}), { threshold: 0.35 });
+document.querySelectorAll('.capitulo').forEach((c) => obs.observe(c));
+
+const canvas = document.getElementById('cena');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch { document.body.classList.add('sem-3d'); }
+if (renderer) iniciar();
+
+function iniciar() {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const cena = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+  camera.position.set(0, 0, 13);
+  const luz = new THREE.PointLight(0xff8a4a, 40, 30); luz.position.set(4, 3, 5); cena.add(luz);
+
+  // Celular: corpo arredondado + tela com o vídeo
+  const W = 2.3, H = 4.8, R = 0.36;
+  const s = new THREE.Shape();
+  s.moveTo(-W / 2 + R, -H / 2); s.lineTo(W / 2 - R, -H / 2); s.quadraticCurveTo(W / 2, -H / 2, W / 2, -H / 2 + R); s.lineTo(W / 2, H / 2 - R);
+  s.quadraticCurveTo(W / 2, H / 2, W / 2 - R, H / 2); s.lineTo(-W / 2 + R, H / 2); s.quadraticCurveTo(-W / 2, H / 2, -W / 2, H / 2 - R); s.lineTo(-W / 2, -H / 2 + R); s.quadraticCurveTo(-W / 2, -H / 2, -W / 2 + R, -H / 2);
+  const corpo = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.22, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.06, bevelSegments: 4, curveSegments: 10 }),
+    new THREE.MeshStandardMaterial({ color: 0x1a1816, metalness: 0.9, roughness: 0.25 }));
+  corpo.position.z = -0.11;
+  const v = document.createElement('video');
+  Object.assign(v, { src: '/inicio/midia/resultado.mp4', muted: true, loop: true, playsInline: true });
+  v.play().catch(() => {});
+  const tv = new THREE.VideoTexture(v); tv.colorSpace = THREE.SRGBColorSpace;
+  const tela = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.16, H - 0.16), new THREE.MeshBasicMaterial({ map: tv, toneMapped: false }));
+  tela.position.z = 0.175;
+  const celular = new THREE.Group(); celular.add(corpo, tela); cena.add(celular);
+
+  // Fita de filme: quadros dos vídeos + furinhos, desenhados num canvas
+  const fotos = ['reel-pordosol', 'resultado', 'reel-bokeh', 'reel-aurora'].map((n) => { const i = new Image(); i.src = `/inicio/midia/${n}.jpg`; return i; });
+  const cf = document.createElement('canvas'); cf.width = 2048; cf.height = 256;
+  const g = cf.getContext('2d');
+  const texFita = new THREE.CanvasTexture(cf); texFita.colorSpace = THREE.SRGBColorSpace; texFita.wrapS = THREE.RepeatWrapping;
+  function pintarFita() {
+    g.fillStyle = '#0d0b09'; g.fillRect(0, 0, 2048, 256);
+    for (let k = 0; k < 8; k++) {
+      const img = fotos[k % 4];
+      g.save(); g.beginPath(); g.rect(k * 256 + 14, 40, 228, 176); g.clip();
+      if (img.complete && img.naturalWidth) { const h = 228 * img.naturalHeight / img.naturalWidth; g.drawImage(img, k * 256 + 14, 128 - h / 2, 228, h); }
+      else { g.fillStyle = '#2a2420'; g.fillRect(k * 256 + 14, 40, 228, 176); }
+      g.restore();
+    }
+    g.fillStyle = '#e8d9b8';
+    for (let x = 8; x < 2048; x += 32) { g.fillRect(x, 12, 16, 16); g.fillRect(x, 228, 16, 16); }
+    texFita.needsUpdate = true;
+  }
+  fotos.forEach((i) => (i.onload = pintarFita)); pintarFita();
+  function fita(raio, altura, voltas, largura, fase) {
+    const seg = 360, pos = [], uv = [], idx = [];
+    for (let i = 0; i <= seg; i++) {
+      const t = i / seg, a = t * voltas * Math.PI * 2 + fase;
+      const y = (t - 0.5) * altura, r = raio * (0.9 + 0.1 * Math.sin(t * Math.PI));
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      pos.push(x, y - largura / 2, z, x, y + largura / 2, z);
+      uv.push(t * voltas * 3, 0, t * voltas * 3, 1);
+      if (i < seg) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: texFita, side: THREE.DoubleSide, roughness: 0.4, metalness: 0.2 }));
+  }
+  const fitaA = fita(2.6, 7.5, 1.6, 0.55, 0); const fitaB = fita(3.1, 6.5, 1.25, 0.45, Math.PI);
+  fitaA.rotation.z = 0.25; fitaB.rotation.z = -0.35;
+  cena.add(fitaA, fitaB);
+
+  // Poeira de luz
+  const n = 900, p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const r = 3 + Math.random() * 9, a = Math.random() * Math.PI * 2; p.set([Math.cos(a) * r, (Math.random() - 0.5) * 12, Math.sin(a) * r - 2], i * 3); }
+  const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const poeira = new THREE.Points(gp, new THREE.PointsMaterial({ color: 0xffc98a, size: 0.035, transparent: true, opacity: 0.8, depthWrite: false }));
+  cena.add(poeira);
+
+  // Mouse mexe de leve a cena; rolar afasta e gira o celular
+  const mouse = { x: 0, y: 0 };
+  addEventListener('pointermove', (e) => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; });
+  function redimensionar() { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.position.z = w < 860 ? 17 : 13; camera.updateProjectionMatrix(); }
+  addEventListener('resize', redimensionar); redimensionar();
+  let visivel = true;
+  new IntersectionObserver(([e]) => { visivel = e.isIntersecting; }).observe(canvas);
+  const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const relogio = new THREE.Clock();
+  (function quadro() {
+    requestAnimationFrame(quadro);
+    if (!visivel) return;
+    const t = reduz ? 0 : relogio.getElapsedTime();
+    const rol = Math.min(1, scrollY / innerHeight);
+    celular.rotation.y = Math.sin(t * 0.4) * 0.35 + mouse.x * 0.5 + rol * 1.2;
+    celular.rotation.x = Math.sin(t * 0.3) * 0.08 + mouse.y * 0.25;
+    celular.position.y = Math.sin(t * 0.8) * 0.12;
+    fitaA.rotation.y = t * 0.22; fitaB.rotation.y = -t * 0.16;
+    poeira.rotation.y = t * 0.02; poeira.position.y = Math.sin(t * 0.2) * 0.3;
+    camera.position.y = rol * 1.5; camera.lookAt(0, rol * 0.6, 0);
+    renderer.render(cena, camera);
+  })();
+}
+</script>
+<script src="/inicio/escolha.js"></script>
+</body>
+</html>

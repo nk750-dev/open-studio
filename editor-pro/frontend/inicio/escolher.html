@@ -17,7 +17,7 @@ body { margin: 0; min-height: 100vh; background: #f4f5f7; color: #15171c; font: 
 .envolve { width: min(1200px, 100% - 40px); margin: 0 auto; padding: 56px 0 70px; }
 h1 { font: 800 clamp(34px, 4.4vw, 56px)/1.05 Bricolage, sans-serif; letter-spacing: -0.03em; margin: 0 0 10px; }
 .sub { color: #5b6170; margin: 0 0 40px; max-width: 40em; }
-.opcoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 22px; }
 .opcao { display: block; text-decoration: none; color: inherit; background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 1px 0 rgba(0,0,0,.05), 0 14px 34px rgba(20,24,35,.1); transition: transform .18s, box-shadow .18s; }
 .opcao:hover, .opcao:focus-visible { transform: translateY(-4px); box-shadow: 0 22px 50px rgba(20,24,35,.18); outline: none; }
 .opcao img { display: block; width: 100%; aspect-ratio: 16/11; object-fit: cover; object-position: top; background: #ddd; }
@@ -34,11 +34,15 @@ h1 { font: 800 clamp(34px, 4.4vw, 56px)/1.05 Bricolage, sans-serif; letter-spaci
 <body>
 <div class="envolve">
   <h1>Qual entrada combina com o Editor PRO?</h1>
-  <p class="sub">Três caminhos bem diferentes para a primeira tela do produto. Abra cada um, role até o fim e veja qual tem a sua cara. Os vídeos são gravações reais do editor.</p>
+  <p class="sub">Sete caminhos bem diferentes para a primeira tela do produto. Abra cada um, role até o fim e veja qual tem a sua cara. Os vídeos são gravações reais do editor.</p>
   <div class="opcoes">
     <a class="opcao" href="/inicio/a"><img src="/inicio/midia/previa-a.jpg" alt="Prévia do layout A"><div><span class="letra">LAYOUT A</span><h2>Ilha de Edição</h2><p>Escuro e cinematográfico. A linha do tempo do vídeo de exemplo se monta sozinha e anda junto com ele.</p><span class="ver">Ver layout A →</span></div></a>
     <a class="opcao" href="/inicio/b"><img src="/inicio/midia/previa-b.jpg" alt="Prévia do layout B"><div><span class="letra">LAYOUT B</span><h2>Storyboard</h2><p>Claro e feito à mão. Os passos viram cartões colados com fita, com recados de caneta e marca-texto.</p><span class="ver">Ver layout B →</span></div></a>
     <a class="opcao" href="/inicio/c"><img src="/inicio/midia/previa-c.jpg" alt="Prévia do layout C"><div><span class="letra">LAYOUT C</span><h2>Feed</h2><p>Imersivo e vibrante. Um celular passa Reels sozinho e, ao rolar a página, se abre e vira o editor.</p><span class="ver">Ver layout C →</span></div></a>
+    <a class="opcao" href="/inicio/d"><img src="/inicio/midia/previa-d.jpg" alt="Prévia do layout D"><div><span class="letra">LAYOUT D · 3D</span><h2>Obra</h2><p>Um guindaste 3D monta o seu Reel camada por camada enquanto você rola. No fim, a obra vira um celular.</p><span class="ver">Ver layout D →</span></div></a>
+    <a class="opcao" href="/inicio/e"><img src="/inicio/midia/previa-e.jpg" alt="Prévia do layout E"><div><span class="letra">LAYOUT E · 3D</span><h2>Cinema</h2><p>Celular flutuando no escuro, fitas de filme girando e capítulos de tela cheia. Premium e dramático.</p><span class="ver">Ver layout E →</span></div></a>
+    <a class="opcao" href="/inicio/f"><img src="/inicio/midia/previa-f.jpg" alt="Prévia do layout F"><div><span class="letra">LAYOUT F</span><h2>Fita VHS</h2><p>Nostalgia anos 90: TV de tubo com chiado ao trocar de canal e passos em etiquetas de fita.</p><span class="ver">Ver layout F →</span></div></a>
+    <a class="opcao" href="/inicio/g"><img src="/inicio/midia/previa-g.jpg" alt="Prévia do layout G"><div><span class="letra">LAYOUT G</span><h2>Tipografia Viva</h2><p>Suíço e brutalista: o vídeo toca dentro de letras gigantes e os passos deslizam para o lado.</p><span class="ver">Ver layout G →</span></div></a>
   </div>
   <p class="rodape">Quer ir direto para a ferramenta? <a href="/editor">Abrir o editor</a></p>
 </div>
