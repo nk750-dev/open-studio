@@ -192,3 +192,34 @@ details.tabela summary { display: inline-block; background: rgba(255,255,255,.05
 .rosca svg:hover .fatia { opacity: .45; } .rosca svg .fatia:hover { opacity: 1; }
 
 @media (max-width: 860px) { .lateral { inset: 10px auto 10px 10px; } .abrir-menu { border-radius: 50%; } }
+
+/* ============================================================
+   MOVIMENTO FLUIDO (v3)
+   ============================================================ */
+:root { --suave: cubic-bezier(.22, 1, .36, 1); }
+.entrar > * { animation: subir .7s var(--suave) both; }
+.entrar > *:nth-child(2) { animation-delay: .06s; } .entrar > *:nth-child(3) { animation-delay: .12s; } .entrar > *:nth-child(4) { animation-delay: .18s; }
+.kpi, .cartao { animation: subir .7s var(--suave) both; }
+.kpi:nth-child(2) { animation-delay: .05s; } .kpi:nth-child(3) { animation-delay: .1s; } .kpi:nth-child(4) { animation-delay: .15s; } .kpi:nth-child(5) { animation-delay: .2s; } .kpi:nth-child(6) { animation-delay: .25s; }
+.grade .cartao:nth-child(1) { animation-delay: .15s; } .grade .cartao:nth-child(2) { animation-delay: .22s; } .grade .cartao:nth-child(3) { animation-delay: .29s; }
+.grade .cartao:nth-child(4) { animation-delay: .36s; } .grade .cartao:nth-child(5) { animation-delay: .43s; } .grade .cartao:nth-child(n+6) { animation-delay: .5s; }
+@keyframes subir { from { opacity: 0; transform: translateY(16px); } }
+/* Luz que segue o mouse dentro dos cartões */
+.cartao, .kpi { --mx: 50%; --my: -40%; transition: transform .4s var(--suave), border-color .3s, box-shadow .4s; }
+.cartao::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(420px circle at var(--mx) var(--my), rgba(255, 138, 61, .08), transparent 45%); opacity: 0; transition: opacity .3s; }
+.cartao { position: relative; }
+.cartao:hover::before { opacity: 1; }
+.cartao:hover, .kpi:hover { border-color: rgba(255,255,255,.12) !important; transform: translateY(-2px); box-shadow: 0 30px 50px -30px rgba(0,0,0,.95); }
+.item, .nota, .btn, .destaque-editor { transition: background .25s, color .2s, transform .3s var(--suave), box-shadow .3s; }
+.item:hover svg { transform: translateX(2px); } .item svg { transition: transform .3s var(--suave); }
+/* Gráficos se desenhando */
+.desenhar { stroke-dasharray: var(--comp); stroke-dashoffset: var(--comp); animation: tracar 1.4s var(--suave) .3s forwards; }
+@keyframes tracar { to { stroke-dashoffset: 0; } }
+.crescer { transform-box: fill-box; transform-origin: bottom; animation: crescer .9s var(--suave) both; }
+@keyframes crescer { from { transform: scaleY(0); } }
+.fatia { animation: aparecerFatia .9s var(--suave) both; }
+@keyframes aparecerFatia { from { opacity: 0; } }
+/* Troca suave entre Painel e ferramentas */
+#tela-ferramenta:not([hidden]) { animation: subir .5s var(--suave) both; }
+#quadro { box-shadow: 0 30px 60px -30px rgba(0,0,0,.9); }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } .desenhar { stroke-dashoffset: 0; } }

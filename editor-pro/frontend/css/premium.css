@@ -1,0 +1,79 @@
+/* ============================================================
+   premium.css — Camada visual "plataforma premium" do Editor PRO
+   Carregada DEPOIS do estilo.css: só muda a aparência (nada de lógica).
+   Linguagem única do produto: fundo profundo com brilho, painéis de vidro
+   flutuantes, cantos suaves, pílulas com degradê e movimento fluido.
+   ============================================================ */
+:root {
+  --carvao: #0b0d12;
+  --painel: rgba(24, 27, 35, .72);
+  --painel-2: rgba(255, 255, 255, .055);
+  --linha: rgba(255, 255, 255, .07);
+  --ambar: #ff7a3d;
+  --ambar-escuro: rgba(255, 122, 61, .16);
+  --raio: 12px;
+  --degrade: linear-gradient(135deg, #ff4a1c 0%, #ff8a3d 100%);
+  --suave: cubic-bezier(.22, 1, .36, 1);
+}
+html, body {
+  background:
+    radial-gradient(1100px 600px at 90% -20%, rgba(255, 74, 28, .14), transparent 60%),
+    radial-gradient(900px 600px at -10% 120%, rgba(109, 124, 255, .12), transparent 60%),
+    var(--carvao);
+}
+::selection { background: rgba(255, 122, 61, .35); }
+* { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.14) transparent; }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
+
+/* Barra de cima: vidro */
+.topo { background: rgba(11, 13, 18, .6); backdrop-filter: blur(16px); border-bottom: 1px solid var(--linha); }
+.marca-simbolo { border-radius: 50%; box-shadow: 0 0 0 4px rgba(255, 74, 28, .18); }
+
+/* Painéis flutuantes com respiro entre eles */
+.estudio { gap: 10px; padding: 10px; }
+.painel, .linha-tempo {
+  border: 1px solid var(--linha) !important; border-radius: 20px;
+  background: linear-gradient(170deg, rgba(30, 34, 44, .78), rgba(20, 23, 30, .78));
+  backdrop-filter: blur(14px);
+  box-shadow: 0 24px 50px -30px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255,255,255,.04);
+}
+.abas { border-bottom-color: var(--linha); }
+
+/* Botões em pílula */
+.btn, .btn-icone, .chip, .sel-formato, select { border-radius: 999px !important; transition: transform .25s var(--suave), background .2s, box-shadow .25s, border-color .2s; }
+.btn:hover, .chip:hover { transform: translateY(-1px); }
+.btn:active, .chip:active { transform: translateY(0) scale(.98); }
+.btn-principal { background: var(--degrade) !important; color: #fff !important; border: 0 !important; box-shadow: 0 10px 24px -12px rgba(255, 74, 28, .85); }
+.btn-principal:hover { box-shadow: 0 14px 30px -12px rgba(255, 74, 28, 1); filter: brightness(1.06); }
+.chip.ativo { background: rgba(255, 122, 61, .16) !important; border-color: rgba(255, 122, 61, .55) !important; color: #fff !important; }
+.btn-play { background: var(--degrade) !important; box-shadow: 0 10px 26px -10px rgba(255, 74, 28, .9); }
+
+/* Campos */
+input:not([type=range]):not([type=checkbox]):not([type=color]), textarea {
+  border-radius: 12px !important; background: rgba(255,255,255,.045) !important; border-color: var(--linha) !important;
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+input:focus, textarea:focus, select:focus { outline: none; border-color: rgba(255, 122, 61, .7) !important; box-shadow: 0 0 0 4px rgba(255, 122, 61, .14); }
+
+/* Mídias e cartões */
+.midia, .modelo-texto, .opcao-grande, .envio, .pronto { border-radius: 16px !important; transition: transform .3s var(--suave), box-shadow .3s, border-color .2s; }
+.midia:hover, .modelo-texto:hover, .opcao-grande:hover, .pronto:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -18px rgba(0,0,0,.9); }
+.opcao-grande.ativa { background: rgba(255, 122, 61, .12) !important; border-color: rgba(255, 122, 61, .6) !important; }
+.midia-capa { border-radius: 14px 14px 0 0; }
+
+/* Palco do vídeo */
+.tela-moldura { border-radius: 14px; box-shadow: 0 30px 60px -25px rgba(0,0,0,.95), 0 0 0 1px rgba(255,255,255,.06); }
+
+/* Janelas (modais) de vidro com entrada suave */
+.fundo-modal { background: rgba(5, 6, 9, .6); backdrop-filter: blur(10px); animation: aparecer .3s ease both; }
+.modal { border-radius: 26px !important; background: linear-gradient(170deg, rgba(31, 35, 45, .94), rgba(20, 23, 30, .96)) !important; border: 1px solid rgba(255,255,255,.08) !important; animation: subirModal .45s var(--suave) both; }
+.modal h2 { letter-spacing: -.02em; }
+@keyframes aparecer { from { opacity: 0; } }
+@keyframes subirModal { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+
+/* Avisos */
+.toast { border-radius: 999px !important; padding: 11px 20px !important; background: rgba(243, 238, 229, .96) !important; backdrop-filter: blur(8px); animation: subirModal .4s var(--suave) both !important; }
+.toast.erro { background: var(--erro) !important; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

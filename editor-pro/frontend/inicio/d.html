@@ -33,6 +33,10 @@ a { color: inherit; }
 .topo .placa { margin-left: auto; font: 500 12px Mono, monospace; letter-spacing: .1em; color: var(--cinza); }
 .btn { display: inline-flex; align-items: center; gap: 10px; background: var(--laranja); color: #fff; text-decoration: none; font: 400 22px Bebas, sans-serif; letter-spacing: .06em; padding: 12px 22px 10px; transition: background .15s; }
 .btn:hover { background: var(--tinta); }
+/* Acabamento premium: pílulas com degradê, topo de vidro, movimento suave */
+.btn { border-radius: 999px; background: linear-gradient(135deg, #ff4a1c, #ff8a3d); box-shadow: 0 12px 30px -12px rgba(255, 74, 28, .9); transition: transform .3s cubic-bezier(.22,1,.36,1), box-shadow .3s, filter .2s; }
+.btn:hover { background: linear-gradient(135deg, #ff4a1c, #ff8a3d); transform: translateY(-2px); filter: brightness(1.07); box-shadow: 0 18px 36px -12px rgba(255, 74, 28, 1); }
+.topo { background: linear-gradient(rgba(10, 11, 14, .55), rgba(10, 11, 14, 0)); backdrop-filter: blur(6px); }
 .btn-pequeno { font-size: 18px; padding: 9px 16px 7px; }
 
 /* ---------- A história (rolagem + cena 3D presa na tela) ---------- */

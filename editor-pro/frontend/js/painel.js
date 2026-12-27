@@ -185,6 +185,31 @@ function rosca(alvo, itens) {
   });
 }
 
+// ---------- Movimento: números contando e luz seguindo o mouse ----------
+const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function contar() {
+  document.querySelectorAll('.kpi b').forEach((b) => {
+    const fim = Number(b.textContent);
+    if (!Number.isFinite(fim) || fim === 0 || semMovimento) return;
+    const t0 = performance.now(), dur = 900;
+    const passo = (t) => { const p = Math.min(1, (t - t0) / dur); b.textContent = Math.round(fim * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(passo); };
+    requestAnimationFrame(passo);
+  });
+}
+document.addEventListener('pointermove', (ev) => {
+  const c = ev.target.closest?.('.cartao');
+  if (!c) return;
+  const r = c.getBoundingClientRect();
+  c.style.setProperty('--mx', `${ev.clientX - r.left}px`);
+  c.style.setProperty('--my', `${ev.clientY - r.top}px`);
+});
+// Depois que o SVG entra na página: linhas se desenham, barras crescem
+function animarGraficos() {
+  if (semMovimento) return;
+  document.querySelectorAll('.grafico path[stroke-width="2.5"]').forEach((p) => { p.style.setProperty('--comp', p.getTotalLength()); p.classList.add('desenhar'); });
+  document.querySelectorAll('#g-posts .coluna rect:not(.realce):not(.alvo)').forEach((r, i) => { r.classList.add('crescer'); r.style.animationDelay = `${0.25 + Math.floor(i / 3) * 0.03}s`; });
+}
+
 // ---------- Painel ----------
 const quando = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); };
 async function carregarPainel() {
@@ -202,6 +227,7 @@ async function carregarPainel() {
     tile(k.publicados, 'Publicados', k.erros ? `${k.erros} com erro` : ''), tile(k.contas, 'Contas conectadas'),
     tile(k.cliques, 'Cliques afiliados', k.cliques === null ? 'Open Studio desligado' : ''),
   ].join('');
+  contar();
 
   const series = SERIES.map((s) => ({ ...s, valores: d.series.postsPorDia[s.chave] || d.dias.map(() => 0) }));
   $('legenda-posts').innerHTML = series.map((s) => `<span><i style="background:${s.cor}"></i>${s.nome}</span>`).join('');
@@ -225,6 +251,7 @@ async function carregarPainel() {
   const aviso = $('aviso-os');
   aviso.hidden = d.openStudio.online;
   aviso.innerHTML = `O Open Studio (minerar, cortes, agendador, afiliados) está desligado, então os números dele não aparecem. Ligue tudo junto com <code>cd ~/open-studio && npm run tudo</code>.`;
+  animarGraficos();
   window.__painel = d; // útil para testes
 }
 

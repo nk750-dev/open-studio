@@ -948,3 +948,30 @@ a.aviso { color: inherit; }
 /* Aberto dentro do Painel do Editor PRO: sem menu lateral, conteúdo ocupa tudo */
 .embutido .sidebar, .embutido .abrir-menu { display: none !important; }
 .embutido main { margin-left: 0; padding: 28px 32px 60px; max-width: none; }
+
+/* ============================================================
+   ACABAMENTO PREMIUM (mesma linguagem do Editor PRO e do Painel)
+   Fundo profundo com brilho, cartões de vidro, pílulas com degradê.
+   ============================================================ */
+:root {
+  --tinta: #0b0d12; --grafite: rgba(26, 29, 38, .78); --grafite-2: rgba(255, 255, 255, .06);
+  --costura: rgba(255, 255, 255, .07); --brasa: #ff6a2c; --brasa-suave: rgba(255, 106, 44, .14);
+  --raio: 22px; --raio-p: 14px;
+}
+body {
+  background:
+    radial-gradient(1100px 600px at 90% -20%, rgba(255, 74, 28, .13), transparent 60%),
+    radial-gradient(900px 600px at -10% 120%, rgba(51, 140, 237, .09), transparent 60%),
+    #0b0d12;
+  background-attachment: fixed;
+}
+.embutido body { background: transparent; }
+.painel, .cartao { background: linear-gradient(170deg, rgba(31, 35, 45, .82), rgba(21, 24, 31, .82)); backdrop-filter: blur(12px); box-shadow: 0 24px 50px -32px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.04); }
+.cartao:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.12); }
+.btn { border-radius: 999px; transition: transform .3s cubic-bezier(.22,1,.36,1), box-shadow .3s, filter .2s, background .2s; }
+.btn:hover { transform: translateY(-1px); }
+.btn:not(.sec):not(.fantasma) { background: linear-gradient(135deg, #ff4a1c, #ff8a3d); border: 0; color: #fff; box-shadow: 0 10px 24px -12px rgba(255, 74, 28, .85); }
+input, select, textarea { border-radius: 12px; }
+input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px rgba(255, 106, 44, .14); }
+.abas { border-radius: 999px; }
+.sidebar { background: rgba(14, 16, 21, .8); backdrop-filter: blur(16px); }
