@@ -241,11 +241,11 @@ async function trocarTokenLongoMeta(app, token) {
 // No painel do app (Instagram → Configuração da API → "Gerar tokens de acesso"), o botão
 // "Gerar token" entrega um token de 60 dias. Colando aqui, a conta fica conectada sem
 // precisar de túnel nem de endereço de retorno.
-export async function conectarInstagramComToken(token) {
+export async function conectarInstagramComToken(token, igIdInformado = '') {
   const tk = String(token || '').trim().replace(/\s+/g, '');
   if (!tk) throw Object.assign(new Error('Cole o token gerado no painel da Meta.'), { status: 400 });
   if (!/^[A-Za-z0-9_\-|.]{40,}$/.test(tk)) throw Object.assign(new Error('Isso não parece um token. Copie o texto inteiro que o "Gerar token" mostrou.'), { status: 400 });
-  if (/^EAA/.test(tk)) return conectarComTokenMeta(tk);
+  if (/^EAA/.test(tk)) return conectarComTokenMeta(tk, String(igIdInformado || '').replace(/\D/g, ''));
   const ig = `${url('instagramGraph')}/${VERSAO_GRAPH}`;
   let eu;
   try { ({ dados: eu } = await pedir(`${ig}/me?fields=user_id,username&access_token=${encodeURIComponent(tk)}`, {}, 'Instagram')); } catch (e) {
@@ -264,18 +264,35 @@ export async function conectarInstagramComToken(token) {
 
 // Token "EAA…" (login unificado / Login do Facebook): fala com graph.facebook.com.
 // Pode ser da própria conta do Instagram ou de um usuário com Páginas ligadas a contas Instagram.
-async function conectarComTokenMeta(tk) {
-  const tentar = async (caminho) => (await pedir(`${graph()}/${caminho}${caminho.includes('?') ? '&' : '?'}access_token=${encodeURIComponent(tk)}`, {}, 'Meta')).dados;
-  let eu;
-  try { eu = await tentar('me?fields=id,name,username'); } catch (e) {
+async function conectarComTokenMeta(tk, igIdInformado) {
+  const tentar = async (caminho, base = graph()) => (await pedir(`${base}/${caminho}${caminho.includes('?') ? '&' : '?'}access_token=${encodeURIComponent(tk)}`, {}, 'Meta')).dados;
+  // 1) O token vale? (só id e nome: "username" não existe para usuário do Facebook)
+  try { await tentar('me?fields=id,name'); } catch (e) {
     throw Object.assign(new Error(`A Meta recusou o token (${e.message.replace(/^Meta respondeu: /, '')}). Gere um novo e cole de novo.`), { status: 400 });
   }
-  let igs = eu.username ? [{ id: eu.id, username: eu.username }] : [];
+  // 2) Procura a conta do Instagram por vários caminhos, do mais direto ao mais amplo
+  let igs = [];
+  if (igIdInformado) {
+    const ig = await tentar(`${igIdInformado}?fields=id,username`).catch(() => null);
+    if (ig?.username) igs = [ig];
+  }
   if (!igs.length) {
     const paginas = await tentar('me/accounts?fields=name,instagram_business_account{id,username}').catch(() => ({ data: [] }));
     igs = (paginas.data || []).filter((pg) => pg.instagram_business_account?.username).map((pg) => pg.instagram_business_account);
   }
-  if (!igs.length) throw Object.assign(new Error('Esse token não dá acesso a nenhuma conta do Instagram profissional. Confira se a conta é Profissional e se você permitiu o acesso ao gerar o token.'), { status: 400 });
+  if (!igs.length) {
+    const empresas = await tentar('me/businesses?fields=instagram_business_accounts{id,username}').catch(() => ({ data: [] }));
+    igs = (empresas.data || []).flatMap((b) => b.instagram_business_accounts?.data || []).filter((ig) => ig.username);
+  }
+  if (!igs.length) {
+    const ig = await tentar(`${VERSAO_GRAPH}/me?fields=user_id,username`, url('instagramGraph')).catch(() => null);
+    if (ig?.username) igs = [{ id: ig.user_id || ig.id, username: ig.username }];
+  }
+  if (!igs.length) {
+    throw Object.assign(new Error(igIdInformado
+      ? `O token não dá acesso à conta ${igIdInformado}. Ao gerar o token, permita todas as opções e confira se a conta é Profissional.`
+      : 'Não achei a conta do Instagram por esse token. Cole também o número da conta (aparece no painel da Meta embaixo do nome, ex.: 17841…) no campo "Número da conta" e tente de novo.'), { status: 400 });
+  }
   // Se o app (Client ID + secret) estiver salvo, troca por um token de 60 dias; senão guarda como veio
   let final = { token: tk, expiraEm: Date.now() + 55 * 86400000 };
   const app = lerApps().instagram;

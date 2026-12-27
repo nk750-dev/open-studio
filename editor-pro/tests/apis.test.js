@@ -41,10 +41,15 @@ const sim = http.createServer((req, res) => {
     if (p === '/instagramGraph/access_token') return json({ access_token: 'igl-longo', expires_in: 5184000 });
     if (p === '/instagramGraph/v21.0/me' && r.q.access_token === 'IGAAtokendopainel'.padEnd(60, 'x')) return json({ user_id: '1784147302', username: 'goujoanime_' });
     if (p === '/instagramGraph/v21.0/me' && String(r.q.access_token).startsWith('IGAAruim')) return json({ error: { message: 'Invalid OAuth access token' } }, 400);
+    if (p === '/instagramGraph/v21.0/me' && String(r.q.access_token).startsWith('EAA')) return json({ error: { message: 'Invalid OAuth access token' } }, 400);
     if (p === '/instagramGraph/v21.0/me') { contadorMe++; return json(contadorMe === 1 ? { user_id: '1784', username: 'meu.perfil' } : { user_id: '2001', username: 'outro.perfil' }); }
     // Meta / Instagram
     if (p === '/graph/v21.0/oauth/access_token') return json({ access_token: r.q.grant_type === 'fb_exchange_token' ? 'ig-longo' : 'ig-curto', expires_in: 5184000 });
-    if (p === '/graph/v21.0/me' && String(r.q.access_token).startsWith('EAAconta')) return json({ id: '17841473020093363', username: 'goujoanime_' });
+    if (p === '/graph/v21.0/me' && String(r.q.access_token).startsWith('EAAconta')) return String(r.q.fields).includes('username') ? json({ error: { message: '(#12) username field is deprecated' } }, 400) : json({ id: '42', name: 'Fulano' });
+    if (/^\/graph\/v21\.0\/me\/(accounts|businesses)$/.test(p) && /^EAA(conta|empresa)/.test(String(r.q.access_token)) && !(p.endsWith('businesses') && String(r.q.access_token).startsWith('EAAempresa'))) return json({ data: [] });
+    if (p === '/graph/v21.0/17841473020093363' && String(r.q.access_token).startsWith('EAAconta')) return json({ id: '17841473020093363', username: 'goujoanime_' });
+    if (p === '/graph/v21.0/me/businesses' && String(r.q.access_token).startsWith('EAAempresa')) return json({ data: [{ instagram_business_accounts: { data: [{ id: '777', username: 'perfil.empresa' }] } }] });
+    if (p === '/graph/v21.0/me' && String(r.q.access_token).startsWith('EAAempresa')) return json({ id: '43', name: 'Ciclana' });
     if (p === '/graph/v21.0/me' && String(r.q.access_token).startsWith('EAApagina')) return json({ id: '99', name: 'Fulano' });
     if (p === '/graph/v21.0/me/accounts' && String(r.q.access_token).startsWith('EAApagina')) return json({ data: [{ name: 'Página', instagram_business_account: { id: '555', username: 'perfil.da.pagina' } }, { name: 'Sem IG' }] });
     if (p === '/graph/v21.0/me' && String(r.q.access_token).startsWith('EAAruim')) return json({ error: { message: 'Invalid OAuth access token' } }, 400);
@@ -341,7 +346,9 @@ test('Instagram: conectar colando o token do painel da Meta', async () => {
   assert.equal(conta.metodo, 'instagram');
   assert.ok(conta.expiraEm > Date.now() + 50 * 86400000);
   // Token do login unificado (EAA…) da própria conta do Instagram
-  const r2 = await api('/api/contas/instagram/token', 'POST', { token: 'EAAconta'.padEnd(60, 'x') });
+  const semNumero = await api('/api/contas/instagram/token', 'POST', { token: 'EAAconta'.padEnd(60, 'x') });
+  assert.match(semNumero.dados.erro, /número da conta/);
+  const r2 = await api('/api/contas/instagram/token', 'POST', { token: 'EAAconta'.padEnd(60, 'x'), igId: ' 17841473020093363 ' });
   assert.equal(r2.dados.nome, '@goujoanime_', JSON.stringify(r2.dados));
   const c2 = contas.buscarConta('instagram-17841473020093363');
   assert.equal(c2.metodo, 'facebook');
@@ -349,6 +356,7 @@ test('Instagram: conectar colando o token do painel da Meta', async () => {
   // Token EAA de usuário com Página ligada ao Instagram
   assert.equal((await api('/api/contas/instagram/token', 'POST', { token: 'EAApagina'.padEnd(60, 'x') })).dados.nome, '@perfil.da.pagina');
   assert.match((await api('/api/contas/instagram/token', 'POST', { token: 'EAAruim'.padEnd(60, 'x') })).dados.erro, /recusou/);
+  assert.equal((await api('/api/contas/instagram/token', 'POST', { token: 'EAAempresa'.padEnd(60, 'x') })).dados.nome, '@perfil.empresa');
   assert.match((await api('/api/contas/instagram/token', 'POST', { token: 'IGAAruim'.padEnd(60, 'x') })).dados.erro, /recusou/);
   assert.match((await api('/api/contas/instagram/token', 'POST', { token: 'abc' })).dados.erro, /não parece/);
 });

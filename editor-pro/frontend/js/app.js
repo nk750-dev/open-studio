@@ -695,17 +695,19 @@ async function janelaConfig() {
     let porToken = null;
     if (rede === 'instagram') {
       const campoToken = el('input', { type: 'password', placeholder: 'Cole aqui o token (começa com IG… ou EAA…)', autocomplete: 'off' });
+      const campoIg = el('input', { type: 'text', inputmode: 'numeric', placeholder: 'Número da conta (opcional, ex.: 17841…)', autocomplete: 'off' });
       const botaoToken = el('button', { class: 'btn btn-principal', type: 'button', onclick: async () => {
         botaoToken.disabled = true;
         try {
-          const r = await api('/api/contas/instagram/token', { metodo: 'POST', corpo: { token: campoToken.value } });
+          const r = await api('/api/contas/instagram/token', { metodo: 'POST', corpo: { token: campoToken.value, igId: campoIg.value } });
           toast(`${r.nome} conectado!`); fechar(); janelaConfig();
         } catch (e) { toast(e.message, true); botaoToken.disabled = false; }
       } }, 'Conectar com token');
       porToken = el('div', { class: 'campo caixa-token' },
         el('label', {}, 'Jeito mais fácil: token do painel da Meta'),
         el('p', { class: 'dica' }, 'No painel do app: Instagram → Configuração da API → "2. Gerar tokens de acesso" → Gerar token ao lado da sua conta. Copie e cole aqui.'),
-        el('div', { class: 'linha-campos' }, campoToken, botaoToken));
+        el('div', { class: 'linha-campos' }, campoToken, botaoToken),
+        el('div', { style: { marginTop: '8px' } }, campoIg));
     }
     return el('details', { class: 'rede-caixa', open: !c.conectado && !c.configurado ? false : undefined },
       el('summary', {}, el('b', {}, c.nome), el('span', { class: c.conectado ? 'ok' : '' }, c.conectado ? ` · ${c.contas.length} ${c.contas.length === 1 ? 'conta' : 'contas'}` : c.configurado ? ' · app salvo, falta conectar' : ' · não configurado')),
