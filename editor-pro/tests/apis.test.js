@@ -39,6 +39,8 @@ const sim = http.createServer((req, res) => {
     // Instagram (Login do Instagram, sem Página)
     if (p === '/instagramApi/oauth/access_token') return json({ access_token: 'igl-curto', user_id: 999 });
     if (p === '/instagramGraph/access_token') return json({ access_token: 'igl-longo', expires_in: 5184000 });
+    if (p === '/instagramGraph/v21.0/me' && r.q.access_token === 'IGAAtokendopainel'.padEnd(60, 'x')) return json({ user_id: '1784147302', username: 'goujoanime_' });
+    if (p === '/instagramGraph/v21.0/me' && String(r.q.access_token).startsWith('IGAAruim')) return json({ error: { message: 'Invalid OAuth access token' } }, 400);
     if (p === '/instagramGraph/v21.0/me') { contadorMe++; return json(contadorMe === 1 ? { user_id: '1784', username: 'meu.perfil' } : { user_id: '2001', username: 'outro.perfil' }); }
     // Meta / Instagram
     if (p === '/graph/v21.0/oauth/access_token') return json({ access_token: r.q.grant_type === 'fb_exchange_token' ? 'ig-longo' : 'ig-curto', expires_in: 5184000 });
@@ -324,4 +326,17 @@ test('Instagram: lista os posts do próprio perfil e baixa para a biblioteca (ca
   assert.ok(nomes.includes('meu-perfil-2026-12-10-902-1.jpg'));
   const semConta = await api('/api/instagram/posts?conta=tiktok-oid');
   assert.equal(semConta.status, 400);
+});
+
+test('Instagram: conectar colando o token do painel da Meta', async () => {
+  const token = 'IGAAtokendopainel'.padEnd(60, 'x');
+  const r = await api('/api/contas/instagram/token', 'POST', { token: `  ${token}\n` });
+  assert.equal(r.status, 200, JSON.stringify(r.dados));
+  assert.equal(r.dados.nome, '@goujoanime_');
+  const conta = contas.buscarConta('instagram-1784147302');
+  assert.equal(conta.metodo, 'instagram');
+  assert.ok(conta.expiraEm > Date.now() + 50 * 86400000);
+  assert.match((await api('/api/contas/instagram/token', 'POST', { token: 'EAAabc'.padEnd(60, 'x') })).dados.erro, /token do Facebook/);
+  assert.match((await api('/api/contas/instagram/token', 'POST', { token: 'IGAAruim'.padEnd(60, 'x') })).dados.erro, /recusou/);
+  assert.match((await api('/api/contas/instagram/token', 'POST', { token: 'abc' })).dados.erro, /não parece/);
 });

@@ -237,6 +237,31 @@ async function trocarTokenLongoMeta(app, token) {
 }
 
 // ---------- 3) Token sempre válido (renova sozinho quando vai vencer) ----------
+// ---------- Conectar o Instagram colando o token do painel da Meta ----------
+// No painel do app (Instagram → Configuração da API → "Gerar tokens de acesso"), o botão
+// "Gerar token" entrega um token de 60 dias. Colando aqui, a conta fica conectada sem
+// precisar de túnel nem de endereço de retorno.
+export async function conectarInstagramComToken(token) {
+  const tk = String(token || '').trim().replace(/\s+/g, '');
+  if (!tk) throw Object.assign(new Error('Cole o token gerado no painel da Meta.'), { status: 400 });
+  if (/^EAA/.test(tk)) throw Object.assign(new Error('Esse é um token do Facebook (começa com EAA). Use o "Gerar token" da seção do Instagram: o token certo começa com IG.'), { status: 400 });
+  if (!/^[A-Za-z0-9_\-|.]{40,}$/.test(tk)) throw Object.assign(new Error('Isso não parece um token. Copie o texto inteiro que o "Gerar token" mostrou.'), { status: 400 });
+  const ig = `${url('instagramGraph')}/${VERSAO_GRAPH}`;
+  let eu;
+  try { ({ dados: eu } = await pedir(`${ig}/me?fields=user_id,username&access_token=${encodeURIComponent(tk)}`, {}, 'Instagram')); } catch (e) {
+    throw Object.assign(new Error(`O Instagram recusou o token (${e.message.replace(/^Instagram respondeu: /, '')}). Gere um novo e cole de novo.`), { status: 400 });
+  }
+  const igId = String(eu.user_id || eu.id);
+  // Tenta já renovar (o Instagram só deixa depois de 24 h; se não der, guarda como está: 60 dias)
+  let final = { token: tk, expiraEm: Date.now() + 59 * 86400000 };
+  try {
+    const { dados } = await pedir(`${url('instagramGraph')}/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(tk)}`, {}, 'Instagram');
+    if (dados.access_token) final = { token: dados.access_token, expiraEm: Date.now() + (dados.expires_in || 5184000) * 1000 };
+  } catch { /* token recém-criado: renova sozinho mais tarde */ }
+  const conta = salvarConta('instagram', igId, { metodo: 'instagram', ...final, igUserId: igId, nome: `@${eu.username}` });
+  return { id: conta.id, nome: conta.nome };
+}
+
 export async function tokenValido(contaId) {
   const conta = buscarConta(contaId);
   if (!conta?.token) throw new Error('Essa conta foi desconectada. Conecte de novo em Configurações → Contas das redes.');

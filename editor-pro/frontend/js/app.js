@@ -691,9 +691,27 @@ async function janelaConfig() {
       el('button', { class: 'btn btn-perigo', type: 'button', onclick: async () => { await api(`/api/contas/conta/${encodeURIComponent(x.id)}`, { metodo: 'DELETE' }); toast(`${x.nome} desconectado.`); fechar(); janelaConfig(); } }, 'Desconectar')))) : null;
     const dicaOutra = c.conectado ? el('p', { class: 'dica' }, 'Para adicionar outra conta: saia da conta atual no site da rede (ou use uma janela anônima) antes de clicar em "Adicionar outra conta".') : null;
     caixa.salvarRedes.push(salvarApp);
+    // Instagram: caminho mais fácil = colar o token do botão "Gerar token" do painel da Meta
+    let porToken = null;
+    if (rede === 'instagram') {
+      const campoToken = el('input', { type: 'password', placeholder: 'Cole aqui o token (começa com IG…)', autocomplete: 'off' });
+      const botaoToken = el('button', { class: 'btn btn-principal', type: 'button', onclick: async () => {
+        botaoToken.disabled = true;
+        try {
+          const r = await api('/api/contas/instagram/token', { metodo: 'POST', corpo: { token: campoToken.value } });
+          toast(`${r.nome} conectado!`); fechar(); janelaConfig();
+        } catch (e) { toast(e.message, true); botaoToken.disabled = false; }
+      } }, 'Conectar com token');
+      porToken = el('div', { class: 'campo caixa-token' },
+        el('label', {}, 'Jeito mais fácil: token do painel da Meta'),
+        el('p', { class: 'dica' }, 'No painel do app: Instagram → Configuração da API → "2. Gerar tokens de acesso" → Gerar token ao lado da sua conta. Copie e cole aqui.'),
+        el('div', { class: 'linha-campos' }, campoToken, botaoToken));
+    }
     return el('details', { class: 'rede-caixa', open: !c.conectado && !c.configurado ? false : undefined },
       el('summary', {}, el('b', {}, c.nome), el('span', { class: c.conectado ? 'ok' : '' }, c.conectado ? ` · ${c.contas.length} ${c.contas.length === 1 ? 'conta' : 'contas'}` : c.configurado ? ' · app salvo, falta conectar' : ' · não configurado')),
       listaContas,
+      porToken,
+      porToken ? el('p', { class: 'dica', style: { marginTop: '14px' } }, 'Ou pelo login com janela (precisa do endereço público/túnel):') : null,
       el('p', { class: 'dica' }, 'Endereço de retorno (cole no app da rede): ', el('code', {}, c.retorno)),
       el('div', { class: 'campo' }, el('label', {}, 'App de desenvolvedor ', el('a', { href: c.painel, target: '_blank', rel: 'noopener' }, 'abrir painel ↗')), id, segredo),
       opcoes ? el('div', { class: 'campo' }, el('label', {}, { youtube: 'Privacidade dos vídeos', instagram: 'Tipo de login', tiktok: 'Como chega no TikTok' }[rede]), opcoes) : null,

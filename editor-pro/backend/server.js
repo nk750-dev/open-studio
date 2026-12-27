@@ -254,6 +254,7 @@ export function criarApp() {
     res.json(r);
   });
   app.put('/api/contas/:rede/app', rota(async (req, res) => res.json(contas.salvarApp(req.params.rede, req.body || {}))));
+  app.post('/api/contas/instagram/token', rota(async (req, res) => res.json(await contas.conectarInstagramComToken(req.body?.token))));
   app.get('/api/contas/lista', (req, res) => res.json(contas.contasPublicas()));
   app.delete('/api/contas/conta/:id', (req, res) => { contas.desconectar(req.params.id); res.json({ ok: true }); });
   const paginaRetorno = (ok, msg) => `<!DOCTYPE html><meta charset="utf-8"><title>Editor PRO</title><body style="font:16px system-ui;background:#14161b;color:#ece7de;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><div><h1 style="color:${ok ? '#36c5b0' : '#ff6b6b'}">${ok ? 'Conta conectada!' : 'Não deu certo'}</h1><p>${msg.replace(/[<>&]/g, '')}</p><p>Pode fechar esta janela.</p></div><script>try{opener&&opener.postMessage({tipo:'conta-redes',ok:${ok}},location.origin)}catch(e){};${ok ? 'setTimeout(()=>close(),1500)' : ''}</script>`;
