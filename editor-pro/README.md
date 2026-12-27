@@ -230,3 +230,9 @@ Abre o editor num navegador de verdade e faz uma edição completa (importar, di
 - **Limpar metadados:** mostra o que o vídeo revela (GPS, aparelho, data, programa, autor) e gera uma cópia sem nada disso, sem perder qualidade. Motores: FFmpeg + ExifTool.
 - **Versões 3D:** gera de 1 a 5 versões do **seu** vídeo, cada uma com movimento (câmera na mão, aproximação lenta, cartão 3D), cor, reenquadramento, velocidade, cortes, gancho de texto e acabamento (brilho, vinheta, grão, nitidez, flash). Ótimo para postar uma versão diferente em cada conta.
 - Tudo cai na aba **Postar** do editor. Use em vídeos seus ou com autorização.
+
+## 📥 Baixar do Instagram (Painel → Produção)
+Abre o **seu** perfil (a conta do Instagram conectada em Configurações → Contas das redes), mostra posts, Reels e carrosséis
+e baixa o que você marcar, ou o perfil inteiro, para a biblioteca do editor. Usa a API oficial: não precisa de nenhuma permissão extra
+além do login que você já faz para postar. Perfis de outras pessoas não são suportados (a API não libera, e raspar é contra os termos do Instagram).
+Reels com música protegida às vezes vêm sem link de download: a tela avisa quais foram.

@@ -45,6 +45,29 @@ const sim = http.createServer((req, res) => {
     if (p === '/graph/v21.0/me/accounts') return json({ data: [{ name: 'Página', instagram_business_account: { id: '1784', username: 'meu.perfil' } }] });
     // Publicação no Instagram (qualquer conta, pelos dois tipos de login)
     let m;
+    // Ler os posts do próprio perfil (GET): 2 páginas; um post é carrossel, um Reel vem sem link (música protegida)
+    const cdn = `http://127.0.0.1:${sim.address().port}/cdn`;
+    if (req.method === 'GET' && (m = p.match(/^\/(graph|instagramGraph)\/v21\.0\/(\d+)\/media$/))) {
+      if (r.q.access_token !== 'ig-longo') return json({ error: { message: 'token inválido' } }, 401);
+      return r.q.after === 'PAG2'
+        ? json({ data: [{ id: '903', media_type: 'VIDEO', media_product_type: 'REELS', permalink: 'https://instagram.com/reel/903', timestamp: '2026-12-01T10:00:00+0000' }], paging: {} })
+        : json({ data: [
+          { id: '901', media_type: 'VIDEO', media_product_type: 'REELS', media_url: `${cdn}/901.mp4`, thumbnail_url: `${cdn}/901.jpg`, caption: 'Meu reel', permalink: 'https://instagram.com/reel/901', timestamp: '2026-12-20T10:00:00+0000', like_count: 50 },
+          { id: '902', media_type: 'CAROUSEL_ALBUM', media_product_type: 'FEED', caption: 'Carrossel', permalink: 'https://instagram.com/p/902', timestamp: '2026-12-10T10:00:00+0000', children: { data: [{ id: '9021', media_type: 'IMAGE', media_url: `${cdn}/9021.jpg` }, { id: '9022', media_type: 'VIDEO', media_url: `${cdn}/9022.mp4` }] } },
+        ], paging: { cursors: { after: 'PAG2' }, next: 'x' } });
+    }
+    if (req.method === 'GET' && (m = p.match(/^\/(graph|instagramGraph)\/v21\.0\/(90\d)$/))) {
+      const posts = {
+        901: { id: '901', media_type: 'VIDEO', media_url: `${cdn}/901.mp4`, permalink: 'https://instagram.com/reel/901', timestamp: '2026-12-20T10:00:00+0000' },
+        902: { id: '902', media_type: 'CAROUSEL_ALBUM', permalink: 'https://instagram.com/p/902', timestamp: '2026-12-10T10:00:00+0000', children: { data: [{ id: '9021', media_type: 'IMAGE', media_url: `${cdn}/9021.jpg` }, { id: '9022', media_type: 'VIDEO', media_url: `${cdn}/9022.mp4` }] } },
+        903: { id: '903', media_type: 'VIDEO', permalink: 'https://instagram.com/reel/903', timestamp: '2026-12-01T10:00:00+0000' },
+      };
+      return json(posts[m[2]]);
+    }
+    if (p.startsWith('/cdn/')) {
+      res.writeHead(200);
+      return res.end(fs.readFileSync(path.join(FIX, p.endsWith('.jpg') ? 'foto.png' : 'horizontal.mp4')));
+    }
     if ((m = p.match(/^\/(graph|instagramGraph)\/v21\.0\/(\d+)\/media$/))) return json({ id: `CONT${m[2]}`, uri: `http://127.0.0.1:${sim.address().port}/rupload/ig-api-upload/v21.0/CONT${m[2]}` });
     if (p.startsWith('/rupload/ig-api-upload/v21.0/CONT')) return json({ success: true });
     if ((m = p.match(/^\/(graph|instagramGraph)\/v21\.0\/CONT(\d+)$/))) return json({ status_code: log.filter((x) => x.caminho === p).length >= 2 ? 'FINISHED' : 'IN_PROGRESS' });
@@ -277,4 +300,28 @@ test('legendas automáticas (Whisper): envia o áudio e devolve as palavras no t
   assert.equal(envio.h.authorization, `Bearer gsk_${'a'.repeat(40)}`);
   assert.match(envio.texto, /whisper-large-v3-turbo/);
   assert.match(envio.texto, /timestamp_granularities\[\]/);
+});
+
+test('Instagram: lista os posts do próprio perfil e baixa para a biblioteca (carrossel inteiro, falha isolada)', async () => {
+  const pagina = await api('/api/instagram/posts?conta=instagram-1784');
+  assert.equal(pagina.status, 200, JSON.stringify(pagina.dados));
+  assert.deepEqual(pagina.dados.posts.map((x) => x.tipo), ['reel', 'carrossel']);
+  assert.equal(pagina.dados.depois, 'PAG2');
+  assert.ok(!JSON.stringify(pagina.dados).includes('ig-longo'), 'o token vazou para o navegador');
+  const t = await api('/api/instagram/baixar', 'POST', { conta: 'instagram-1784', tudo: true });
+  let resultado;
+  for (let i = 0; i < 300 && !resultado; i++) {
+    const s = (await api(`/api/tarefas/${t.dados.id}`)).dados;
+    if (s.estado === 'erro') throw new Error(s.erro);
+    if (s.estado === 'pronta') resultado = s.resultado;
+    else await new Promise((ok) => setTimeout(ok, 100));
+  }
+  assert.equal(resultado.baixados, 3); // reel + 2 itens do carrossel
+  assert.equal(resultado.falhas, 1); // o 903 veio sem link
+  assert.match(resultado.resultados.find((x) => !x.ok).erro, /música protegida/);
+  const nomes = (await api('/api/midias')).dados.map((x) => x.nome);
+  assert.ok(nomes.includes('meu-perfil-2026-12-20-901.mp4'));
+  assert.ok(nomes.includes('meu-perfil-2026-12-10-902-1.jpg'));
+  const semConta = await api('/api/instagram/posts?conta=tiktok-oid');
+  assert.equal(semConta.status, 400);
 });

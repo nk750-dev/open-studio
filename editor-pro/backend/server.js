@@ -34,6 +34,7 @@ import * as contas from './servicos/contas.js';
 import { dadosDoPainel } from './servicos/painel.js';
 import * as limpeza from './servicos/limpeza.js';
 import { enviarZip } from './servicos/zip.js';
+import * as instagram from './servicos/instagram.js';
 import { gerarPost, configIA, salvarChaveIA } from './servicos/ia.js';
 import * as projetosServ from './servicos/projetos.js';
 import { trechosComFala } from '../shared/operacoes.js';
@@ -227,6 +228,18 @@ export function criarApp() {
   app.post('/api/limpeza/versoes', rota(async (req, res) => {
     limpeza.resolverFonte(req.body?.fonte);
     res.json(criarTarefa('versoes', (progresso, sinal) => limpeza.gerarVersoes(req.body, progresso, sinal)));
+  }));
+
+  // ---------- BAIXAR DO SEU INSTAGRAM (API oficial, contas conectadas) ----------
+  app.get('/api/instagram/contas', (req, res) => res.json(instagram.contasInstagram()));
+  app.get('/api/instagram/posts', rota(async (req, res) => res.json(await instagram.listarPosts(String(req.query.conta || ''), String(req.query.depois || '')))));
+  app.post('/api/instagram/baixar', rota(async (req, res) => {
+    const { conta, ids, tudo } = req.body || {};
+    await instagram.listarPosts(conta); // confere a conta antes de entrar na fila
+    res.json(criarTarefa('instagram', async (progresso, sinal) => {
+      const lista = tudo ? await instagram.todosOsIds(conta) : ids;
+      return instagram.baixarPosts(conta, lista, progresso, sinal);
+    }));
   }));
 
   // ---------- PAINEL (métricas do Editor PRO + Open Studio) ----------
