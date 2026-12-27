@@ -167,9 +167,10 @@ const Passos: React.FC<{ c: Cena; cor: string }> = ({ c, cor }) => {
 const Chat: React.FC<{ c: Cena; cor: string }> = ({ c, cor }) => {
   const f = useCurrentFrame(); const { fps } = useVideoConfig(); const e = useEntrada(0);
   const dur = (c.fim - c.inicio) * fps;
-  const nPerg = Math.floor(interpolate(f, [6, dur * 0.42], [0, c.pergunta.length], clamp));
-  const digitando = f > dur * 0.45 && f < dur * 0.58;
-  const nResp = Math.floor(interpolate(f, [dur * 0.58, dur * 0.92], [0, c.resposta.length], clamp));
+  // pergunta digitando (0–32%), "digitando..." (34–42%), resposta (42–70%) e fica parada para ler
+  const nPerg = Math.floor(interpolate(f, [6, dur * 0.32], [0, c.pergunta.length], clamp));
+  const digitando = f > dur * 0.34 && f < dur * 0.42;
+  const nResp = Math.floor(interpolate(f, [dur * 0.42, dur * 0.7], [0, c.resposta.length], clamp));
   const bal = (txt: string, eu: boolean, k = 1) => (
     <div style={{ alignSelf: eu ? 'flex-end' : 'flex-start', maxWidth: 600, padding: '26px 32px', borderRadius: 36, borderBottomRightRadius: eu ? 8 : 36, borderBottomLeftRadius: eu ? 36 : 8, background: eu ? cor : 'rgba(255,255,255,.12)', color: eu ? '#0a0a12' : BRANCO, fontSize: 34, fontWeight: eu ? 700 : 600, lineHeight: 1.3, opacity: k }}>{txt}</div>
   );
