@@ -21,6 +21,8 @@ export const config = {
   host: process.env.HOST || '127.0.0.1',
   ffmpeg: process.env.FFMPEG_PATH || 'ffmpeg',
   ffprobe: process.env.FFPROBE_PATH || 'ffprobe',
+  // ExifTool (opcional, recomendado): segundo motor de limpeza de metadados, mais completo
+  exiftool: process.env.EXIFTOOL_PATH || 'exiftool',
   pastas: {
     storage: STORAGE,
     midias: path.join(STORAGE, 'midias'),

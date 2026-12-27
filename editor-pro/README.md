@@ -104,6 +104,13 @@ No VS Code: **Arquivo → Abrir Pasta…** e escolha a pasta `editor-pro`. Depoi
 npm install
 ```
 
+### Passo 3.5 — (Recomendado) Instale o ExifTool
+Segundo motor da **Limpeza de metadados**: apaga campos escondidos que o FFmpeg não enxerga.
+```bash
+sudo apt install -y libimage-exiftool-perl
+```
+Sem ele a limpeza funciona só com o FFmpeg (a tela avisa).
+
 ### Passo 4 — Ligue tudo (Open Studio + Editor PRO juntos)
 Na pasta `open-studio` (a de cima), instale uma vez (`npm install` aqui e dentro de `editor-pro`) e rode:
 ```bash
@@ -217,3 +224,9 @@ Abre o editor num navegador de verdade e faz uma edição completa (importar, di
 - **Serviço de edição** para clientes (social media): o modo assistido e o automático cuidam da entrega.
 - **Afiliados e funis**: termine os vídeos com o modelo de texto *"Chamada final"* apontando para o link da bio/WhatsApp.
 - **Produto**: o editor pode virar SaaS (multiusuário + nuvem) — a separação frontend/backend/shared já foi pensada para isso.
+
+
+## 🛡️ Limpeza & Versões 3D (Painel → Produção)
+- **Limpar metadados:** mostra o que o vídeo revela (GPS, aparelho, data, programa, autor) e gera uma cópia sem nada disso, sem perder qualidade. Motores: FFmpeg + ExifTool.
+- **Versões 3D:** gera de 1 a 5 versões do **seu** vídeo, cada uma com movimento (câmera na mão, aproximação lenta, cartão 3D), cor, reenquadramento, velocidade, cortes, gancho de texto e acabamento (brilho, vinheta, grão, nitidez, flash). Ótimo para postar uma versão diferente em cada conta.
+- Tudo cai na aba **Postar** do editor. Use em vídeos seus ou com autorização.

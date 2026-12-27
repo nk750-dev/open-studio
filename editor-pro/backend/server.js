@@ -32,6 +32,7 @@ import { versaoFFmpeg } from './servicos/ffmpeg.js';
 import * as publicacao from './servicos/publicacao.js';
 import * as contas from './servicos/contas.js';
 import { dadosDoPainel } from './servicos/painel.js';
+import * as limpeza from './servicos/limpeza.js';
 import { gerarPost, configIA, salvarChaveIA } from './servicos/ia.js';
 import * as projetosServ from './servicos/projetos.js';
 import { trechosComFala } from '../shared/operacoes.js';
@@ -180,6 +181,18 @@ export function criarApp() {
   app.get('/api/publicacao/config', (req, res) => res.json(publicacao.configPublicacaoPublica()));
   app.put('/api/publicacao/config', rota(async (req, res) => res.json(publicacao.salvarConfigPublicacao(req.body || {}))));
   app.post('/api/publicacao/testar', rota(async (req, res) => res.json({ mensagem: await publicacao.testarWebhook() })));
+
+  // ---------- LIMPEZA DE METADADOS + VERSÕES ----------
+  app.get('/api/limpeza/fontes', rota(async (req, res) => res.json({ fontes: limpeza.listarFontes(), looks: Object.fromEntries(Object.entries(limpeza.LOOKS).map(([k, v]) => [k, v.nome])), estilos: limpeza.ESTILOS, acabamentos: limpeza.ACABAMENTOS, exiftool: await limpeza.temExiftool() })));
+  app.post('/api/limpeza/inspecionar', rota(async (req, res) => res.json(await limpeza.inspecionar(limpeza.resolverFonte(req.body?.fonte).arquivo))));
+  app.post('/api/limpeza/limpar', rota(async (req, res) => {
+    limpeza.resolverFonte(req.body?.fonte); // erro 404 já aqui, antes de entrar na fila
+    res.json(criarTarefa('limpar', (progresso, sinal) => limpeza.limparMetadados(req.body.fonte, progresso, sinal)));
+  }));
+  app.post('/api/limpeza/versoes', rota(async (req, res) => {
+    limpeza.resolverFonte(req.body?.fonte);
+    res.json(criarTarefa('versoes', (progresso, sinal) => limpeza.gerarVersoes(req.body, progresso, sinal)));
+  }));
 
   // ---------- PAINEL (métricas do Editor PRO + Open Studio) ----------
   app.get('/api/painel', rota(async (req, res) => res.json(await dadosDoPainel())));

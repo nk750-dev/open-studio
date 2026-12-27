@@ -1,3 +1,4 @@
+import { abrirLimpeza } from './limpeza.js';
 // ============================================================
 // painel.js — Tela do Painel: métricas, gráficos e as ferramentas do Open Studio
 //   #/painel               → números e gráficos (padrão)
@@ -25,10 +26,11 @@ const ICONES = {
   tutoriais: '<path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/>',
   configuracoes: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
   inicio: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+  limpeza: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
 };
 const MENU = [
   ['VISÃO GERAL', [['#/painel', 'Painel', 'painel'], ['#/ferramenta/metricas', 'Métricas por página', 'metricas'], ['#/ferramenta/paginas', 'Páginas', 'paginas']]],
-  ['PRODUÇÃO', [['#/ferramenta/minerar', 'Minerar', 'minerar'], ['#/ferramenta/baixar', 'Baixar', 'baixar'], ['#/ferramenta/cortes', 'Cortes', 'cortes'], ['#/ferramenta/roteiros', 'Roteiros', 'roteiros'], ['#/ferramenta/massa', 'Em massa', 'massa'], ['#/ferramenta/editor', 'Editor automático', 'editor'], ['#/ferramenta/estudio-ia', 'Estúdio IA', 'estudio-ia'], ['#/ferramenta/ideias', 'Ideias com IA', 'ideias']]],
+  ['PRODUÇÃO', [['#/limpeza', 'Limpeza & Versões 3D', 'limpeza'], ['#/ferramenta/minerar', 'Minerar', 'minerar'], ['#/ferramenta/baixar', 'Baixar', 'baixar'], ['#/ferramenta/cortes', 'Cortes', 'cortes'], ['#/ferramenta/roteiros', 'Roteiros', 'roteiros'], ['#/ferramenta/massa', 'Em massa', 'massa'], ['#/ferramenta/editor', 'Editor automático', 'editor'], ['#/ferramenta/estudio-ia', 'Estúdio IA', 'estudio-ia'], ['#/ferramenta/ideias', 'Ideias com IA', 'ideias']]],
   ['PUBLICAÇÃO', [['#/ferramenta/agendador', 'Agendador', 'agendador'], ['#/ferramenta/calendario', 'Calendário', 'calendario'], ['#/ferramenta/historico', 'Histórico', 'historico']]],
   ['MONETIZAÇÃO', [['#/ferramenta/afiliados', 'Afiliados', 'afiliados']]],
   ['APRENDER', [['#/ferramenta/tutoriais', 'Tutoriais', 'tutoriais']]],
@@ -266,6 +268,9 @@ async function abrir() {
   document.querySelectorAll('.item').forEach((a) => a.classList.toggle('ativo', a.getAttribute('href') === hash));
   $('lateral').classList.remove('aberto');
   const ferramenta = hash.match(/^#\/ferramenta\/([\w-]+)/)?.[1];
+  const limpeza = hash.startsWith('#/limpeza');
+  $('tela-limpeza').hidden = !limpeza;
+  if (limpeza) { $('tela-painel').hidden = true; $('tela-ferramenta').hidden = true; document.title = 'Limpeza & Versões 3D · Editor PRO'; return abrirLimpeza($('tela-limpeza')); }
   $('tela-painel').hidden = Boolean(ferramenta);
   $('tela-ferramenta').hidden = !ferramenta;
   if (!ferramenta) return carregarPainel();
