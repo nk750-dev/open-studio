@@ -747,6 +747,11 @@ async function iniciar() {
   inspetor.renderizar();
   paineis.carregarPosts();
   window.editorPro = { estado, previa, linha }; // útil para testes automáticos e para depurar no console (F12)
-  if (location.hash === '#config') { history.replaceState(null, '', '/editor'); janelaConfig(); } // vindo do Painel: "gerenciar contas"
+  // Atalhos vindos do Painel: /editor#config, #projetos, #postar
+  const atalho = location.hash.slice(1);
+  if (atalho) history.replaceState(null, '', '/editor');
+  if (atalho === 'config') janelaConfig();
+  if (atalho === 'projetos') janelaProjetos();
+  if (atalho === 'postar') paineis.abrir('prontos');
 }
 iniciar();

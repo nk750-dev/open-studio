@@ -223,3 +223,10 @@ details.tabela summary { display: inline-block; background: rgba(255,255,255,.05
 #tela-ferramenta:not([hidden]) { animation: subir .5s var(--suave) both; }
 #quadro { box-shadow: 0 30px 60px -30px rgba(0,0,0,.9); }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } .desenhar { stroke-dashoffset: 0; } }
+
+/* Caixas do topo como atalhos */
+a.kpi { display: block; text-decoration: none; color: inherit; cursor: pointer; }
+.kpi .ir { position: absolute; left: 20px; bottom: 12px; font: 600 11.5px Manrope, sans-serif; font-style: normal; color: #ff8a3d; opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .35s var(--suave); }
+.kpi:hover .ir, .kpi:focus-visible .ir { opacity: 1; transform: none; }
+.kpi:hover span, .kpi:focus-visible span { opacity: 0; } .kpi span { transition: opacity .2s; }
+.kpi:hover { border-color: rgba(255, 138, 61, .35) !important; }

@@ -76,7 +76,16 @@ export async function dadosDoPainel() {
     // O Open Studio conta por dia em ISO (AAAA-MM-DD); alinhamos com os nossos 14 dias
     porDia.openstudio = dias.map((d) => Number(mapa[d]?.posts) || 0);
     cliquesPorDia = dias.map((d) => Number(mapa[d]?.cliques) || 0);
-    for (const pg of os.met?.paginas || []) if (porRede[pg.rede] !== undefined) porRede[pg.rede] += Number(pg.posts) || 0;
+    // Posts do Open Studio por rede (nome da rede em minúsculas; o que não for IG/YT/TT entra em "outras")
+    for (const pg of os.met?.paginas || []) {
+      const rede = String(pg.rede || '').toLowerCase();
+      const chave = porRede[rede] !== undefined ? rede : 'outras';
+      porRede[chave] = (porRede[chave] || 0) + (Number(pg.posts) || 0);
+    }
+    // Se o Open Studio contou mais publicados do que as páginas somam, a diferença também entra em "outras"
+    const somaPaginas = (os.met?.paginas || []).reduce((t, pg) => t + (Number(pg.posts) || 0), 0);
+    const totalOS = Math.max(Number(os.met?.totais?.posts) || 0, Number(os.dash?.publicados) || 0);
+    if (totalOS > somaPaginas) porRede.outras = (porRede.outras || 0) + totalOS - somaPaginas;
     for (const a of os.dash?.proximos || []) proximos.push({ quando: a.dataHora, titulo: a.video || 'Post agendado', redes: [a.rede].filter(Boolean), origem: `Open Studio · ${a.pagina || ''}`.trim() });
     for (const l of os.dash?.logs || []) atividade.push({ quando: l.quando || l.criadoEm, texto: l.mensagem || l.texto || '', origem: 'Open Studio' });
   }

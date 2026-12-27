@@ -221,11 +221,15 @@ async function carregarPainel() {
   $('frase').textContent = k.publicados14
     ? `${k.publicados14} ${k.publicados14 === 1 ? 'post saiu' : 'posts saíram'} nos últimos 14 dias. ${k.agendados ? `${k.agendados} na fila.` : 'Bora agendar os próximos?'}`
     : k.prontos ? `Você tem ${k.prontos} ${k.prontos === 1 ? 'vídeo pronto' : 'vídeos prontos'}. Que tal publicar?` : 'Nada publicado ainda. Que tal começar o primeiro vídeo?';
-  const tile = (valor, rotulo, extra = '') => `<div class="kpi"><b>${valor ?? '—'}</b><span>${rotulo}</span>${extra ? `<small>${extra}</small>` : ''}</div>`;
+  // Cada caixa é um atalho para onde aquele número "mora"
+  const tile = (valor, rotulo, extra = '', href = '#', dica = '') => `<a class="kpi" href="${href}" title="${dica}"><b>${valor ?? '—'}</b><span>${rotulo}</span>${extra ? `<small>${extra}</small>` : ''}<em class="ir" aria-hidden="true">${dica} →</em></a>`;
   $('kpis').innerHTML = [
-    tile(k.projetos, 'Projetos'), tile(k.prontos, 'Vídeos prontos'), tile(k.agendados, 'Na fila'),
-    tile(k.publicados, 'Publicados', k.erros ? `${k.erros} com erro` : ''), tile(k.contas, 'Contas conectadas'),
-    tile(k.cliques, 'Cliques afiliados', k.cliques === null ? 'Open Studio desligado' : ''),
+    tile(k.projetos, 'Projetos', '', '/editor#projetos', 'Abrir projetos'),
+    tile(k.prontos, 'Vídeos prontos', '', '/editor#postar', 'Ver e publicar'),
+    tile(k.agendados, 'Na fila', '', '#/ferramenta/agendador', 'Ver agenda'),
+    tile(k.publicados, 'Publicados', k.erros ? `${k.erros} com erro` : '', '#/ferramenta/historico', 'Ver histórico'),
+    tile(k.contas, 'Contas conectadas', '', '/editor#config', k.contas ? 'Gerenciar' : 'Conectar'),
+    tile(k.cliques, 'Cliques afiliados', k.cliques === null ? 'Open Studio desligado' : '', '#/ferramenta/afiliados', 'Ver links'),
   ].join('');
   contar();
 
@@ -233,7 +237,7 @@ async function carregarPainel() {
   $('legenda-posts').innerHTML = series.map((s) => `<span><i style="background:${s.cor}"></i>${s.nome}</span>`).join('');
   barrasEmpilhadas($('g-posts'), d.dias, series);
   rosca($('g-redes'), SERIES.slice(0, 3).map((s) => ({ nome: s.nome, cor: s.cor, valor: d.porRede[s.chave] || 0 })).concat(
-    [{ nome: 'Outras', cor: '#9887ef', valor: (d.porRede.facebook || 0) + (d.porRede.kwai || 0) }]));
+    [{ nome: 'Outras', cor: '#9887ef', valor: (d.porRede.facebook || 0) + (d.porRede.kwai || 0) + (d.porRede.outras || 0) }]));
   linha($('g-export'), d.dias, d.series.exportPorDia, '#338ced', 'Vídeos exportados', 'Nenhum vídeo exportado ainda.<br><a href="/editor" style="color:#ff4a1c">Abrir o editor</a>');
   if (d.series.cliquesPorDia) linha($('g-cliques'), d.dias, d.series.cliquesPorDia, '#00a888', 'Cliques', 'Nenhum clique nos últimos 14 dias.');
   else $('g-cliques').innerHTML = '<p class="sub">Ligue o Open Studio para ver os cliques dos seus links de afiliado: <code>npm run tudo</code></p>';
