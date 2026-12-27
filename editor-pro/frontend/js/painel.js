@@ -87,7 +87,7 @@ function barrasEmpilhadas(alvo, dias, series) {
   const totais = dias.map((_, i) => series.reduce((t, s) => t + s.valores[i], 0));
   const { topo, passo } = escalaY(Math.max(...totais, 1));
   const larg = (W - m.l - m.r) / dias.length;
-  const lb = Math.min(28, larg * 0.62);
+  const lb = Math.min(22, larg * 0.5);
   const y = (v) => (H - m.t - m.b) * (v / topo);
   let corpo = eixos(W, H, m, topo, passo, dias);
   dias.forEach((d, i) => {
@@ -101,9 +101,9 @@ function barrasEmpilhadas(alvo, dias, series) {
       const hh = Math.max(1, h - (topoSeg ? 0 : 2)); // 2px de respiro entre os pedaços
       const yy = base - h;
       // Só o pedaço de cima tem cantos arredondados
-      corpo += topoSeg && hh >= 9
-        ? `<path d="M${x},${base} v${-(hh - 4)} q0,-4 4,-4 h${lb - 8} q4,0 4,4 v${hh - 4} z" fill="${s.cor}"/>`
-        : `<rect x="${x}" y="${yy + 2}" width="${lb}" height="${hh}" fill="${s.cor}"/>`;
+      corpo += topoSeg
+        ? `<rect x="${x}" y="${yy}" width="${lb}" height="${hh}" rx="${Math.min(lb / 2, hh / 2)}" fill="${s.cor}"/><rect x="${x}" y="${yy + hh / 2}" width="${lb}" height="${hh / 2}" fill="${s.cor}"/>`
+        : `<rect x="${x}" y="${yy + 2}" width="${lb}" height="${hh}" rx="3" fill="${s.cor}"/>`;
       base -= h;
     });
     corpo += `<rect class="alvo" x="${m.l + larg * i}" y="${m.t}" width="${larg}" height="${H - m.t - m.b}"/></g>`;
@@ -128,8 +128,19 @@ function linha(alvo, dias, valores, cor, rotulo, vazio) {
   const pts = valores.map((v, i) => `${px(i).toFixed(1)},${py(v).toFixed(1)}`);
   const total = valores.reduce((a, b) => a + b, 0);
   let corpo = eixos(W, H, m, topo, passo, dias);
-  corpo += `<path d="M${px(0)},${H - m.b} L${pts.join(' L')} L${px(valores.length - 1)},${H - m.b} Z" fill="${cor}" opacity=".16"/>`;
-  corpo += `<polyline points="${pts.join(' ')}" fill="none" stroke="${cor}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  // Curva suave passando pelos pontos (sem "bicos"), limitada para não passar abaixo de zero
+  const P = valores.map((v, i) => [px(i), py(v)]);
+  const base = H - m.b;
+  let curva = `M${P[0][0]},${P[0][1]}`;
+  for (let i = 0; i < P.length - 1; i++) {
+    const [x0, y0] = P[i - 1] || P[i], [x1, y1] = P[i], [x2, y2] = P[i + 1], [x3, y3] = P[i + 2] || P[i + 1];
+    const c1 = [x1 + (x2 - x0) / 6, Math.min(base, y1 + (y2 - y0) / 6)], c2 = [x2 - (x3 - x1) / 6, Math.min(base, y2 - (y3 - y1) / 6)];
+    curva += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`;
+  }
+  const idGrad = `g${Math.random().toString(36).slice(2, 7)}`;
+  corpo += `<defs><linearGradient id="${idGrad}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cor}" stop-opacity=".35"/><stop offset="1" stop-color="${cor}" stop-opacity="0"/></linearGradient></defs>`;
+  corpo += `<path d="${curva} L${px(valores.length - 1)},${base} L${px(0)},${base} Z" fill="url(#${idGrad})"/>`;
+  corpo += `<path d="${curva}" fill="none" stroke="${cor}" stroke-width="2.5" stroke-linecap="round"/>`;
   const iMax = valores.indexOf(Math.max(...valores));
   if (total) corpo += `<circle cx="${px(iMax)}" cy="${py(valores[iMax])}" r="4.5" fill="${cor}" stroke="#1b1e25" stroke-width="2"/><text class="rotulo-barra" x="${px(iMax)}" y="${py(valores[iMax]) - 10}" text-anchor="middle">${valores[iMax]}</text>`;
   corpo += `<line id="mira" stroke="#7d8494" stroke-dasharray="3 3" y1="${m.t}" y2="${H - m.b}" opacity="0"/><circle id="ponto" r="4.5" fill="${cor}" stroke="#1b1e25" stroke-width="2" opacity="0"/>`;
@@ -151,20 +162,27 @@ function linha(alvo, dias, valores, cor, rotulo, vazio) {
   area.addEventListener('pointerleave', () => { mira.setAttribute('opacity', 0); ponto.setAttribute('opacity', 0); esconderDica(); });
 }
 
-// ---------- Barras horizontais (posts por rede) ----------
-function barrasHorizontais(alvo, itens) {
-  const W = 380, linhaH = 34, H = itens.length * linhaH + 6, l = 96, r = 40;
-  const max = Math.max(...itens.map((i) => i.valor), 1);
-  let corpo = '';
-  itens.forEach((it, k) => {
-    const y = 4 + k * linhaH;
-    const w = Math.max(it.valor ? 6 : 0, (W - l - r) * (it.valor / max));
-    corpo += `<text class="nome-barra" x="${l - 10}" y="${y + 17}" text-anchor="end">${esc(it.nome)}</text>`;
-    corpo += `<rect x="${l}" y="${y + 6}" width="${W - l - r}" height="16" rx="4" fill="#232731"/>`;
-    if (w) corpo += `<path d="M${l},${y + 6} h${w - 4} q4,0 4,4 v8 q0,4 -4,4 h${-(w - 4)} z" fill="${it.cor}"/>`;
-    corpo += `<text class="rotulo-barra" x="${l + w + 8}" y="${y + 18}">${it.valor}</text>`;
+// ---------- Rosca (posts por rede) ----------
+function rosca(alvo, itens) {
+  const total = itens.reduce((t, i) => t + i.valor, 0);
+  const R = 70, esp = 16, C = 2 * Math.PI * R, folga = total ? 4 : 0; // 4px de respiro entre as fatias
+  let ang = 0, fatias = '';
+  for (const it of itens) {
+    if (!it.valor) continue;
+    const comp = (it.valor / total) * C;
+    fatias += `<circle class="fatia" cx="85" cy="85" r="${R}" fill="none" stroke="${it.cor}" stroke-width="${esp}" stroke-linecap="round"
+      stroke-dasharray="${Math.max(0.1, comp - folga - esp * (itens.filter((x) => x.valor).length > 1 ? 1 : 0))} ${C}" stroke-dashoffset="${-ang - esp / 2}" transform="rotate(-90 85 85)"
+      data-nome="${esc(it.nome)}" data-valor="${it.valor}" data-cor="${it.cor}"/>`;
+    ang += comp;
+  }
+  alvo.innerHTML = `<div class="rosca"><svg viewBox="0 0 170 170" role="img" aria-label="Posts por rede, total ${total}">
+      <circle cx="85" cy="85" r="${R}" fill="none" stroke="#262a34" stroke-width="${esp}"/>${fatias}
+      <text class="centro-num" x="85" y="88" text-anchor="middle">${total}</text><text class="centro-txt" x="85" y="106" text-anchor="middle">POSTS</text></svg>
+    <ul>${itens.map((it) => `<li><span><i style="background:${it.cor}"></i>${esc(it.nome)}</span><b>${it.valor}${total ? ` · ${Math.round((it.valor / total) * 100)}%` : ''}</b></li>`).join('')}</ul></div>`;
+  alvo.querySelectorAll('.fatia').forEach((f) => {
+    f.addEventListener('pointermove', (ev) => mostrarDica(ev, `<div><span><i style="background:${f.dataset.cor}"></i>${f.dataset.nome}</span><span>${f.dataset.valor}</span></div>`));
+    f.addEventListener('pointerleave', esconderDica);
   });
-  alvo.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Posts por rede">${corpo}</svg>`;
 }
 
 // ---------- Painel ----------
@@ -188,8 +206,8 @@ async function carregarPainel() {
   const series = SERIES.map((s) => ({ ...s, valores: d.series.postsPorDia[s.chave] || d.dias.map(() => 0) }));
   $('legenda-posts').innerHTML = series.map((s) => `<span><i style="background:${s.cor}"></i>${s.nome}</span>`).join('');
   barrasEmpilhadas($('g-posts'), d.dias, series);
-  barrasHorizontais($('g-redes'), SERIES.slice(0, 3).map((s) => ({ nome: s.nome, cor: s.cor, valor: d.porRede[s.chave] || 0 })).concat(
-    [{ nome: 'Outras', cor: '#d28e05', valor: (d.porRede.facebook || 0) + (d.porRede.kwai || 0) }]));
+  rosca($('g-redes'), SERIES.slice(0, 3).map((s) => ({ nome: s.nome, cor: s.cor, valor: d.porRede[s.chave] || 0 })).concat(
+    [{ nome: 'Outras', cor: '#9887ef', valor: (d.porRede.facebook || 0) + (d.porRede.kwai || 0) }]));
   linha($('g-export'), d.dias, d.series.exportPorDia, '#338ced', 'Vídeos exportados', 'Nenhum vídeo exportado ainda.<br><a href="/editor" style="color:#ff4a1c">Abrir o editor</a>');
   if (d.series.cliquesPorDia) linha($('g-cliques'), d.dias, d.series.cliquesPorDia, '#00a888', 'Cliques', 'Nenhum clique nos últimos 14 dias.');
   else $('g-cliques').innerHTML = '<p class="sub">Ligue o Open Studio para ver os cliques dos seus links de afiliado: <code>npm run tudo</code></p>';
