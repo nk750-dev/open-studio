@@ -47,8 +47,35 @@ function gravar(arq, dados) {
   fs.renameSync(arq + '.tmp', arq);
 }
 export const lerApps = () => ler(ARQ_APPS);
-export const lerContas = () => ler(ARQ_CONTAS);
-function salvarConta(rede, dados) { const c = lerContas(); c[rede] = { ...c[rede], ...dados }; gravar(ARQ_CONTAS, c); return c[rede]; }
+// VÁRIAS CONTAS POR REDE: { lista: [{ id, rede, externo, nome, token, ... }] }
+// id = "<rede>-<id da conta na rede>" (ex.: instagram-1784...). O formato antigo (uma por rede) é convertido sozinho.
+export function lerContas() {
+  const d = ler(ARQ_CONTAS);
+  if (Array.isArray(d.lista)) return d.lista;
+  return Object.entries(d).filter(([r, c]) => REDES[r] && c?.token).map(([rede, c]) => {
+    const externo = String(c.igUserId || c.openId || c.id || 'conta');
+    return { ...c, id: `${rede}-${externo.replace(/[^\w-]/g, '')}`, rede, externo };
+  });
+}
+const gravarContas = (lista) => gravar(ARQ_CONTAS, { lista });
+export const buscarConta = (id) => lerContas().find((c) => c.id === id) || null;
+// Cria ou atualiza (conectar a mesma conta de novo não duplica)
+function salvarConta(rede, externo, dados) {
+  const lista = lerContas();
+  const id = `${rede}-${String(externo).replace(/[^\w-]/g, '')}`;
+  const i = lista.findIndex((c) => c.id === id);
+  const conta = { ...(i >= 0 ? lista[i] : {}), ...dados, id, rede, externo: String(externo) };
+  if (i >= 0) lista[i] = conta; else lista.push(conta);
+  gravarContas(lista);
+  return conta;
+}
+function atualizarConta(id, dados) {
+  const lista = lerContas();
+  const c = lista.find((x) => x.id === id);
+  Object.assign(c, dados);
+  gravarContas(lista);
+  return c;
+}
 
 // Opções de privacidade padrão (o primeiro teste deve ser escondido!)
 const PADRAO_OPCOES = { youtube: { privacidade: 'private' }, instagram: { metodo: 'instagram' }, tiktok: { modo: 'rascunho', privacidade: 'SELF_ONLY' } };
@@ -78,7 +105,7 @@ export function salvarApp(rede, { clientId, clientSecret, opcoes } = {}) {
 }
 export const opcoesDa = (rede) => ({ ...PADRAO_OPCOES[rede], ...lerApps()[rede]?.opcoes });
 
-export function desconectar(rede) { if (!REDES[rede]) return; const c = lerContas(); delete c[rede]; gravar(ARQ_CONTAS, c); }
+export function desconectar(id) { gravarContas(lerContas().filter((c) => c.id !== id)); }
 
 // Endereço para onde a rede devolve você depois do login (cadastre ESTE endereço no app da rede)
 export function enderecoRetorno(rede, base) { return `${base.replace(/\/$/, '')}/api/contas/${rede}/retorno`; }
@@ -86,17 +113,19 @@ export function enderecoRetorno(rede, base) { return `${base.replace(/\/$/, '')}
 // O que o navegador pode ver (sem tokens nem segredos)
 export function resumo() {
   const apps = lerApps();
-  const contas = lerContas();
+  const todas = lerContas();
   return Object.fromEntries(Object.entries(REDES).map(([rede, r]) => [rede, {
     nome: r.nome, painel: r.painel,
     configurado: Boolean(apps[rede]?.clientId && apps[rede]?.clientSecret),
     clientId: apps[rede]?.clientId || '', temSegredo: Boolean(apps[rede]?.clientSecret),
     opcoes: opcoesDa(rede),
-    conectado: Boolean(contas[rede]?.token), conta: contas[rede]?.nome || null,
-    expiraEm: contas[rede]?.expiraEm || null,
+    contas: todas.filter((c) => c.rede === rede).map(({ id, nome, expiraEm }) => ({ id, nome, expiraEm })),
+    conectado: todas.some((c) => c.rede === rede),
   }]));
 }
-export const conectada = (rede) => Boolean(lerContas()[rede]?.token);
+export const conectada = (rede) => lerContas().some((c) => c.rede === rede);
+// Lista sem tokens (para o navegador escolher em quais contas postar)
+export const contasPublicas = () => lerContas().map(({ id, rede, nome }) => ({ id, rede, nome }));
 
 // ---------- 1) Link de login ----------
 const estados = new Map(); // state -> { rede, retorno, criado } (proteção contra CSRF)
@@ -110,21 +139,21 @@ export function linkDeLogin(rede, base) {
   for (const [k, v] of estados) if (Date.now() - v.criado > 15 * 60000) estados.delete(k);
   const p = new URLSearchParams();
   if (rede === 'youtube') {
-    Object.entries({ client_id: app.clientId, redirect_uri: retorno, response_type: 'code', access_type: 'offline', prompt: 'consent', state,
+    Object.entries({ client_id: app.clientId, redirect_uri: retorno, response_type: 'code', access_type: 'offline', prompt: 'consent select_account', state,
       scope: 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly' }).forEach(([k, v]) => p.set(k, v));
     return `${url('googleAuth')}/o/oauth2/v2/auth?${p}`;
   }
   if (rede === 'instagram' && opcoesDa('instagram').metodo === 'instagram') {
-    Object.entries({ client_id: app.clientId, redirect_uri: retorno, response_type: 'code', state,
+    Object.entries({ client_id: app.clientId, redirect_uri: retorno, response_type: 'code', state, force_reauth: 'true',
       scope: 'instagram_business_basic,instagram_business_content_publish' }).forEach(([k, v]) => p.set(k, v));
     return `${url('instagramAuth')}/oauth/authorize?${p}`;
   }
   if (rede === 'instagram') {
     Object.entries({ client_id: app.clientId, redirect_uri: retorno, response_type: 'code', state,
-      scope: 'instagram_basic,instagram_content_publish,pages_show_list,pages_read_engagement,business_management' }).forEach(([k, v]) => p.set(k, v));
+      auth_type: 'rerequest', scope: 'instagram_basic,instagram_content_publish,pages_show_list,pages_read_engagement,business_management' }).forEach(([k, v]) => p.set(k, v));
     return `${url('facebook')}/${VERSAO_GRAPH}/dialog/oauth?${p}`;
   }
-  Object.entries({ client_key: app.clientId, redirect_uri: retorno, response_type: 'code', state, scope: 'user.info.basic,video.upload,video.publish' }).forEach(([k, v]) => p.set(k, v));
+  Object.entries({ client_key: app.clientId, redirect_uri: retorno, response_type: 'code', state, disable_auto_auth: '1', scope: 'user.info.basic,video.upload,video.publish' }).forEach(([k, v]) => p.set(k, v));
   return `${url('tiktok')}/v2/auth/authorize/?${p}`;
 }
 
@@ -165,7 +194,8 @@ export async function concluirLogin(rede, { code, state, error, error_descriptio
     const { dados: canal } = await pedir(`${url('googleApi')}/youtube/v3/channels?part=snippet&mine=true`, { headers: { Authorization: `Bearer ${t.access_token}` } }, 'YouTube');
     const c = canal.items?.[0];
     if (!c) throw new Error('Essa conta Google não tem um canal do YouTube. Crie o canal e conecte de novo.');
-    return salvarConta('youtube', { token: t.access_token, refresh: t.refresh_token || lerContas().youtube?.refresh, expiraEm: agora + (t.expires_in || 3600) * 1000, id: c.id, nome: c.snippet?.title });
+    const antiga = lerContas().find((x) => x.rede === 'youtube' && x.externo === c.id);
+    return salvarConta('youtube', c.id, { token: t.access_token, refresh: t.refresh_token || antiga?.refresh, expiraEm: agora + (t.expires_in || 3600) * 1000, nome: c.snippet?.title });
   }
 
   if (rede === 'instagram' && opcoesDa('instagram').metodo === 'instagram') {
@@ -174,7 +204,8 @@ export async function concluirLogin(rede, { code, state, error, error_descriptio
     const q = new URLSearchParams({ grant_type: 'ig_exchange_token', client_secret: app.clientSecret, access_token: curto.access_token });
     const { dados: longo } = await pedir(`${url('instagramGraph')}/access_token?${q}`, {}, 'Instagram');
     const { dados: eu } = await pedir(`${url('instagramGraph')}/${VERSAO_GRAPH}/me?fields=user_id,username&access_token=${encodeURIComponent(longo.access_token)}`, {}, 'Instagram');
-    return salvarConta('instagram', { metodo: 'instagram', token: longo.access_token, expiraEm: agora + (longo.expires_in || 5184000) * 1000, igUserId: String(eu.user_id || curto.user_id), nome: `@${eu.username}` });
+    const igId = String(eu.user_id || curto.user_id);
+    return salvarConta('instagram', igId, { metodo: 'instagram', token: longo.access_token, expiraEm: agora + (longo.expires_in || 5184000) * 1000, igUserId: igId, nome: `@${eu.username}` });
   }
   if (rede === 'instagram') {
     const q = new URLSearchParams({ client_id: app.clientId, client_secret: app.clientSecret, redirect_uri: st.retorno, code });
@@ -183,7 +214,11 @@ export async function concluirLogin(rede, { code, state, error, error_descriptio
     const { dados: paginas } = await pedir(`${graph()}/me/accounts?fields=name,instagram_business_account{id,username}&access_token=${encodeURIComponent(longo.access_token)}`, {}, 'Meta');
     const pg = (paginas.data || []).find((p) => p.instagram_business_account);
     if (!pg) throw new Error('Não achei uma conta Instagram Profissional ligada às suas Páginas do Facebook. Veja o passo 2 do guia (docs/APIS-REAIS.md).');
-    return salvarConta('instagram', { metodo: 'facebook', token: longo.access_token, expiraEm: agora + (longo.expires_in || 5184000) * 1000, igUserId: pg.instagram_business_account.id, nome: `@${pg.instagram_business_account.username}` });
+    // Login do Facebook: conecta TODAS as contas Instagram das suas Páginas de uma vez
+    const igs = (paginas.data || []).filter((p) => p.instagram_business_account).map((p) => p.instagram_business_account);
+    let ultima;
+    for (const ig of igs) ultima = salvarConta('instagram', ig.id, { metodo: 'facebook', token: longo.access_token, expiraEm: agora + (longo.expires_in || 5184000) * 1000, igUserId: ig.id, nome: `@${ig.username}` });
+    return { ...ultima, nome: igs.map((i) => `@${i.username}`).join(', ') };
   }
 
   const { dados: t } = await pedir(`${url('tiktokApi')}/v2/oauth/token/`, formulario({ client_key: app.clientId, client_secret: app.clientSecret, code, grant_type: 'authorization_code', redirect_uri: st.retorno }), 'TikTok');
@@ -192,7 +227,7 @@ export async function concluirLogin(rede, { code, state, error, error_descriptio
     const { dados: u } = await pedir(`${url('tiktokApi')}/v2/user/info/?fields=display_name`, { headers: { Authorization: `Bearer ${t.access_token}` } }, 'TikTok');
     nome = u.data?.user?.display_name || nome;
   } catch { /* o nome é só enfeite */ }
-  return salvarConta('tiktok', { token: t.access_token, refresh: t.refresh_token, expiraEm: agora + (t.expires_in || 86400) * 1000, openId: t.open_id, nome, escopos: t.scope });
+  return salvarConta('tiktok', t.open_id || 'conta', { token: t.access_token, refresh: t.refresh_token, expiraEm: agora + (t.expires_in || 86400) * 1000, openId: t.open_id, nome, escopos: t.scope });
 }
 
 async function trocarTokenLongoMeta(app, token) {
@@ -202,9 +237,10 @@ async function trocarTokenLongoMeta(app, token) {
 }
 
 // ---------- 3) Token sempre válido (renova sozinho quando vai vencer) ----------
-export async function tokenValido(rede) {
-  const conta = lerContas()[rede];
-  if (!conta?.token) throw new Error(`Conecte sua conta do ${REDES[rede].nome} em Configurações → Contas das redes.`);
+export async function tokenValido(contaId) {
+  const conta = buscarConta(contaId);
+  if (!conta?.token) throw new Error('Essa conta foi desconectada. Conecte de novo em Configurações → Contas das redes.');
+  const { rede } = conta;
   const app = lerApps()[rede];
   const margem = rede === 'instagram' ? 7 * 86400000 : 5 * 60000;
   if (!conta.expiraEm || conta.expiraEm - Date.now() > margem) return conta;
@@ -212,18 +248,18 @@ export async function tokenValido(rede) {
   if (rede === 'youtube') {
     if (!conta.refresh) throw new Error('O acesso ao YouTube venceu. Conecte a conta de novo.');
     const { dados: t } = await pedir(`${url('googleToken')}/token`, formulario({ client_id: app.clientId, client_secret: app.clientSecret, refresh_token: conta.refresh, grant_type: 'refresh_token' }), 'Google');
-    return salvarConta('youtube', { token: t.access_token, expiraEm: agora + (t.expires_in || 3600) * 1000 });
+    return atualizarConta(contaId, { token: t.access_token, expiraEm: agora + (t.expires_in || 3600) * 1000 });
   }
   if (rede === 'tiktok') {
     const { dados: t } = await pedir(`${url('tiktokApi')}/v2/oauth/token/`, formulario({ client_key: app.clientId, client_secret: app.clientSecret, refresh_token: conta.refresh, grant_type: 'refresh_token' }), 'TikTok');
-    return salvarConta('tiktok', { token: t.access_token, refresh: t.refresh_token || conta.refresh, expiraEm: agora + (t.expires_in || 86400) * 1000 });
+    return atualizarConta(contaId, { token: t.access_token, refresh: t.refresh_token || conta.refresh, expiraEm: agora + (t.expires_in || 86400) * 1000 });
   }
   // Instagram: token de 60 dias; perto de vencer, troca por outro de 60 dias
   if (conta.expiraEm < agora) throw new Error('O acesso ao Instagram venceu (60 dias). Conecte a conta de novo.');
   if (conta.metodo !== 'facebook') {
     const { dados } = await pedir(`${url('instagramGraph')}/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(conta.token)}`, {}, 'Instagram');
-    return salvarConta('instagram', { token: dados.access_token, expiraEm: agora + (dados.expires_in || 5184000) * 1000 });
+    return atualizarConta(contaId, { token: dados.access_token, expiraEm: agora + (dados.expires_in || 5184000) * 1000 });
   }
   const longo = await trocarTokenLongoMeta(app, conta.token);
-  return salvarConta('instagram', { token: longo.access_token, expiraEm: agora + (longo.expires_in || 5184000) * 1000 });
+  return atualizarConta(contaId, { token: longo.access_token, expiraEm: agora + (longo.expires_in || 5184000) * 1000 });
 }

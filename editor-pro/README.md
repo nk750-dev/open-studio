@@ -109,7 +109,7 @@ npm install
 npm start
 ```
 Vai aparecer `Editor PRO no ar!`. Abra **http://localhost:3001** no navegador (Chrome recomendado).
-- **http://localhost:3001** → página de entrada (vitrine do produto). Por enquanto, mostra os 3 layouts para escolher.
+- **http://localhost:3001** → página de entrada (layout D, "Obra" em 3D). Os outros layouts ficam em /inicio/escolher.
 - **http://localhost:3001/editor** → a ferramenta de edição.
 Para desligar: clique no terminal e aperte `Ctrl + C`.
 
@@ -141,7 +141,7 @@ Para desligar: clique no terminal e aperte `Ctrl + C`.
 
 ## 5. Postar nas redes (direto, manual e automático)
 
-- **Direto (suas contas)**: conecte YouTube, Instagram e TikTok com o login oficial e publique pelas APIs, de dentro do editor. A IA (Claude) pode escrever a legenda. Passo a passo em **[docs/APIS-REAIS.md](docs/APIS-REAIS.md)**.
+- **Direto (suas contas)**: conecte YouTube, Instagram e TikTok com o login oficial e publique pelas APIs, de dentro do editor, em **várias contas ao mesmo tempo**. A IA (Claude) pode escrever a legenda. Passo a passo em **[docs/APIS-REAIS.md](docs/APIS-REAIS.md)**.
 
 - **Manual assistido** (funciona na hora, sem configurar nada): na hora marcada, a aba **Postar** avisa
   (e o navegador manda notificação). O assistente te guia: **1)** baixar o vídeo, **2)** copiar a legenda, **3)** abrir a rede. No fim, clique **Já postei**.

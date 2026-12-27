@@ -275,8 +275,8 @@ export class Paineis {
         el('div', { style: { fontWeight: 700 } }, p.legenda.split('\n')[0].slice(0, 60) || p.video),
         el('div', { class: 'dica', style: { margin: '2px 0' } }, `${quando} · ${nomes}`),
         p.resultado ? el('div', { class: 'dica', style: { margin: '2px 0', color: p.estado === 'erro' ? 'var(--erro)' : 'var(--texto-2)' } }, p.resultado) : null,
-        ...Object.entries(p.resultados || {}).map(([rede, r]) => el('div', { class: 'dica', style: { margin: '2px 0', color: r.ok ? 'var(--c-audio)' : 'var(--erro)' } },
-          `${this.plataformas[rede]?.nome || rede}: `, r.ok ? (r.link ? el('a', { href: r.link, target: '_blank', rel: 'noopener', style: { color: 'inherit' } }, 'ver post ↗') : r.aviso || 'enviado') : r.erro)),
+        ...Object.entries(p.resultados || {}).map(([chave, r]) => el('div', { class: 'dica', style: { margin: '2px 0', color: r.ok ? 'var(--c-audio)' : 'var(--erro)' } },
+          `${this.plataformas[r.rede || chave]?.nome || r.rede || chave}${r.nome ? ` ${r.nome}` : ''}: `, r.ok ? (r.link ? el('a', { href: r.link, target: '_blank', rel: 'noopener', style: { color: 'inherit' } }, 'ver post ↗') : r.aviso || 'enviado') : r.erro)),
         acoes);
     });
     const itensProntos = (this.prontos || []).map((v) => el('div', { class: 'pronto' },

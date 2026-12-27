@@ -52,7 +52,8 @@ export function criarApp() {
 
   // Arquivos estáticos: a interface, as regras compartilhadas, as mídias e os vídeos prontos
   // Página inicial (vitrine do produto) e o editor em si
-  app.get('/', (req, res) => res.sendFile(path.join(config.raiz, 'frontend', 'inicio', 'escolher.html')));
+  // Página inicial: layout D (Obra 3D). Os outros layouts continuam em /inicio/a … /inicio/g e /inicio/escolher
+  app.get('/', (req, res) => res.sendFile(path.join(config.raiz, 'frontend', 'inicio', 'd.html')));
   app.get('/editor', (req, res) => res.sendFile(path.join(config.raiz, 'frontend', 'editor.html')));
   app.use('/', express.static(path.join(config.raiz, 'frontend'), { index: false, extensions: ['html'] }));
   app.use('/shared', express.static(path.join(config.raiz, 'shared')));
@@ -187,7 +188,8 @@ export function criarApp() {
     res.json(r);
   });
   app.put('/api/contas/:rede/app', rota(async (req, res) => res.json(contas.salvarApp(req.params.rede, req.body || {}))));
-  app.delete('/api/contas/:rede', (req, res) => { contas.desconectar(req.params.rede); res.json({ ok: true }); });
+  app.get('/api/contas/lista', (req, res) => res.json(contas.contasPublicas()));
+  app.delete('/api/contas/conta/:id', (req, res) => { contas.desconectar(req.params.id); res.json({ ok: true }); });
   const paginaRetorno = (ok, msg) => `<!DOCTYPE html><meta charset="utf-8"><title>Editor PRO</title><body style="font:16px system-ui;background:#14161b;color:#ece7de;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><div><h1 style="color:${ok ? '#36c5b0' : '#ff6b6b'}">${ok ? 'Conta conectada!' : 'Não deu certo'}</h1><p>${msg.replace(/[<>&]/g, '')}</p><p>Pode fechar esta janela.</p></div><script>try{opener&&opener.postMessage({tipo:'conta-redes',ok:${ok}},location.origin)}catch(e){};${ok ? 'setTimeout(()=>close(),1500)' : ''}</script>`;
   app.get('/api/contas/:rede/conectar', (req, res) => {
     try { res.redirect(contas.linkDeLogin(req.params.rede, baseRetorno(req))); } catch (e) { res.status(400).send(paginaRetorno(false, e.message)); }
@@ -195,7 +197,7 @@ export function criarApp() {
   app.get('/api/contas/:rede/retorno', async (req, res) => {
     try {
       const c = await contas.concluirLogin(req.params.rede, req.query);
-      res.send(paginaRetorno(true, `${contas.REDES[req.params.rede].nome}: ${c.nome}`));
+      res.send(paginaRetorno(true, `${contas.REDES[req.params.rede].nome}: ${c.nome}. Para adicionar outra conta, saia dela na rede e clique em "Adicionar outra conta".`));
     } catch (e) { res.status(400).send(paginaRetorno(false, e.message)); }
   });
 

@@ -92,6 +92,15 @@ outro modelo tenta na mesma chamada. A Anthropic guarda os dados por 30 dias par
 
 ---
 
+## Várias contas ao mesmo tempo
+Você pode conectar **quantas contas quiser em cada rede** (ex.: 3 Instagrams, 2 TikToks, 2 canais do YouTube) usando o mesmo app de desenvolvedor:
+1. Conecte a primeira conta normalmente.
+2. **Saia dessa conta no site da rede** (ou abra o editor numa janela anônima) e clique em **+ Adicionar outra conta**.
+3. Repita para cada conta. Em modo de teste, cada conta precisa ser testadora do app (Instagram: aceitar o convite; Google: estar em Usuários de teste; TikTok: estar em *Sandbox* ou na lista de usuários do app).
+
+Na janela **Publicar → Direto**, marque as contas que vão receber o vídeo. Todas publicam **ao mesmo tempo**;
+a fila mostra o resultado e o link de cada conta, e se uma falhar o editor tenta de novo **só nela**.
+
 ## Como postar direto
 Exporte o vídeo → aba **Postar** → **Publicar** → marque as redes → **Direto (suas contas)** → Agora ou Agendar.
 Na fila, cada rede mostra o resultado e o link do post. Se uma rede falhar, o editor tenta de novo **só nela**

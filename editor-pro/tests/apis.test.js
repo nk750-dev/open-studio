@@ -16,6 +16,7 @@ const FIX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures
 // ---------- Simulador ----------
 const log = [];
 const falhar = { tiktok: 0 };
+let contadorMe = 0;
 const sim = http.createServer((req, res) => {
   const partes = [];
   req.on('data', (d) => partes.push(d));
@@ -38,15 +39,17 @@ const sim = http.createServer((req, res) => {
     // Instagram (Login do Instagram, sem Página)
     if (p === '/instagramApi/oauth/access_token') return json({ access_token: 'igl-curto', user_id: 999 });
     if (p === '/instagramGraph/access_token') return json({ access_token: 'igl-longo', expires_in: 5184000 });
-    if (p === '/instagramGraph/v21.0/me') return json({ user_id: '1784', username: 'meu.perfil' });
+    if (p === '/instagramGraph/v21.0/me') { contadorMe++; return json(contadorMe === 1 ? { user_id: '1784', username: 'meu.perfil' } : { user_id: '2001', username: 'outro.perfil' }); }
     // Meta / Instagram
     if (p === '/graph/v21.0/oauth/access_token') return json({ access_token: r.q.grant_type === 'fb_exchange_token' ? 'ig-longo' : 'ig-curto', expires_in: 5184000 });
     if (p === '/graph/v21.0/me/accounts') return json({ data: [{ name: 'Página', instagram_business_account: { id: '1784', username: 'meu.perfil' } }] });
-    if (p === '/graph/v21.0/1784/media') return json({ id: 'CONT1', uri: `http://127.0.0.1:${sim.address().port}/rupload/ig-api-upload/v21.0/CONT1` });
-    if (p === '/rupload/ig-api-upload/v21.0/CONT1') return json({ success: true });
-    if (p === '/graph/v21.0/CONT1') return json({ status_code: log.filter((x) => x.caminho === p).length >= 2 ? 'FINISHED' : 'IN_PROGRESS' });
-    if (p === '/graph/v21.0/1784/media_publish') return json({ id: 'IGPOST9' });
-    if (p === '/graph/v21.0/IGPOST9') return json({ permalink: 'https://www.instagram.com/reel/abc/' });
+    // Publicação no Instagram (qualquer conta, pelos dois tipos de login)
+    let m;
+    if ((m = p.match(/^\/(graph|instagramGraph)\/v21\.0\/(\d+)\/media$/))) return json({ id: `CONT${m[2]}`, uri: `http://127.0.0.1:${sim.address().port}/rupload/ig-api-upload/v21.0/CONT${m[2]}` });
+    if (p.startsWith('/rupload/ig-api-upload/v21.0/CONT')) return json({ success: true });
+    if ((m = p.match(/^\/(graph|instagramGraph)\/v21\.0\/CONT(\d+)$/))) return json({ status_code: log.filter((x) => x.caminho === p).length >= 2 ? 'FINISHED' : 'IN_PROGRESS' });
+    if ((m = p.match(/^\/(graph|instagramGraph)\/v21\.0\/(\d+)\/media_publish$/))) return json({ id: `IGPOST${m[2]}` });
+    if ((m = p.match(/^\/(graph|instagramGraph)\/v21\.0\/IGPOST(\d+)$/))) return json({ permalink: `https://www.instagram.com/reel/${m[2]}/` });
     // TikTok
     if (p === '/tiktokApi/v2/oauth/token/') return json({ access_token: 'tt-token', refresh_token: 'tt-refresh', expires_in: 86400, open_id: 'oid', scope: 'video.upload' });
     if (p === '/tiktokApi/v2/user/info/') return json({ data: { user: { display_name: 'Criador TT' } }, error: { code: 'ok' } });
@@ -127,7 +130,7 @@ test('login OAuth das 3 redes, sem expor tokens', async () => {
   const igl = await conectar('instagram');
   assert.equal(igl.pathname, '/instagramAuth/oauth/authorize');
   assert.match(igl.searchParams.get('scope'), /instagram_business_content_publish/);
-  assert.equal(contas.lerContas().instagram.token, 'igl-longo');
+  assert.equal(contas.buscarConta('instagram-1784').token, 'igl-longo');
   assert.ok(log.some((x) => x.caminho === '/instagramApi/oauth/access_token' && x.texto.includes('grant_type=authorization_code')));
   // Alternativa: Login do Facebook (conta ligada a uma Página)
   await api('/api/contas/instagram/app', 'PUT', { opcoes: { metodo: 'facebook' } });
@@ -136,14 +139,20 @@ test('login OAuth das 3 redes, sem expor tokens', async () => {
   const tt = await conectar('tiktok');
   assert.equal(tt.searchParams.get('client_key'), 'id-tiktok-123');
 
+  // Segunda conta do Instagram (Login do Instagram de novo, outra pessoa logada)
+  await api('/api/contas/instagram/app', 'PUT', { opcoes: { metodo: 'instagram' } });
+  const outra = await conectar('instagram');
+  assert.equal(outra.searchParams.get('force_reauth'), 'true'); // pede para escolher a conta de novo
   const { dados } = await api('/api/contas');
-  assert.equal(dados.youtube.conta, 'Meu Canal');
-  assert.equal(dados.instagram.conta, '@meu.perfil');
-  assert.equal(dados.tiktok.conta, 'Criador TT');
+  assert.deepEqual(dados.youtube.contas.map((c) => c.nome), ['Meu Canal']);
+  assert.deepEqual(dados.instagram.contas.map((c) => c.nome).sort(), ['@meu.perfil', '@outro.perfil']);
+  assert.deepEqual(dados.tiktok.contas.map((c) => c.nome), ['Criador TT']);
+  // Reconectar a mesma conta não duplica
+  assert.equal(dados.instagram.contas.length, 2);
   const texto = JSON.stringify(dados);
   for (const segredo of ['yt-token', 'ig-longo', 'tt-token', 'segredo-']) assert.ok(!texto.includes(segredo), `vazou ${segredo}`);
   // o Instagram trocou o token curto pelo de 60 dias
-  assert.equal(contas.lerContas().instagram.token, 'ig-longo');
+  assert.equal(contas.buscarConta('instagram-1784').token, 'ig-longo'); // a conta do Login do Facebook ficou com o token de 60 dias
 });
 
 test('state inválido é recusado (proteção contra CSRF)', async () => {
@@ -155,9 +164,9 @@ test('state inválido é recusado (proteção contra CSRF)', async () => {
 test('token do YouTube vencido é renovado sozinho', async () => {
   const arq = path.join(PASTA, 'contas-redes.json');
   const c = JSON.parse(fs.readFileSync(arq, 'utf8'));
-  c.youtube.expiraEm = Date.now() - 1000;
+  c.lista.find((x) => x.id === 'youtube-UC1').expiraEm = Date.now() - 1000;
   fs.writeFileSync(arq, JSON.stringify(c));
-  const conta = await contas.tokenValido('youtube');
+  const conta = await contas.tokenValido('youtube-UC1');
   assert.equal(conta.token, 'yt-renovado');
   assert.ok(log.some((x) => x.caminho === '/googleToken/token' && x.texto.includes('grant_type=refresh_token')));
 });
@@ -170,27 +179,41 @@ test('TikTok: divisão em pedaços segue as regras (5–64 MB, último leva o re
   assert.equal(g.total, 20);
 });
 
-test('postar DIRETO nas 3 redes, com falha parcial e nova tentativa só onde falhou', async () => {
+test('postar DIRETO em 4 contas de 3 redes AO MESMO TEMPO, com falha parcial e nova tentativa só onde falhou', async () => {
   const tamanho = fs.statSync(path.join(PASTA, 'exportacoes', 'video.mp4')).size;
   falhar.tiktok = 1;
-  let r = await api('/api/publicacoes', 'POST', { video: 'video.mp4', plataformas: ['youtube', 'instagram', 'tiktok'], modo: 'direto', legenda: 'Teste real', hashtags: 'teste', titulo: 'Meu título' });
+  const contasPost = ['youtube-UC1', 'instagram-1784', 'instagram-2001', 'tiktok-oid'];
+  let r = await api('/api/publicacoes', 'POST', { video: 'video.mp4', contas: contasPost, modo: 'direto', legenda: 'Teste real', hashtags: 'teste', titulo: 'Meu título' });
   assert.equal(r.status, 200, JSON.stringify(r.dados));
+  assert.deepEqual(r.dados.plataformas.sort(), ['instagram', 'tiktok', 'youtube']);
+  const inicio = Date.now();
   await pub.verificar();
   let post = (await api('/api/publicacoes')).dados.posts.find((p) => p.id === r.dados.id);
   assert.equal(post.estado, 'agendado'); // TikTok falhou: vai tentar de novo
-  assert.equal(post.resultados.youtube.link, 'https://youtube.com/shorts/vidYT123');
-  assert.equal(post.resultados.instagram.link, 'https://www.instagram.com/reel/abc/');
-  assert.match(post.resultados.tiktok.erro, /rascunhos pendentes/);
+  assert.equal(post.resultados['youtube-UC1'].link, 'https://youtube.com/shorts/vidYT123');
+  assert.equal(post.resultados['instagram-1784'].link, 'https://www.instagram.com/reel/1784/');
+  assert.equal(post.resultados['instagram-2001'].link, 'https://www.instagram.com/reel/2001/');
+  assert.equal(post.resultados['instagram-2001'].nome, '@outro.perfil');
+  assert.match(post.resultados['tiktok-oid'].erro, /rascunhos pendentes/);
+  assert.match(post.resultado, /3 de 4 contas publicadas/);
+  // Em paralelo: os dois Instagrams começaram antes de qualquer um terminar
+  const criacoes = log.filter((x) => /\/(1784|2001)\/media$/.test(x.caminho)).map((x) => log.indexOf(x));
+  const publicacoes = log.filter((x) => /media_publish$/.test(x.caminho)).map((x) => log.indexOf(x));
+  assert.equal(criacoes.length, 2);
+  assert.ok(Math.max(...criacoes) < Math.min(...publicacoes), 'as contas foram publicadas uma depois da outra, não ao mesmo tempo');
+  void inicio;
 
   // Conferências do que cada "rede" recebeu
   const ytInicio = log.find((x) => x.caminho === '/googleApi/upload/youtube/v3/videos');
   assert.equal(ytInicio.h['x-upload-content-length'], String(tamanho));
   assert.equal(JSON.parse(ytInicio.texto).status.privacyStatus, 'private');
   assert.equal(log.find((x) => x.caminho === '/googleApi/upload-sessao/1').bytes, tamanho);
-  const igEnvio = log.find((x) => x.caminho === '/rupload/ig-api-upload/v21.0/CONT1');
+  const igEnvio = log.find((x) => x.caminho === '/rupload/ig-api-upload/v21.0/CONT2001');
   assert.equal(igEnvio.bytes, tamanho);
   assert.equal(igEnvio.h.file_size, String(tamanho));
-  assert.match(log.find((x) => x.caminho === '/graph/v21.0/1784/media').q.caption, /Teste real\n\n#teste/);
+  assert.match(log.find((x) => /\/2001\/media$/.test(x.caminho)).q.caption, /Teste real\n\n#teste/);
+  assert.ok(log.some((x) => x.caminho === '/instagramGraph/v21.0/2001/media'), 'conta do Login do Instagram usa graph.instagram.com');
+  assert.ok(log.some((x) => x.caminho === '/graph/v21.0/1784/media'), 'conta do Login do Facebook usa graph.facebook.com');
 
   // Nova tentativa: só o TikTok é enviado de novo
   const uploadsYT = log.filter((x) => x.caminho === '/googleApi/upload-sessao/1').length;
@@ -206,9 +229,12 @@ test('postar DIRETO nas 3 redes, com falha parcial e nova tentativa só onde fal
   assert.equal(tt.bytes, tamanho);
 
   // Kwai não tem API: modo direto recusa com mensagem clara
-  r = await api('/api/publicacoes', 'POST', { video: 'video.mp4', plataformas: ['kwai'], modo: 'direto', legenda: 'x' });
+  r = await api('/api/publicacoes', 'POST', { video: 'video.mp4', contas: ['kwai-nao-existe'], modo: 'direto', legenda: 'x' });
   assert.equal(r.status, 400);
-  assert.match(r.dados.erro, /conecte Kwai/);
+  assert.match(r.dados.erro, /desconectada/);
+  // Desconectar uma conta só tira ela
+  await api('/api/contas/conta/instagram-2001', 'DELETE');
+  assert.deepEqual((await api('/api/contas/lista')).dados.map((c) => c.id).sort(), ['instagram-1784', 'tiktok-oid', 'youtube-UC1']);
 });
 
 test('IA (Claude): escreve título, legenda e hashtags com o modelo e o formato certos', async () => {

@@ -350,3 +350,7 @@ input[type=color] { width: 38px; height: 30px; padding: 0; border: 1px solid var
 .rede-caixa summary span.ok { color: var(--c-audio); }
 .rede-caixa code { font-family: var(--fonte-mono); font-size: 11px; word-break: break-all; color: var(--ambar); }
 .rede-caixa a { color: var(--ambar); }
+
+.lista-contas { display: grid; gap: 6px; margin: 8px 0 4px; }
+.conta-linha { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 700; color: var(--c-audio); }
+.conta-linha .btn { padding: 4px 10px; font-size: 12px; }

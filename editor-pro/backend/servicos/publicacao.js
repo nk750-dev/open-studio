@@ -22,7 +22,8 @@ import path from 'path';
 import { config } from '../config.js';
 import { novoId } from '../../shared/modelo.js';
 import { PUBLICADORES } from './redes.js';
-import { conectada } from './contas.js';
+import { buscarConta, lerContas } from './contas.js';
+const listarContasRede = (rede) => lerContas().filter((c) => c.rede === rede);
 
 const ARQ = path.join(config.pastas.storage, 'publicacoes.json');
 const ARQ_CONFIG = path.join(config.pastas.storage, 'publicacao-config.json');
@@ -80,12 +81,16 @@ export function criarPost(dados) {
   const video = path.basename(String(dados.video || ''));
   if (!video || !fs.existsSync(path.join(config.pastas.exportacoes, video))) throw new Error('Escolha um vídeo pronto (exporte o vídeo antes de postar).');
   const plataformas = [...new Set((Array.isArray(dados.plataformas) ? dados.plataformas : []).filter((p) => PLATAFORMAS[p]))];
-  if (!plataformas.length) throw new Error('Marque pelo menos uma plataforma.');
+  if (!plataformas.length && dados.modo !== 'direto') throw new Error('Marque pelo menos uma plataforma.');
   const modo = ['automatico', 'direto'].includes(dados.modo) ? dados.modo : 'manual';
+  let contasPost = [];
   if (modo === 'direto') {
-    // Direto pelas suas contas: só redes com API e com a conta conectada
-    const semConta = plataformas.filter((p) => !PUBLICADORES[p] || !conectada(p));
-    if (semConta.length) throw new Error(`Para postar direto, conecte ${semConta.map((p) => PLATAFORMAS[p].nome).join(' e ')} em Configurações → Contas das redes (ou use o modo manual para ${semConta.length > 1 ? 'elas' : 'ela'}).`);
+    // Direto pelas suas contas: escolha uma ou várias (até de redes diferentes); todas postam ao mesmo tempo
+    contasPost = [...new Set(Array.isArray(dados.contas) ? dados.contas.map(String) : [])];
+    if (!contasPost.length) throw new Error('Escolha pelo menos uma conta conectada para postar direto.');
+    if (contasPost.length > 30) throw new Error('No máximo 30 contas por post.');
+    for (const id of contasPost) if (!buscarConta(id)) throw new Error('Uma das contas escolhidas foi desconectada. Atualize a janela e escolha de novo.');
+    plataformas.splice(0, plataformas.length, ...new Set(contasPost.map((id) => buscarConta(id).rede)));
   }
   if (modo === 'automatico' && !lerConfigPublicacao().webhook) {
     throw new Error('Para postar sozinho, primeiro conecte seu n8n ou Make em Configurações → Publicação automática.');
@@ -106,7 +111,7 @@ export function criarPost(dados) {
 
   const post = {
     id: novoId('post'), video, legenda, hashtags, titulo: String(dados.titulo || '').slice(0, 100),
-    plataformas, quando: quando.toISOString(), modo, estado: 'agendado', tentativas: 0, proximaTentativa: null,
+    plataformas, contas: contasPost, quando: quando.toISOString(), modo, estado: 'agendado', tentativas: 0, proximaTentativa: null,
     resultado: '', criadoEm: new Date().toISOString(), publicadoEm: null,
   };
   const lista = lerPosts();
@@ -227,21 +232,31 @@ async function publicarDireto(post) {
   const arquivo = path.join(config.pastas.exportacoes, post.video);
   const legenda = `${post.legenda}\n\n${post.hashtags.join(' ')}`.trim();
   const resultados = { ...(post.resultados || {}) };
+  // Posts antigos (antes das várias contas): usa a primeira conta de cada rede
+  const contasPost = post.contas?.length ? post.contas : post.plataformas.map((r) => lerContasPorRede(r)).filter(Boolean);
+  const pendentes = contasPost.filter((id) => !resultados[id]?.ok);
+  // TODAS AO MESMO TEMPO: cada conta publica em paralelo; a falha de uma não atrapalha as outras
+  const respostas = await Promise.allSettled(pendentes.map(async (id) => {
+    const conta = buscarConta(id);
+    if (!conta) throw new Error('conta desconectada');
+    return { conta, r: await PUBLICADORES[conta.rede](id, arquivo, { titulo: post.titulo, legenda }) };
+  }));
   const erros = [];
-  for (const rede of post.plataformas) {
-    if (resultados[rede]?.ok) continue;
-    try {
-      const r = await PUBLICADORES[rede](arquivo, { titulo: post.titulo, legenda });
-      resultados[rede] = { ok: true, ...r, em: new Date().toISOString() };
-    } catch (e) {
-      resultados[rede] = { ok: false, erro: e.message };
-      erros.push(`${PLATAFORMAS[rede].nome}: ${e.message}`);
-    }
-    atualizar(post.id, { resultados });
-  }
-  const resumo = post.plataformas.map((r) => `${PLATAFORMAS[r].nome}: ${resultados[r]?.ok ? 'publicado' : 'falhou'}`).join(' · ');
-  if (erros.length) { const e = new Error(erros.join(' | ')); e.resumo = resumo; throw e; }
+  respostas.forEach((res, k) => {
+    const id = pendentes[k];
+    const conta = buscarConta(id);
+    const rotulo = `${PLATAFORMAS[conta?.rede]?.nome || 'Conta'} ${conta?.nome || ''}`.trim();
+    if (res.status === 'fulfilled') resultados[id] = { ok: true, rede: conta.rede, nome: conta.nome, ...res.value.r, em: new Date().toISOString() };
+    else { resultados[id] = { ok: false, rede: conta?.rede, nome: conta?.nome, erro: res.reason.message }; erros.push(`${rotulo}: ${res.reason.message}`); }
+  });
+  atualizar(post.id, { resultados });
+  const ok = contasPost.filter((id) => resultados[id]?.ok).length;
+  const resumo = `${ok} de ${contasPost.length} contas publicadas`;
+  if (erros.length) { const e = new Error(`${resumo}. ${erros.join(' | ')}`); throw e; }
   atualizar(post.id, { estado: 'publicado', publicadoEm: new Date().toISOString(), resultado: resumo });
+}
+function lerContasPorRede(rede) {
+  return listarContasRede(rede)[0]?.id;
 }
 
 // Ao ligar o servidor: posts que ficaram "enviando" (servidor caiu no meio) voltam para a fila

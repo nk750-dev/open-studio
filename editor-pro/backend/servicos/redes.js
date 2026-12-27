@@ -3,7 +3,7 @@
 //   YouTube   → upload "resumable" da YouTube Data API v3
 //   Instagram → Reels com upload "resumable" (não precisa de link público)
 //   TikTok    → Content Posting API: rascunho (padrão) ou postagem direta
-// Cada função devolve { id, link, aviso? }.
+// Cada função recebe o id da CONTA (pode haver várias por rede) e devolve { id, link, aviso? }.
 // ============================================================
 import fs from 'fs';
 import { url, igBase, pedir, tokenValido, opcoesDa } from './contas.js';
@@ -15,8 +15,8 @@ const espera = (ms, sinal) => new Promise((ok, falha) => {
 });
 
 // ---------- YouTube ----------
-export async function postarYouTube(arquivo, { titulo, legenda }, sinal) {
-  const conta = await tokenValido('youtube');
+export async function postarYouTube(contaId, arquivo, { titulo, legenda }, sinal) {
+  const conta = await tokenValido(contaId);
   const tamanho = fs.statSync(arquivo).size;
   const { privacidade } = opcoesDa('youtube');
   // 1) Pede um endereço de envio
@@ -36,8 +36,8 @@ export async function postarYouTube(arquivo, { titulo, legenda }, sinal) {
 }
 
 // ---------- Instagram (Reels) ----------
-export async function postarInstagram(arquivo, { legenda }, sinal) {
-  const conta = await tokenValido('instagram');
+export async function postarInstagram(contaId, arquivo, { legenda }, sinal) {
+  const conta = await tokenValido(contaId);
   const tamanho = fs.statSync(arquivo).size;
   const tk = encodeURIComponent(conta.token);
   const ig = igBase(conta);
@@ -71,8 +71,8 @@ export function pedacosTikTok(tamanho) {
   const tamanhoPedaco = 10 * MB;
   return { tamanhoPedaco, total: Math.floor(tamanho / tamanhoPedaco) };
 }
-export async function postarTikTok(arquivo, { legenda }, sinal) {
-  const conta = await tokenValido('tiktok');
+export async function postarTikTok(contaId, arquivo, { legenda }, sinal) {
+  const conta = await tokenValido(contaId);
   const tamanho = fs.statSync(arquivo).size;
   const { modo, privacidade } = opcoesDa('tiktok');
   const { tamanhoPedaco, total } = pedacosTikTok(tamanho);
