@@ -59,3 +59,16 @@ test('versões: automático gera vídeos diferentes, com corte e velocidade apli
 test('fonte inválida não sai da pasta', () => {
   assert.throws(() => limpeza.resolverFonte('export:../../etc/passwd'), /Não achei/);
 });
+
+test('em massa: limpa vários, segue mesmo com arquivo quebrado, e gera versões de vários', async () => {
+  fs.copyFileSync(original, path.join(config.pastas.exportacoes, 'outro.mp4'));
+  fs.writeFileSync(path.join(config.pastas.exportacoes, 'quebrado.mp4'), 'nada');
+  const r = await limpeza.limparEmMassa(['export:outro.mp4', 'export:quebrado.mp4', FONTE]);
+  assert.equal(r.limpos, 2);
+  assert.equal(r.falhas, 1);
+  assert.match(r.resultados[1].erro, /corrompido/);
+  const v = await limpeza.gerarVersoesEmMassa({ fontes: ['export:outro.mp4', 'export:quebrado.mp4'], quantidade: 1, modo: 'auto', qualidade: 'rapida' });
+  assert.equal(v.videos, 1);
+  assert.equal(v.versoes, 1);
+  assert.equal(v.falhas, 1);
+});

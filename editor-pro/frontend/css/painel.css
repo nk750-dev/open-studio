@@ -328,3 +328,22 @@ button.btn { border: 0; cursor: pointer; }
 .rodape-limpeza { color: #6d7482; font-size: 12px; margin-top: 18px; }
 
 @media (max-width: 1150px) { .limpeza, .area-limpeza { grid-template-columns: 1fr; } .previa-coluna { position: static; max-width: 300px; } }
+
+/* ---------- Em massa ---------- */
+.soltar { display: grid; gap: 2px; text-align: center; border: 1.5px dashed rgba(255,138,61,.45); border-radius: 18px; padding: 14px; margin-bottom: 12px; cursor: pointer; background: rgba(255,106,44,.05); transition: background .25s, border-color .25s, transform .3s var(--suave); }
+.soltar:hover, .soltar.sobre { background: rgba(255,106,44,.12); border-color: #ff8a3d; transform: scale(1.01); }
+.soltar b { font: 700 14px Manrope, sans-serif; color: #ff8a3d; }
+.soltar span { font-size: 12px; color: var(--texto2); }
+.marcar-todos { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #cfd3db; margin: 0 4px 10px; cursor: pointer; }
+.marcar-todos input, .fonte .marca { accent-color: #ff6a2c; width: 17px; height: 17px; flex: none; cursor: pointer; }
+.fonte.marcada { background: rgba(255,106,44,.07); }
+.dica-massa { color: var(--texto2); font-size: 12.5px; margin: 12px 0 0; }
+.btn-so-este { width: 100%; justify-content: center; margin-top: 8px; }
+.tabela-massa { display: grid; gap: 6px; margin: 10px 0 6px; max-height: 420px; overflow-y: auto; }
+.linha-massa { display: grid; grid-template-columns: 28px minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 12px; align-items: center; background: rgba(255,255,255,.03); border-radius: 12px; padding: 9px 12px; font-size: 13.5px; }
+.linha-massa.falhou { background: rgba(255,107,107,.07); color: #ffb0b0; }
+.estado-massa { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 12px; background: rgba(54,197,176,.16); color: #36c5b0; }
+.falhou .estado-massa { background: rgba(255,107,107,.18); color: #ff8b8b; }
+.nome-massa { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linha-massa a { color: var(--texto); font-size: 12.5px; }
+.titulo-massa { font: 700 15px Bricolage, sans-serif; margin: 16px 0 8px; color: #cfd3db; }

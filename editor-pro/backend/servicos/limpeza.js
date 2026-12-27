@@ -157,6 +157,44 @@ export async function limparMetadados(fonteId, progresso = () => {}, sinal) {
   return { arquivo: saida, url: `/arquivos/exportacoes/${encodeURIComponent(saida)}`, antes: antes.total, depois: depois.total, restantes: depois.itens, removidos: antes.itens, motores: (await temExiftool()) ? ['FFmpeg', 'ExifTool'] : ['FFmpeg'] };
 }
 
+// Mensagens cruas do FFmpeg ("[mov,mp4 @ 0x...] moov atom not found") viram português claro
+export function erroAmigavel(e) {
+  const m = String(e?.message || e);
+  if (/^\[|moov atom|Invalid data|could not find codec|End of file/i.test(m)) return 'Arquivo corrompido ou que não é um vídeo válido.';
+  return m.split('\n')[0].slice(0, 200);
+}
+
+// ---------- 1b) LIMPAR EM MASSA ----------
+// Um vídeo depois do outro (o computador não trava). Se um falhar, os outros continuam.
+export async function limparEmMassa(fontes, progresso = () => {}, sinal) {
+  const lista = [...new Set((Array.isArray(fontes) ? fontes : []).map(String))];
+  if (!lista.length) throw Object.assign(new Error('Escolha pelo menos um vídeo.'), { status: 400 });
+  if (lista.length > 300) throw Object.assign(new Error('Até 300 vídeos por vez.'), { status: 400 });
+  const resultados = [];
+  for (let i = 0; i < lista.length; i++) {
+    if (sinal?.aborted) throw new Error('Cancelado.');
+    const parte = (p) => ((i + p / 100) / lista.length) * 100;
+    progresso(parte(0), `Limpando ${i + 1} de ${lista.length}…`);
+    let nome = lista[i];
+    try {
+      nome = resolverFonte(lista[i]).nome;
+      const r = await limparMetadados(lista[i], (p) => progresso(parte(p), `Limpando ${i + 1} de ${lista.length}: ${nome}`), sinal);
+      resultados.push({ fonte: lista[i], nome, ok: true, arquivo: r.arquivo, url: r.url, antes: r.antes, depois: r.depois });
+    } catch (e) {
+      if (sinal?.aborted) throw e;
+      resultados.push({ fonte: lista[i], nome, ok: false, erro: erroAmigavel(e) });
+    }
+  }
+  const ok = resultados.filter((r) => r.ok);
+  return {
+    resultados,
+    limpos: ok.length,
+    falhas: resultados.length - ok.length,
+    removidas: ok.reduce((t, r) => t + r.antes - r.depois, 0),
+    motores: (await temExiftool()) ? ['FFmpeg', 'ExifTool'] : ['FFmpeg'],
+  };
+}
+
 // ---------- 2) VERSÕES ----------
 // Looks de cor (filtro eq/colorbalance do FFmpeg). Os mesmos nomes aparecem na tela.
 export const LOOKS = {
@@ -359,4 +397,27 @@ export async function gerarVersoes(dados, progresso = () => {}, sinal) {
     if (ganchoPng) fs.rmSync(ganchoPng, { force: true });
   }
   return { versoes: resultados };
+}
+
+// ---------- 2b) VERSÕES EM MASSA ----------
+// Mesmas opções para vários vídeos: cada um ganha as suas versões. Um falhar não para os outros.
+export async function gerarVersoesEmMassa(dados, progresso = () => {}, sinal) {
+  const lista = [...new Set((Array.isArray(dados?.fontes) ? dados.fontes : []).map(String))];
+  if (!lista.length) throw Object.assign(new Error('Escolha pelo menos um vídeo.'), { status: 400 });
+  if (lista.length > 100) throw Object.assign(new Error('Até 100 vídeos por vez nas versões.'), { status: 400 });
+  const resultados = [];
+  for (let i = 0; i < lista.length; i++) {
+    if (sinal?.aborted) throw new Error('Cancelado.');
+    let nome = lista[i];
+    try {
+      nome = resolverFonte(lista[i]).nome;
+      const r = await gerarVersoes({ ...dados, fonte: lista[i] },
+        (p, msg) => progresso(((i + p / 100) / lista.length) * 100, `Vídeo ${i + 1} de ${lista.length} · ${msg || nome}`), sinal);
+      resultados.push({ fonte: lista[i], nome, ok: true, versoes: r.versoes });
+    } catch (e) {
+      if (sinal?.aborted) throw e;
+      resultados.push({ fonte: lista[i], nome, ok: false, erro: erroAmigavel(e) });
+    }
+  }
+  return { resultados, videos: resultados.filter((r) => r.ok).length, falhas: resultados.filter((r) => !r.ok).length, versoes: resultados.reduce((t, r) => t + (r.versoes?.length || 0), 0) };
 }

@@ -40,6 +40,7 @@ const estado = {
   fonte: null, aba: 'versoes', quantidade: 3, modo: 'auto', qualidade: 'rapida', previaAuto: 0,
   opcoes: { estilo: 'camera', look: 'vivo', zoom: 1.04, x: 0, y: 0, velocidade: 1, espelhar: false, cortarInicio: 0, cortarFim: 0, acabamento: { brilho: true, vinheta: true, grao: false, nitidez: true, flash: true } },
   gancho: '',
+  selecionados: new Set(), // vídeos marcados para trabalhar em massa
 };
 let raiz;
 
@@ -71,12 +72,19 @@ function desenhar() {
     ${estado.exiftool ? '' : '<div class="aviso">Para a limpeza mais completa, instale o ExifTool (uma vez só): <code>sudo apt install -y libimage-exiftool-perl</code> e religue o editor. Sem ele, a limpeza funciona só com o FFmpeg.</div>'}
     <div class="limpeza">
       <article class="cartao fontes">
-        <div class="cartao-topo"><h2>1. Escolha o vídeo</h2><span class="nota">${estado.fontes.length}</span></div>
-        ${estado.fontes.length ? `<div class="lista-fontes">${estado.fontes.map((x) => `
-          <button class="fonte${f?.id === x.id ? ' ativa' : ''}" data-fonte="${esc(x.id)}">
+        <div class="cartao-topo"><h2>1. Escolha os vídeos</h2><span class="nota">${estado.selecionados.size ? `${estado.selecionados.size} marcados` : estado.fontes.length}</span></div>
+        <label class="soltar" id="soltar">
+          <input type="file" id="enviar-varios" accept="video/*" multiple hidden>
+          <b>＋ Enviar vários vídeos</b><span>Arraste aqui ou clique para escolher do computador</span>
+        </label>
+        ${estado.fontes.length ? `
+        <label class="marcar-todos"><input type="checkbox" id="marcar-todos" ${estado.selecionados.size === estado.fontes.length ? 'checked' : ''}> Selecionar todos</label>
+        <div class="lista-fontes">${estado.fontes.map((x) => `
+          <div class="fonte${f?.id === x.id ? ' ativa' : ''}${estado.selecionados.has(x.id) ? ' marcada' : ''}" data-fonte="${esc(x.id)}" role="button" tabindex="0">
+            <input type="checkbox" class="marca" data-marca="${esc(x.id)}" ${estado.selecionados.has(x.id) ? 'checked' : ''} aria-label="Marcar ${esc(x.nome)}">
             <video src="${x.url}#t=0.5" muted preload="metadata"></video>
             <span><b>${esc(x.nome)}</b><small>${x.origem}</small></span>
-          </button>`).join('')}</div>`
+          </div>`).join('')}</div>`
         : '<p class="sub">Nenhum vídeo ainda. Importe ou exporte um vídeo no <a href="/editor" style="color:#ff8a3d">editor</a>.</p>'}
       </article>
       <article class="cartao palco-limpeza">
@@ -97,7 +105,14 @@ function desenhar() {
     <div id="resultado"></div>
     <p class="rodape-limpeza">Use em vídeos seus ou de quem autorizou. As versões são edições visíveis para variar o seu conteúdo entre contas, não um disfarce para repostar vídeo dos outros (isso gera denúncia e queda da conta).</p>`;
 
-  raiz.querySelectorAll('[data-fonte]').forEach((b) => b.onclick = () => { estado.fonte = estado.fontes.find((x) => x.id === b.dataset.fonte); raiz.querySelector('#resultado').innerHTML = ''; desenhar(); });
+  raiz.querySelectorAll('[data-fonte]').forEach((b) => b.onclick = (ev) => {
+    if (ev.target.matches('.marca')) return; // clicar na caixinha só marca, não troca a prévia
+    estado.fonte = estado.fontes.find((x) => x.id === b.dataset.fonte); raiz.querySelector('#resultado').innerHTML = ''; desenhar();
+  });
+  raiz.querySelectorAll('[data-marca]').forEach((c) => c.onchange = () => { c.checked ? estado.selecionados.add(c.dataset.marca) : estado.selecionados.delete(c.dataset.marca); desenhar(); });
+  const todos = raiz.querySelector('#marcar-todos');
+  if (todos) todos.onchange = () => { estado.selecionados = todos.checked ? new Set(estado.fontes.map((x) => x.id)) : new Set(); desenhar(); };
+  ligarEnvio();
   raiz.querySelectorAll('[data-aba]').forEach((b) => b.onclick = () => { estado.aba = b.dataset.aba; desenhar(); });
   if (!f) return;
   if (estado.aba === 'versoes') controlesVersoes(); else controlesMetadados();
@@ -110,10 +125,13 @@ function controlesMetadados() {
   c.innerHTML = `
     <h3>O que este vídeo revela?</h3>
     <p class="sub">Vídeos de celular guardam localização, modelo do aparelho, data e o programa usado. Quem baixar o arquivo pode ler tudo isso.</p>
-    <div class="botoes"><button class="btn btn-claro" id="analisar">Analisar</button><button class="btn" id="limpar">Limpar tudo</button></div>
+    <div class="botoes"><button class="btn btn-claro" id="analisar">Analisar este</button><button class="btn${estado.selecionados.size ? ' btn-claro' : ''}" id="limpar">Limpar este vídeo</button></div>
+    ${estado.selecionados.size ? `<button class="btn btn-gerar" id="limpar-massa">Limpar ${estado.selecionados.size} ${estado.selecionados.size === 1 ? 'vídeo marcado' : 'vídeos marcados'} →</button>` : '<p class="dica-massa">Dica: marque vários vídeos na lista (ou "Selecionar todos") para limpar tudo de uma vez.</p>'}
     <div id="relatorio"></div>`;
   c.querySelector('#analisar').onclick = analisar;
   c.querySelector('#limpar').onclick = limpar;
+  const massa = c.querySelector('#limpar-massa');
+  if (massa) massa.onclick = limparMassa;
   analisar();
 }
 const RISCO = { alto: 'Alto', medio: 'Médio', baixo: 'Baixo' };
@@ -186,7 +204,10 @@ function controlesVersoes() {
     <input type="text" id="gancho" maxlength="80" placeholder="Ex.: Ninguém te conta isso…" value="${esc(estado.gancho)}">
     <label class="rotulo">Qualidade</label>
     <div class="chips-l">${chips({ rapida: 'Rápida', maxima: 'Máxima (mais lenta)' }, estado.qualidade, 'qual')}</div>
-    <button class="btn btn-gerar" id="gerar">Gerar ${estado.quantidade} ${estado.quantidade === 1 ? 'versão' : 'versões'} →</button>`;
+    ${estado.selecionados.size
+    ? `<button class="btn btn-gerar" id="gerar-massa">Gerar para ${estado.selecionados.size} ${estado.selecionados.size === 1 ? 'vídeo' : 'vídeos'} · ${estado.selecionados.size * estado.quantidade} versões →</button>
+       <button class="btn btn-claro btn-so-este" id="gerar">Só este vídeo</button>`
+    : `<button class="btn btn-gerar" id="gerar">Gerar ${estado.quantidade} ${estado.quantidade === 1 ? 'versão' : 'versões'} →</button><p class="dica-massa">Dica: marque vários vídeos na lista para gerar as versões de todos de uma vez.</p>`}`;
 
   const ligar = (sel, fn) => c.querySelectorAll(sel).forEach((b) => b.onclick = () => { fn(b); controlesVersoes(); atualizarPrevia(); });
   ligar('[data-qtd]', (b) => { estado.quantidade = Number(b.dataset.qtd); estado.previaAuto = Math.min(estado.previaAuto, estado.quantidade - 1); });
@@ -206,6 +227,8 @@ function controlesVersoes() {
   for (const id of ['cortarInicio', 'cortarFim']) c.querySelector(`#${id}`).onchange = (e) => { o[id] = Math.max(0, Math.min(30, Number(e.target.value) || 0)); };
   c.querySelector('#gancho').oninput = (e) => { estado.gancho = e.target.value; atualizarPrevia(); };
   c.querySelector('#gerar').onclick = gerar;
+  const gm = c.querySelector('#gerar-massa');
+  if (gm) gm.onclick = gerarMassa;
 }
 function deslizador(chave, nome, min, max, passo, valor, fmt) {
   const tipo = chave === 'zoom' ? 'pct' : chave === 'velocidade' ? 'x' : 'n';
@@ -288,4 +311,95 @@ async function gerar() {
     await abrirLimpeza(raiz);
     raiz.querySelector('#resultado').innerHTML = html;
   } catch (e) { res.innerHTML = `<div class="aviso">${esc(e.message)}</div>`; botao.disabled = false; }
+}
+
+// ---------- EM MASSA ----------
+const zipUrl = (arquivos) => `/api/limpeza/zip?arquivos=${encodeURIComponent(JSON.stringify(arquivos))}`;
+// Mantém a lista selecionada só com vídeos que ainda existem
+function marcados() { return [...estado.selecionados].filter((id) => estado.fontes.some((x) => x.id === id)); }
+
+async function limparMassa() {
+  const fontes = marcados();
+  if (!fontes.length) return;
+  raiz.querySelectorAll('#limpar-massa, #limpar').forEach((b) => { b.disabled = true; });
+  const res = raiz.querySelector('#resultado');
+  try {
+    const r = await acompanhar(await api('/api/limpeza/limpar-massa', { fontes }), (t) => { res.innerHTML = barra(t); });
+    const prontos = r.resultados.filter((x) => x.ok).map((x) => x.arquivo);
+    const html = `
+      <article class="cartao resultado-limpeza">
+        <div class="placar grande"><b class="verde">${r.limpos}</b><span>${r.limpos === 1 ? 'vídeo limpo' : 'vídeos limpos'} · ${r.removidas} informações removidas${r.falhas ? ` · <span class="risco alto">${r.falhas} com problema</span>` : ''} · ${r.motores.join(' + ')}</span></div>
+        <div class="tabela-massa">${r.resultados.map((x) => `
+          <div class="linha-massa ${x.ok ? '' : 'falhou'}">
+            <span class="estado-massa">${x.ok ? '✓' : '!'}</span>
+            <span class="nome-massa">${esc(x.nome)}</span>
+            <span>${x.ok ? `${x.antes} → <b class="verde">${x.depois}</b>` : esc(x.erro)}</span>
+            ${x.ok ? `<a href="${x.url}" download>baixar</a>` : '<span></span>'}
+          </div>`).join('')}</div>
+        <div class="botoes">${prontos.length ? `<a class="btn" href="${zipUrl(prontos)}">Baixar tudo (.zip)</a>` : ''}<a class="btn btn-claro" href="/editor#postar">Publicar nas contas →</a></div>
+      </article>`;
+    estado.selecionados.clear();
+    await abrirLimpeza(raiz);
+    raiz.querySelector('#resultado').innerHTML = html;
+  } catch (e) { res.innerHTML = `<div class="aviso">${esc(e.message)}</div>`; desenhar(); }
+}
+
+async function gerarMassa() {
+  const fontes = marcados();
+  if (!fontes.length) return;
+  raiz.querySelectorAll('#gerar-massa, #gerar').forEach((b) => { b.disabled = true; });
+  const res = raiz.querySelector('#resultado');
+  try {
+    // O gancho é desenhado no tamanho do vídeo da prévia; o servidor ajusta para cada vídeo
+    const corpo = { fontes, quantidade: estado.quantidade, modo: estado.modo, qualidade: estado.qualidade, opcoes: estado.opcoes, gancho: await ganchoPng() };
+    const r = await acompanhar(await api('/api/limpeza/versoes-massa', corpo), (t) => { res.innerHTML = barra(t); });
+    const todos = r.resultados.flatMap((x) => (x.versoes || []).map((v) => v.arquivo));
+    const html = `
+      <article class="cartao">
+        <div class="cartao-topo"><h2>${r.versoes} ${r.versoes === 1 ? 'versão pronta' : 'versões prontas'} de ${r.videos} ${r.videos === 1 ? 'vídeo' : 'vídeos'}</h2>${r.falhas ? `<span class="risco alto">${r.falhas} com problema</span>` : ''}</div>
+        ${r.resultados.map((x) => x.ok ? `
+          <h3 class="titulo-massa">${esc(x.nome)}</h3>
+          <div class="grade-versoes">${x.versoes.map((v, i) => `
+            <figure><video src="${v.url}" controls muted loop playsinline preload="metadata"></video>
+            <figcaption><b>V${i + 1}</b> ${esc(estado.estilos[v.opcoes.estilo])} · ${esc(estado.looks[v.opcoes.look])}<a href="${v.url}" download>baixar</a></figcaption></figure>`).join('')}</div>`
+          : `<div class="linha-massa falhou"><span class="estado-massa">!</span><span class="nome-massa">${esc(x.nome)}</span><span>${esc(x.erro)}</span><span></span></div>`).join('')}
+        <div class="botoes">${todos.length ? `<a class="btn" href="${zipUrl(todos)}">Baixar todas (.zip)</a>` : ''}<a class="btn btn-claro" href="/editor#postar">Publicar nas contas →</a></div>
+      </article>`;
+    estado.selecionados.clear();
+    await abrirLimpeza(raiz);
+    raiz.querySelector('#resultado').innerHTML = html;
+  } catch (e) { res.innerHTML = `<div class="aviso">${esc(e.message)}</div>`; desenhar(); }
+}
+
+// Enviar vários vídeos do computador (de 10 em 10) e já deixar todos marcados
+function ligarEnvio() {
+  const area = raiz.querySelector('#soltar');
+  const input = raiz.querySelector('#enviar-varios');
+  if (!area) return;
+  input.onchange = () => enviarVarios([...input.files]);
+  area.ondragover = (e) => { e.preventDefault(); area.classList.add('sobre'); };
+  area.ondragleave = () => area.classList.remove('sobre');
+  area.ondrop = (e) => { e.preventDefault(); area.classList.remove('sobre'); enviarVarios([...e.dataTransfer.files].filter((f) => f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm|mkv)$/i.test(f.name))); };
+}
+async function enviarVarios(arquivos) {
+  if (!arquivos.length) return;
+  const res = raiz.querySelector('#resultado');
+  const novos = [];
+  const falhas = [];
+  for (let i = 0; i < arquivos.length; i += 10) {
+    const lote = arquivos.slice(i, i + 10);
+    res.innerHTML = barra({ mensagem: `Enviando ${Math.min(i + lote.length, arquivos.length)} de ${arquivos.length}…`, progresso: Math.round((i / arquivos.length) * 100) });
+    const fd = new FormData();
+    lote.forEach((f) => fd.append('arquivos', f));
+    try {
+      const r = await fetch('/api/midias', { method: 'POST', body: fd });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.erro || 'Falha no envio.');
+      novos.push(...d.midias.map((m) => `midia:${m.id}`));
+      falhas.push(...d.falhas);
+    } catch (e) { falhas.push(...lote.map((f) => ({ nome: f.name, erro: e.message }))); }
+  }
+  novos.forEach((id) => estado.selecionados.add(id));
+  await abrirLimpeza(raiz);
+  raiz.querySelector('#resultado').innerHTML = `<div class="aviso">${novos.length} ${novos.length === 1 ? 'vídeo enviado e marcado' : 'vídeos enviados e marcados'}. Agora é só limpar ou gerar as versões.${falhas.length ? ` Não deu certo: ${falhas.map((f) => esc(f.nome)).join(', ')}.` : ''}</div>`;
 }

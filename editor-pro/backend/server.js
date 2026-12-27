@@ -33,6 +33,7 @@ import * as publicacao from './servicos/publicacao.js';
 import * as contas from './servicos/contas.js';
 import { dadosDoPainel } from './servicos/painel.js';
 import * as limpeza from './servicos/limpeza.js';
+import { enviarZip } from './servicos/zip.js';
 import { gerarPost, configIA, salvarChaveIA } from './servicos/ia.js';
 import * as projetosServ from './servicos/projetos.js';
 import { trechosComFala } from '../shared/operacoes.js';
@@ -188,6 +189,31 @@ export function criarApp() {
   app.post('/api/limpeza/limpar', rota(async (req, res) => {
     limpeza.resolverFonte(req.body?.fonte); // erro 404 já aqui, antes de entrar na fila
     res.json(criarTarefa('limpar', (progresso, sinal) => limpeza.limparMetadados(req.body.fonte, progresso, sinal)));
+  }));
+  app.post('/api/limpeza/limpar-massa', rota(async (req, res) => {
+    const fontes = req.body?.fontes;
+    if (!Array.isArray(fontes) || !fontes.length) throw new Error('Escolha pelo menos um vídeo.');
+    if (fontes.length > 300) throw new Error('Até 300 vídeos por vez.');
+    res.json(criarTarefa('limpar-massa', (progresso, sinal) => limpeza.limparEmMassa(fontes, progresso, sinal)));
+  }));
+  app.post('/api/limpeza/versoes-massa', rota(async (req, res) => {
+    const fontes = req.body?.fontes;
+    if (!Array.isArray(fontes) || !fontes.length) throw new Error('Escolha pelo menos um vídeo.');
+    if (fontes.length > 100) throw new Error('Até 100 vídeos por vez nas versões.');
+    res.json(criarTarefa('versoes-massa', (progresso, sinal) => limpeza.gerarVersoesEmMassa(req.body, progresso, sinal)));
+  }));
+  // Baixar vários vídeos prontos num .zip: /api/limpeza/zip?arquivos=["a.mp4","b.mp4"]
+  app.get('/api/limpeza/zip', rota(async (req, res) => {
+    let nomes = [];
+    try { nomes = JSON.parse(String(req.query.arquivos || '[]')); } catch { /* lista inválida */ }
+    const arquivos = (Array.isArray(nomes) ? nomes : []).map((n) => path.basename(String(n)))
+      .filter((n) => n.endsWith('.mp4') && fs.existsSync(path.join(config.pastas.exportacoes, n)))
+      .map((n) => ({ nome: n, caminho: path.join(config.pastas.exportacoes, n) }));
+    if (!arquivos.length) throw new Error('Nenhum vídeo para baixar.');
+    const quando = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="videos-limpos-${quando}.zip"`);
+    await enviarZip(res, arquivos);
   }));
   app.post('/api/limpeza/versoes', rota(async (req, res) => {
     limpeza.resolverFonte(req.body?.fonte);
