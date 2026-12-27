@@ -1,0 +1,463 @@
+[
+ {
+  "dia": 1,
+  "data": "2026-12-28",
+  "molde": "ranking",
+  "gancho": "g17",
+  "cor": "#7CFF6B",
+  "titulo": "5 IAs grátis que trabalham por você",
+  "cenas": [
+   {
+    "tipo": "gancho",
+    "texto": [
+     "5 IAs",
+     "GRÁTIS",
+     "que trabalham por você"
+    ],
+    "emoji": "1f916",
+    "fala": "Olha só: essas cinco IAs grátis fazem o trabalho de um time inteiro."
+   },
+   {
+    "tipo": "item",
+    "n": 1,
+    "nome": "ChatGPT",
+    "desc": "Roteiros, legendas e respostas para clientes",
+    "emoji": "270d",
+    "fala": "A primeira é o ChatGPT. Ele escreve roteiro, legenda e até responde seus clientes."
+   },
+   {
+    "tipo": "item",
+    "n": 2,
+    "nome": "Gemini",
+    "desc": "Resume textos longos e pesquisa com você",
+    "emoji": "1f50d",
+    "fala": "A segunda, Gemini. Ela resume aquele textão e pesquisa junto com você."
+   },
+   {
+    "tipo": "item",
+    "n": 3,
+    "nome": "Canva",
+    "desc": "Posts e apresentações em minutos",
+    "emoji": "1f3a8",
+    "fala": "Terceira: Canva. Você monta post e apresentação em minutos."
+   },
+   {
+    "tipo": "item",
+    "n": 4,
+    "nome": "CapCut",
+    "desc": "Legenda automática nos seus vídeos",
+    "emoji": "1f3ac",
+    "fala": "Quarta: CapCut. Legenda automática no seu vídeo, sem digitar nada."
+   },
+   {
+    "tipo": "item",
+    "n": 5,
+    "nome": "Perplexity",
+    "desc": "Pesquisa mostrando as fontes",
+    "emoji": "1f4da",
+    "fala": "E a quinta, Perplexity. Ela pesquisa e mostra as fontes, pra você não postar besteira."
+   },
+   {
+    "tipo": "cta",
+    "texto": "Qual você já usa?",
+    "sub": "Salva pra não esquecer",
+    "fala": "Salva pra não esquecer... e me conta aqui: qual delas você já usa?"
+   }
+  ],
+  "legenda": "5 IAs com plano grátis que fazem o trabalho de um time 🤖\n\nQual delas você já usa? Comenta aqui 👇\nSalva pra testar depois.",
+  "hashtags": [
+   "#inteligenciaartificial",
+   "#chatgpt",
+   "#ferramentasdeia",
+   "#produtividade",
+   "#rendaonline"
+  ]
+ },
+ {
+  "dia": 2,
+  "data": "2026-12-29",
+  "molde": "erro-comum",
+  "gancho": "g35",
+  "cor": "#FF5C7A",
+  "titulo": "O erro que trava sua renda online",
+  "cenas": [
+   {
+    "tipo": "gancho",
+    "texto": [
+     "Se você faz",
+     "ISSO",
+     "está perdendo dinheiro"
+    ],
+    "emoji": "1f6a8",
+    "fala": "Se você tá tentando ganhar dinheiro na internet desse jeito... você tá perdendo tempo."
+   },
+   {
+    "tipo": "frase",
+    "rotulo": "O ERRO",
+    "texto": "Falar com TODO MUNDO",
+    "destaque": "TODO MUNDO",
+    "fala": "O erro é querer falar com todo mundo ao mesmo tempo."
+   },
+   {
+    "tipo": "frase",
+    "rotulo": "RESULTADO",
+    "texto": "Ninguém sente que é PRA ELE",
+    "destaque": "PRA ELE",
+    "fala": "Porque quando você fala com todo mundo, ninguém sente que é pra ele."
+   },
+   {
+    "tipo": "comparar",
+    "ruim": "Dicas de marketing",
+    "bom": "Instagram para confeiteiras",
+    "fala": "Em vez de 'dicas de marketing', faz 'Instagram pra confeiteiras'. Viu a diferença?"
+   },
+   {
+    "tipo": "passos",
+    "titulo": "Jeito certo",
+    "passos": [
+     "1 público",
+     "1 problema",
+     "1 solução"
+    ],
+    "fala": "Um público. Um problema. Uma solução. Aí o conteúdo começa a vender sozinho."
+   },
+   {
+    "tipo": "cta",
+    "texto": "Manda pra quem precisa",
+    "sub": "Segue pra mais",
+    "fala": "Manda esse vídeo pra aquele amigo que tá começando agora."
+   }
+  ],
+  "legenda": "Falar com todo mundo = não vender pra ninguém 🎯\n\nEscolha 1 público, 1 problema e 1 solução.\nManda pra alguém que está começando 👊",
+  "hashtags": [
+   "#rendaonline",
+   "#marketingdigital",
+   "#nicho",
+   "#empreendedorismodigital",
+   "#vendasonline"
+  ]
+ },
+ {
+  "dia": 3,
+  "data": "2026-12-30",
+  "molde": "tutorial",
+  "gancho": "g28",
+  "cor": "#6BC8FF",
+  "titulo": "O prompt que faz a IA escrever igual a você",
+  "cenas": [
+   {
+    "tipo": "gancho",
+    "texto": [
+     "A IA vai",
+     "ESCREVER",
+     "igual a você"
+    ],
+    "emoji": "1f92f",
+    "fala": "Quer que o ChatGPT escreva igualzinho a você? Faz assim."
+   },
+   {
+    "tipo": "passos",
+    "titulo": "Passo 1",
+    "passos": [
+     "Cole 3 textos seus"
+    ],
+    "fala": "Primeiro: cola três textos que você mesmo escreveu."
+   },
+   {
+    "tipo": "passos",
+    "titulo": "Passo 2",
+    "passos": [
+     "Diga o público",
+     "e o tom"
+    ],
+    "fala": "Depois, fala pra quem é o texto e qual o tom."
+   },
+   {
+    "tipo": "chat",
+    "pergunta": "Aqui estão 3 textos meus. Escreva no MESMO estilo uma legenda sobre produtividade, para iniciantes, tom leve. Me dê 3 versões.",
+    "resposta": "Versão 1: Você não precisa de mais tempo. Precisa de menos abas abertas 😅",
+    "fala": "E pede três versões. Aí é só escolher a melhor.",
+    "pausa": 2.0
+   },
+   {
+    "tipo": "frase",
+    "rotulo": "RESULTADO",
+    "texto": "Texto com a SUA cara",
+    "destaque": "SUA cara",
+    "fala": "Pronto. Um texto com a sua cara, em segundos."
+   },
+   {
+    "tipo": "cta",
+    "texto": "Salva esse prompt",
+    "sub": "Segue pra mais truques",
+    "fala": "Salva esse vídeo pra usar o prompt depois."
+   }
+  ],
+  "legenda": "O prompt que faz a IA escrever com a SUA voz ✍️\n\n1. Cole 3 textos seus\n2. Diga público e tom\n3. Peça 3 versões\n\nSalva pra usar depois 📌",
+  "hashtags": [
+   "#chatgpt",
+   "#prompt",
+   "#inteligenciaartificial",
+   "#copywriting",
+   "#dicasdeia"
+  ]
+ },
+ {
+  "dia": 4,
+  "data": "2026-12-31",
+  "molde": "mito-verdade",
+  "gancho": "g15",
+  "cor": "#FFC94D",
+  "titulo": "A IA vai roubar seu emprego?",
+  "cenas": [
+   {
+    "tipo": "gancho",
+    "texto": [
+     "A IA vai",
+     "ROUBAR",
+     "seu emprego?"
+    ],
+    "emoji": "1f914",
+    "fala": "Será que a inteligência artificial vai roubar o seu emprego?"
+   },
+   {
+    "tipo": "mito",
+    "mito": "A IA vai substituir todo mundo",
+    "verdade": "Ela troca TAREFAS, não pessoas",
+    "fala": "Tem muita gente dizendo que a IA vai substituir todo mundo. Mas a verdade é que ela troca tarefas, não pessoas."
+   },
+   {
+    "tipo": "frase",
+    "rotulo": "NA PRÁTICA",
+    "texto": "Quem usa IA faz MAIS em menos tempo",
+    "destaque": "MAIS",
+    "fala": "Na prática, quem aprende a usar consegue fazer muito mais em menos tempo."
+   },
+   {
+    "tipo": "frase",
+    "rotulo": "A VIRADA",
+    "texto": "Aprender a usar é a sua MELHOR proteção",
+    "destaque": "MELHOR",
+    "fala": "Então a melhor proteção é simples: aprender a usar."
+   },
+   {
+    "tipo": "cta",
+    "texto": "Concorda?",
+    "sub": "Comenta aqui embaixo",
+    "fala": "E você, concorda? Me conta nos comentários."
+   }
+  ],
+  "legenda": "Mito: a IA vai substituir todo mundo.\nVerdade: ela troca tarefas, não pessoas 🤝\n\nConcorda? Comenta 👇",
+  "hashtags": [
+   "#inteligenciaartificial",
+   "#futurodotrabalho",
+   "#carreira",
+   "#tecnologia",
+   "#ia"
+  ]
+ },
+ {
+  "dia": 5,
+  "data": "2027-01-01",
+  "molde": "passos",
+  "gancho": "g74",
+  "cor": "#B48CFF",
+  "titulo": "Seu plano de renda online para 2027",
+  "cenas": [
+   {
+    "tipo": "gancho",
+    "texto": [
+     "Plano 2027",
+     "RENDA ONLINE",
+     "em 4 passos"
+    ],
+    "emoji": "1f680",
+    "fala": "Ano novo, renda nova? Esse é o seu plano pra dois mil e vinte e sete, em quatro passos."
+   },
+   {
+    "tipo": "item",
+    "n": 1,
+    "nome": "Escolha 1 habilidade",
+    "desc": "Escrever, editar vídeo ou vender",
+    "emoji": "1f3af",
+    "fala": "Um: escolhe uma habilidade. Pode ser escrever, editar vídeo ou vender."
+   },
+   {
+    "tipo": "item",
+    "n": 2,
+    "nome": "30 dias postando",
+    "desc": "1 conteúdo por dia sobre ela",
+    "emoji": "1f4c5",
+    "fala": "Dois: posta um conteúdo por dia sobre ela, durante trinta dias."
+   },
+   {
+    "tipo": "item",
+    "n": 3,
+    "nome": "Ofereça um serviço",
+    "desc": "Simples, para quem já te acompanha",
+    "emoji": "1f4bc",
+    "fala": "Três: oferece um serviço simples pra quem já te acompanha."
+   },
+   {
+    "tipo": "item",
+    "n": 4,
+    "nome": "Automatize",
+    "desc": "Tudo o que se repete",
+    "emoji": "2699",
+    "fala": "E quatro: automatiza tudo que se repete."
+   },
+   {
+    "tipo": "cta",
+    "texto": "Começa hoje",
+    "sub": "Salva e volta no dia 30",
+    "fala": "Salva esse vídeo e volta aqui daqui a trinta dias."
+   }
+  ],
+  "legenda": "Plano simples pra começar sua renda online em 2027 🚀\n\n1. Uma habilidade\n2. 30 dias postando\n3. Um serviço simples\n4. Automatize o que repete\n\nSalva e volta no dia 30 📌",
+  "hashtags": [
+   "#rendaonline",
+   "#metas2027",
+   "#trabalhoremoto",
+   "#empreendedorismodigital",
+   "#anonovo"
+  ]
+ },
+ {
+  "dia": 6,
+  "data": "2027-01-02",
+  "molde": "tres-fatos",
+  "gancho": "g09",
+  "cor": "#4DFFD2",
+  "titulo": "3 automações grátis que economizam horas",
+  "cenas": [
+   {
+    "tipo": "gancho",
+    "texto": [
+     "3 automações",
+     "GRÁTIS",
+     "que salvam horas"
+    ],
+    "emoji": "23f1",
+    "fala": "Três automações grátis que me devolvem horas toda semana."
+   },
+   {
+    "tipo": "item",
+    "n": 1,
+    "nome": "WhatsApp Business",
+    "desc": "Mensagem automática de saudação e ausência",
+    "emoji": "1f4ac",
+    "fala": "Primeira: no WhatsApp Business, liga a mensagem automática de saudação e de ausência."
+   },
+   {
+    "tipo": "item",
+    "n": 2,
+    "nome": "Agende seus posts",
+    "desc": "Grave num dia, publique a semana toda",
+    "emoji": "1f5d3",
+    "fala": "Segunda: agenda seus posts. Você grava num dia e publica a semana inteira."
+   },
+   {
+    "tipo": "item",
+    "n": 3,
+    "nome": "Formulário → planilha",
+    "desc": "Cada contato cai sozinho numa lista",
+    "emoji": "1f4cb",
+    "fala": "Terceira: um formulário ligado numa planilha. Cada contato novo cai sozinho na sua lista."
+   },
+   {
+    "tipo": "frase",
+    "rotulo": "RESUMO",
+    "texto": "Faça UMA vez. Rode pra sempre.",
+    "destaque": "UMA",
+    "fala": "Faz uma vez... e deixa rodando pra sempre."
+   },
+   {
+    "tipo": "cta",
+    "texto": "Segue pra mais",
+    "sub": "Amanhã tem mais",
+    "fala": "Segue aqui, que amanhã tem mais."
+   }
+  ],
+  "legenda": "3 automações grátis pra ganhar horas na semana ⏱️\n\n• Mensagem automática no WhatsApp Business\n• Posts agendados\n• Formulário que salva contatos numa planilha\n\nSegue pra mais 🔔",
+  "hashtags": [
+   "#automacao",
+   "#produtividade",
+   "#whatsappbusiness",
+   "#empreendedorismo",
+   "#rendaonline"
+  ]
+ },
+ {
+  "dia": 7,
+  "data": "2027-01-03",
+  "molde": "pov",
+  "gancho": "g09",
+  "cor": "#FF9A4D",
+  "titulo": "Canal sem aparecer: o passo a passo",
+  "cenas": [
+   {
+    "tipo": "gancho",
+    "texto": [
+     "Canal sem",
+     "MOSTRAR",
+     "o rosto"
+    ],
+    "emoji": "1f60e",
+    "fala": "Dá pra ter um canal que cresce sem nunca mostrar o rosto. Olha como."
+   },
+   {
+    "tipo": "item",
+    "n": 1,
+    "nome": "Escolha o nicho",
+    "desc": "Um assunto que você aguenta falar todo dia",
+    "emoji": "1f3af",
+    "fala": "Primeiro, escolhe um nicho que você aguenta falar todo santo dia."
+   },
+   {
+    "tipo": "item",
+    "n": 2,
+    "nome": "Roteiro com IA",
+    "desc": "Você revisa, a IA escreve o rascunho",
+    "emoji": "1f4dd",
+    "fala": "Depois, deixa a IA escrever o rascunho do roteiro. Você só revisa."
+   },
+   {
+    "tipo": "item",
+    "n": 3,
+    "nome": "Voz e edição",
+    "desc": "Narração e legenda automáticas",
+    "emoji": "1f399",
+    "fala": "Aí entra a voz de IA e a legenda automática."
+   },
+   {
+    "tipo": "item",
+    "n": 4,
+    "nome": "Constância",
+    "desc": "Mesmo horário, todo dia",
+    "emoji": "1f501",
+    "fala": "E o principal: posta no mesmo horário, todo dia."
+   },
+   {
+    "tipo": "frase",
+    "rotulo": "SEGREDO",
+    "texto": "Este vídeo foi feito ASSIM",
+    "destaque": "ASSIM",
+    "fala": "Quer saber o segredo? Esse vídeo foi feito exatamente assim."
+   },
+   {
+    "tipo": "cta",
+    "texto": "Quer o passo a passo?",
+    "sub": "Segue e comenta EU QUERO",
+    "fala": "Quer o passo a passo completo? Segue e comenta: eu quero."
+   }
+  ],
+  "legenda": "Canal sem aparecer, do zero 🕶️\n\n1. Nicho\n2. Roteiro com IA\n3. Voz e legenda automáticas\n4. Constância\n\nEste vídeo foi feito assim. Quer o passo a passo? Comenta EU QUERO 👇",
+  "hashtags": [
+   "#canaldark",
+   "#semaparecer",
+   "#inteligenciaartificial",
+   "#rendaonline",
+   "#criadordeconteudo"
+  ]
+ }
+]

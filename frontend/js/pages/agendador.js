@@ -13,9 +13,35 @@ export default async function agendador(el) {
   // Horário sugerido: data escolhida no calendário (19h) ou daqui a 1 hora
   const sugestao = p.data ? new Date(`${p.data}T19:00`) : new Date(Date.now() + 3600e3);
 
+  // "Importar vídeo pronto": vídeo feito fora do app entra direto para agendar, sem recodificar
+  const barraImportar = `
+    <div class="painel mb linha entre" style="flex-wrap:wrap;gap:10px">
+      <div><b>${icone('enviar')} Tem vídeo pronto feito fora do app?</b>
+        <p class="sub" style="margin:4px 0 0">Importe o MP4 final (Remotion, CapCut, After Effects…). Ele entra sem ser recodificado: qualidade 100% original.</p></div>
+      <label class="btn sec">${icone('enviar')} Importar vídeo pronto
+        <input type="file" id="importar-prontos" accept="video/mp4" multiple hidden></label>
+    </div>`;
+  const ligarImportar = () => {
+    const campo = el.querySelector('#importar-prontos');
+    if (!campo) return;
+    campo.addEventListener('change', async () => {
+      const arquivos = [...campo.files];
+      for (const [i, arq] of arquivos.entries()) {
+        toast(`Importando ${i + 1} de ${arquivos.length}: ${arq.name}`);
+        const fd = new FormData(); fd.append('video', arq); fd.append('nome', arq.name.replace(/\.mp4$/i, ''));
+        try { await api('/api/videos/importar', { method: 'POST', body: fd }); }
+        catch (e) { toast(`${arq.name}: ${e.message}`, true); }
+      }
+      toast('Vídeos prontos importados. Agora é só agendar.');
+      agendador(el);
+    });
+  };
+
   if (!paginas.length || !videos.length) {
     el.innerHTML = `${cabecalho({ icone: 'agendador', rotulo: 'Agendador', titulo: 'Agende seus posts' })}
+      ${paginas.length ? barraImportar : ''}
       <div class="painel">${vazio({ icone: 'agendador', titulo: !paginas.length ? 'Cadastre uma página primeiro.' : 'Você ainda não tem vídeos prontos.', texto: !paginas.length ? 'O agendador precisa saber em qual perfil postar.' : 'Gere cortes ou edite um vídeo para poder agendar.', acao: !paginas.length ? '<a class="btn" href="#/paginas">Cadastrar página</a>' : '<a class="btn" href="#/cortes">Criar cortes</a>' })}</div>`;
+    ligarImportar();
     return;
   }
 
@@ -23,6 +49,7 @@ export default async function agendador(el) {
   const naFila = fila.filter((a) => a.status === 'agendado');
   el.innerHTML = `
     ${cabecalho({ icone: 'agendador', rotulo: 'Agendador', titulo: 'Agende seus posts', texto: cfg.modoPublicacao === 'webhook' ? 'Na hora marcada, o post é enviado para o seu webhook (n8n), que publica na rede.' : 'Na hora marcada, o vídeo e a legenda vão para a pasta <code>storage/prontos</code>. Configure um webhook para publicar sozinho.' })}
+    ${barraImportar}
     ${revisao.length ? `
     <section class="painel revisao mb">
       <div class="linha entre" style="flex-wrap:wrap;gap:10px">
@@ -141,6 +168,7 @@ export default async function agendador(el) {
     } catch (err) { toast(err.message, true); }
   };
   el.querySelectorAll('[data-aprovar]').forEach((b) => (b.onclick = () => aprovar([b.dataset.aprovar])));
+  ligarImportar();
   const todos = el.querySelector('#aprovar-todos');
   if (todos) todos.onclick = () => aprovar(null);
 

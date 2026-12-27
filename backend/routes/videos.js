@@ -21,6 +21,7 @@ import { montarVideos, TRANSICOES } from '../services/montagem.js';
 import { criarVariacoes, TIPOS as TIPOS_TESTE } from '../services/variacoes.js';
 
 import { comNomeCorrigido } from '../services/nomeArquivo.js';
+import { duracaoVideo, tamanhoVideo } from '../services/exec.js';
 
 const r = Router();
 
@@ -68,6 +69,31 @@ r.post('/editar', upload.single('video'), async (req, res) => {
     }
   });
   res.status(202).json(tarefa);
+});
+
+// POST /api/videos/importar (arquivo "video" + "nome") -> vídeo PRONTO direto para Agendar
+// Sem passar pelo editor: o arquivo não é recodificado, então a qualidade fica 100% a original.
+// Use para vídeos feitos fora do app (Remotion, CapCut, After Effects...).
+r.post('/importar', upload.single('video'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ erro: 'Envie o arquivo de vídeo pronto (mp4).' });
+  try {
+    const id = crypto.randomUUID();
+    const ext = path.extname(req.file.originalname).toLowerCase() || '.mp4';
+    if (ext !== '.mp4') { fs.rmSync(req.file.path, { force: true }); return res.status(400).json({ erro: 'Para importar pronto, envie MP4 (as redes pedem esse formato).' }); }
+    const destino = path.join(config.paths.editados, `${id}.mp4`);
+    fs.renameSync(req.file.path, destino);
+    const [duracao, tam] = await Promise.all([duracaoVideo(destino), tamanhoVideo(destino).catch(() => null)]);
+    await gerarMiniatura(destino, path.join(config.paths.editados, `${id}.jpg`));
+    const w = tam?.largura || tam?.width || 0, h = tam?.altura || tam?.height || 0;
+    const formato = !w || !h ? 'vertical' : h > w ? 'vertical' : w > h ? 'horizontal' : 'quadrado';
+    const nome = String(req.body.nome || path.parse(req.file.originalname).name).slice(0, 120);
+    const video = db.criar('videos', { id, nome, arquivo: `${id}.mp4`, miniatura: `${id}.jpg`, origem: 'importado', duracao, formato, titulo: String(req.body.titulo || '').slice(0, 120) });
+    db.log('video', `Vídeo pronto importado: ${nome}`);
+    res.status(201).json(video);
+  } catch (e) {
+    fs.rmSync(req.file.path, { force: true });
+    res.status(500).json({ erro: e.message });
+  }
 });
 
 // GET /api/videos/transicoes -> lista para o painel
