@@ -944,3 +944,7 @@ a.aviso { color: inherit; }
 .perfil-linha .url { font-size: 12.5px; color: var(--cinza); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .selo-vezes { font: 800 13px/1 var(--f-mono); padding: 6px 8px; border-radius: 8px; background: var(--brasa); color: #1b0d05; }
 .tag.vai-bem { color: #1b0d05; background: var(--brasa); border-color: var(--brasa); }
+
+/* Aberto dentro do Painel do Editor PRO: sem menu lateral, conteúdo ocupa tudo */
+.embutido .sidebar, .embutido .abrir-menu { display: none !important; }
+.embutido main { margin-left: 0; padding: 28px 32px 60px; max-width: none; }

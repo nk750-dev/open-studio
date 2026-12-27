@@ -104,7 +104,14 @@ No VS Code: **Arquivo → Abrir Pasta…** e escolha a pasta `editor-pro`. Depoi
 npm install
 ```
 
-### Passo 4 — Ligue o editor
+### Passo 4 — Ligue tudo (Open Studio + Editor PRO juntos)
+Na pasta `open-studio` (a de cima), instale uma vez (`npm install` aqui e dentro de `editor-pro`) e rode:
+```bash
+npm run tudo
+```
+Abra **http://localhost:3001**: página inicial → **Entrar** → **Painel** com métricas e gráficos, todas as ferramentas do Open Studio no menu da esquerda e o botão **Abrir o Editor PRO**.
+
+### Passo 4 (alternativa) — Só o editor
 ```bash
 npm start
 ```

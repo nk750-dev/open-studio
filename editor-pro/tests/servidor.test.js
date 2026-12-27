@@ -259,3 +259,14 @@ test('publicação: manual, automático (n8n simulado), recusa e novas tentativa
     n8n.close();
   }
 });
+
+test('painel: junta os números e avisa quando o Open Studio está desligado', async () => {
+  const r = await api('/api/painel');
+  assert.equal(r.status, 200);
+  assert.equal(r.dados.dias.length, 14);
+  assert.ok(r.dados.kpis.prontos >= 1, 'conta os vídeos exportados');
+  assert.ok(r.dados.series.postsPorDia.instagram.length === 14);
+  assert.equal(typeof r.dados.openStudio.online, 'boolean');
+  const pagina = await fetch(base + '/painel');
+  assert.match(await pagina.text(), /Abrir o Editor PRO/);
+});

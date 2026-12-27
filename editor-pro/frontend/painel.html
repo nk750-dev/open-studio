@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel · Editor PRO · Open Studio</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ff4a1c'/><path d='M12 9l11 7-11 7z' fill='white'/></svg>">
+  <link rel="stylesheet" href="/css/painel.css">
+</head>
+<body>
+  <!-- ===== MENU LATERAL: Painel + Editor PRO + todas as ferramentas do Open Studio ===== -->
+  <aside class="lateral" id="lateral" aria-label="Menu">
+    <a class="marca" href="/" title="Página inicial"><i aria-hidden="true"></i><span>EDITOR PRO <small>OPEN STUDIO</small></span></a>
+    <a class="destaque-editor" href="/editor"><b>Abrir o Editor PRO</b><span>linha do tempo, cor, legendas</span></a>
+    <nav id="menu"></nav>
+  </aside>
+  <button class="abrir-menu" id="abrir-menu" aria-label="Abrir menu">☰</button>
+
+  <main id="conteudo" tabindex="-1">
+    <!-- PAINEL -->
+    <section id="tela-painel" hidden>
+      <header class="cabeca">
+        <div>
+          <span class="etapa">VISÃO GERAL · ÚLTIMOS 14 DIAS</span>
+          <h1 id="saudacao">Olá.</h1>
+          <p id="frase" class="sub">Carregando seus números…</p>
+        </div>
+        <div class="acoes">
+          <a class="btn btn-claro" href="#/ferramenta/cortes">✂ Novo corte</a>
+          <a class="btn" href="/editor">Abrir o editor →</a>
+        </div>
+      </header>
+
+      <div class="kpis" id="kpis"></div>
+
+      <div class="grade">
+        <article class="cartao largo">
+          <div class="cartao-topo"><h2>Posts publicados por dia</h2><span class="legenda" id="legenda-posts"></span></div>
+          <div class="grafico" id="g-posts"></div>
+        </article>
+        <article class="cartao">
+          <div class="cartao-topo"><h2>Posts por rede</h2><span class="nota">total</span></div>
+          <div class="grafico" id="g-redes"></div>
+        </article>
+        <article class="cartao">
+          <div class="cartao-topo"><h2>Vídeos exportados por dia</h2><span class="nota">Editor PRO</span></div>
+          <div class="grafico" id="g-export"></div>
+        </article>
+        <article class="cartao">
+          <div class="cartao-topo"><h2>Cliques nos links de afiliado</h2><span class="nota">Open Studio</span></div>
+          <div class="grafico" id="g-cliques"></div>
+        </article>
+        <article class="cartao">
+          <div class="cartao-topo"><h2>Contas conectadas</h2><a class="nota" href="/editor#config">gerenciar ↗</a></div>
+          <ul class="lista" id="l-contas"></ul>
+        </article>
+        <article class="cartao">
+          <div class="cartao-topo"><h2>Próximos posts</h2><a class="nota" href="#/ferramenta/calendario">calendário ↗</a></div>
+          <ul class="lista" id="l-proximos"></ul>
+        </article>
+        <article class="cartao largo">
+          <div class="cartao-topo"><h2>Atividade recente</h2><a class="nota" href="#/ferramenta/historico">histórico ↗</a></div>
+          <ul class="lista" id="l-atividade"></ul>
+        </article>
+      </div>
+      <div class="aviso" id="aviso-os" hidden></div>
+    </section>
+
+    <!-- FERRAMENTA DO OPEN STUDIO (aberta aqui dentro) -->
+    <section id="tela-ferramenta" hidden>
+      <div class="barra-ferramenta"><h1 id="nome-ferramenta"></h1><a id="nova-aba" class="nota" target="_blank" rel="noopener">abrir em nova aba ↗</a></div>
+      <iframe id="quadro" title="Ferramenta do Open Studio"></iframe>
+      <div class="desligado" id="desligado" hidden>
+        <h2>O Open Studio está desligado</h2>
+        <p>As ferramentas de minerar, baixar, cortar e agendar rodam no servidor do Open Studio. Ligue os dois de uma vez:</p>
+        <pre>cd ~/open-studio && npm run tudo</pre>
+        <p class="sub">Depois, atualize esta página (F5).</p>
+      </div>
+    </section>
+  </main>
+  <div class="dica-grafico" id="dica" role="tooltip" hidden></div>
+  <script type="module" src="/js/painel.js"></script>
+</body>
+</html>

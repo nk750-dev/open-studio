@@ -31,6 +31,7 @@ import { transcrever, configPublica, salvarChave } from './servicos/transcricao.
 import { versaoFFmpeg } from './servicos/ffmpeg.js';
 import * as publicacao from './servicos/publicacao.js';
 import * as contas from './servicos/contas.js';
+import { dadosDoPainel } from './servicos/painel.js';
 import { gerarPost, configIA, salvarChaveIA } from './servicos/ia.js';
 import * as projetosServ from './servicos/projetos.js';
 import { trechosComFala } from '../shared/operacoes.js';
@@ -55,6 +56,7 @@ export function criarApp() {
   // Página inicial: layout D (Obra 3D). Os outros layouts continuam em /inicio/a … /inicio/g e /inicio/escolher
   app.get('/', (req, res) => res.sendFile(path.join(config.raiz, 'frontend', 'inicio', 'd.html')));
   app.get('/editor', (req, res) => res.sendFile(path.join(config.raiz, 'frontend', 'editor.html')));
+  app.get('/painel', (req, res) => res.sendFile(path.join(config.raiz, 'frontend', 'painel.html')));
   app.use('/', express.static(path.join(config.raiz, 'frontend'), { index: false, extensions: ['html'] }));
   app.use('/shared', express.static(path.join(config.raiz, 'shared')));
   app.use('/arquivos/midias', express.static(config.pastas.midias, { index: false }));
@@ -178,6 +180,9 @@ export function criarApp() {
   app.get('/api/publicacao/config', (req, res) => res.json(publicacao.configPublicacaoPublica()));
   app.put('/api/publicacao/config', rota(async (req, res) => res.json(publicacao.salvarConfigPublicacao(req.body || {}))));
   app.post('/api/publicacao/testar', rota(async (req, res) => res.json({ mensagem: await publicacao.testarWebhook() })));
+
+  // ---------- PAINEL (métricas do Editor PRO + Open Studio) ----------
+  app.get('/api/painel', rota(async (req, res) => res.json(await dadosDoPainel())));
 
   // ---------- CONTAS DAS REDES (login oficial OAuth) ----------
   // Endereço base para o retorno do login: a URL pública (se configurada) ou o endereço atual

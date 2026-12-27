@@ -747,5 +747,6 @@ async function iniciar() {
   inspetor.renderizar();
   paineis.carregarPosts();
   window.editorPro = { estado, previa, linha }; // útil para testes automáticos e para depurar no console (F12)
+  if (location.hash === '#config') { history.replaceState(null, '', '/editor'); janelaConfig(); } // vindo do Painel: "gerenciar contas"
 }
 iniciar();
