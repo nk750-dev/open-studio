@@ -44,6 +44,10 @@ const sim = http.createServer((req, res) => {
     if (p === '/instagramGraph/v21.0/me') { contadorMe++; return json(contadorMe === 1 ? { user_id: '1784', username: 'meu.perfil' } : { user_id: '2001', username: 'outro.perfil' }); }
     // Meta / Instagram
     if (p === '/graph/v21.0/oauth/access_token') return json({ access_token: r.q.grant_type === 'fb_exchange_token' ? 'ig-longo' : 'ig-curto', expires_in: 5184000 });
+    if (p === '/graph/v21.0/me' && String(r.q.access_token).startsWith('EAAconta')) return json({ id: '17841473020093363', username: 'goujoanime_' });
+    if (p === '/graph/v21.0/me' && String(r.q.access_token).startsWith('EAApagina')) return json({ id: '99', name: 'Fulano' });
+    if (p === '/graph/v21.0/me/accounts' && String(r.q.access_token).startsWith('EAApagina')) return json({ data: [{ name: 'Página', instagram_business_account: { id: '555', username: 'perfil.da.pagina' } }, { name: 'Sem IG' }] });
+    if (p === '/graph/v21.0/me' && String(r.q.access_token).startsWith('EAAruim')) return json({ error: { message: 'Invalid OAuth access token' } }, 400);
     if (p === '/graph/v21.0/me/accounts') return json({ data: [{ name: 'Página', instagram_business_account: { id: '1784', username: 'meu.perfil' } }] });
     // Publicação no Instagram (qualquer conta, pelos dois tipos de login)
     let m;
@@ -336,7 +340,15 @@ test('Instagram: conectar colando o token do painel da Meta', async () => {
   const conta = contas.buscarConta('instagram-1784147302');
   assert.equal(conta.metodo, 'instagram');
   assert.ok(conta.expiraEm > Date.now() + 50 * 86400000);
-  assert.match((await api('/api/contas/instagram/token', 'POST', { token: 'EAAabc'.padEnd(60, 'x') })).dados.erro, /token do Facebook/);
+  // Token do login unificado (EAA…) da própria conta do Instagram
+  const r2 = await api('/api/contas/instagram/token', 'POST', { token: 'EAAconta'.padEnd(60, 'x') });
+  assert.equal(r2.dados.nome, '@goujoanime_', JSON.stringify(r2.dados));
+  const c2 = contas.buscarConta('instagram-17841473020093363');
+  assert.equal(c2.metodo, 'facebook');
+  assert.equal((await contas.tokenValido(c2.id)).token, c2.token);
+  // Token EAA de usuário com Página ligada ao Instagram
+  assert.equal((await api('/api/contas/instagram/token', 'POST', { token: 'EAApagina'.padEnd(60, 'x') })).dados.nome, '@perfil.da.pagina');
+  assert.match((await api('/api/contas/instagram/token', 'POST', { token: 'EAAruim'.padEnd(60, 'x') })).dados.erro, /recusou/);
   assert.match((await api('/api/contas/instagram/token', 'POST', { token: 'IGAAruim'.padEnd(60, 'x') })).dados.erro, /recusou/);
   assert.match((await api('/api/contas/instagram/token', 'POST', { token: 'abc' })).dados.erro, /não parece/);
 });

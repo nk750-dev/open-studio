@@ -244,8 +244,8 @@ async function trocarTokenLongoMeta(app, token) {
 export async function conectarInstagramComToken(token) {
   const tk = String(token || '').trim().replace(/\s+/g, '');
   if (!tk) throw Object.assign(new Error('Cole o token gerado no painel da Meta.'), { status: 400 });
-  if (/^EAA/.test(tk)) throw Object.assign(new Error('Esse é um token do Facebook (começa com EAA). Use o "Gerar token" da seção do Instagram: o token certo começa com IG.'), { status: 400 });
   if (!/^[A-Za-z0-9_\-|.]{40,}$/.test(tk)) throw Object.assign(new Error('Isso não parece um token. Copie o texto inteiro que o "Gerar token" mostrou.'), { status: 400 });
+  if (/^EAA/.test(tk)) return conectarComTokenMeta(tk);
   const ig = `${url('instagramGraph')}/${VERSAO_GRAPH}`;
   let eu;
   try { ({ dados: eu } = await pedir(`${ig}/me?fields=user_id,username&access_token=${encodeURIComponent(tk)}`, {}, 'Instagram')); } catch (e) {
@@ -260,6 +260,30 @@ export async function conectarInstagramComToken(token) {
   } catch { /* token recém-criado: renova sozinho mais tarde */ }
   const conta = salvarConta('instagram', igId, { metodo: 'instagram', ...final, igUserId: igId, nome: `@${eu.username}` });
   return { id: conta.id, nome: conta.nome };
+}
+
+// Token "EAA…" (login unificado / Login do Facebook): fala com graph.facebook.com.
+// Pode ser da própria conta do Instagram ou de um usuário com Páginas ligadas a contas Instagram.
+async function conectarComTokenMeta(tk) {
+  const tentar = async (caminho) => (await pedir(`${graph()}/${caminho}${caminho.includes('?') ? '&' : '?'}access_token=${encodeURIComponent(tk)}`, {}, 'Meta')).dados;
+  let eu;
+  try { eu = await tentar('me?fields=id,name,username'); } catch (e) {
+    throw Object.assign(new Error(`A Meta recusou o token (${e.message.replace(/^Meta respondeu: /, '')}). Gere um novo e cole de novo.`), { status: 400 });
+  }
+  let igs = eu.username ? [{ id: eu.id, username: eu.username }] : [];
+  if (!igs.length) {
+    const paginas = await tentar('me/accounts?fields=name,instagram_business_account{id,username}').catch(() => ({ data: [] }));
+    igs = (paginas.data || []).filter((pg) => pg.instagram_business_account?.username).map((pg) => pg.instagram_business_account);
+  }
+  if (!igs.length) throw Object.assign(new Error('Esse token não dá acesso a nenhuma conta do Instagram profissional. Confira se a conta é Profissional e se você permitiu o acesso ao gerar o token.'), { status: 400 });
+  // Se o app (Client ID + secret) estiver salvo, troca por um token de 60 dias; senão guarda como veio
+  let final = { token: tk, expiraEm: Date.now() + 55 * 86400000 };
+  const app = lerApps().instagram;
+  if (app?.clientId && app?.clientSecret) {
+    try { const longo = await trocarTokenLongoMeta(app, tk); final = { token: longo.access_token, expiraEm: Date.now() + (longo.expires_in || 5184000) * 1000 }; } catch { /* segue com o token original */ }
+  }
+  const salvas = igs.map((ig) => salvarConta('instagram', ig.id, { metodo: 'facebook', origem: 'painel', ...final, igUserId: String(ig.id), nome: `@${ig.username}` }));
+  return { id: salvas[0].id, nome: salvas.map((c) => c.nome).join(', ') };
 }
 
 export async function tokenValido(contaId) {
@@ -285,6 +309,8 @@ export async function tokenValido(contaId) {
     const { dados } = await pedir(`${url('instagramGraph')}/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(conta.token)}`, {}, 'Instagram');
     return atualizarConta(contaId, { token: dados.access_token, expiraEm: agora + (dados.expires_in || 5184000) * 1000 });
   }
+  // Token colado do painel sem app salvo: usa até vencer (aí é só gerar outro no painel)
+  if (conta.origem === 'painel' && !(app?.clientId && app?.clientSecret)) return conta;
   const longo = await trocarTokenLongoMeta(app, conta.token);
   return atualizarConta(contaId, { token: longo.access_token, expiraEm: agora + (longo.expires_in || 5184000) * 1000 });
 }

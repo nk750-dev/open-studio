@@ -694,7 +694,7 @@ async function janelaConfig() {
     // Instagram: caminho mais fácil = colar o token do botão "Gerar token" do painel da Meta
     let porToken = null;
     if (rede === 'instagram') {
-      const campoToken = el('input', { type: 'password', placeholder: 'Cole aqui o token (começa com IG…)', autocomplete: 'off' });
+      const campoToken = el('input', { type: 'password', placeholder: 'Cole aqui o token (começa com IG… ou EAA…)', autocomplete: 'off' });
       const botaoToken = el('button', { class: 'btn btn-principal', type: 'button', onclick: async () => {
         botaoToken.disabled = true;
         try {
