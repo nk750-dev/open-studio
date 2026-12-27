@@ -95,7 +95,7 @@ const acoes = {
   },
 };
 const inspetor = new Inspetor($('inspetor'), acoes);
-const publicar = { novo: (arquivo) => janelaPublicar(arquivo), assistente: (post) => assistentePostagem(post) };
+const publicar = { novo: (arquivo) => janelaPublicar(arquivo), assistente: (post) => assistentePostagem(post), abrir: (v) => abrirNoPalco(v), editar: (v) => editarPronto(v) };
 const paineis = new Paineis({ aoPublicar: publicar });
 
 // ---------- BARRA DE FERRAMENTAS DA LINHA DO TEMPO ----------
@@ -358,9 +358,13 @@ window.addEventListener('drop', async (e) => {
   e.preventDefault();
   contadorArraste = 0;
   $('soltar').hidden = true;
+  await importarEMontar([...e.dataTransfer.files]);
+});
+
+// Importa arquivos; se a linha do tempo estiver vazia, já monta: vídeos e fotos em sequência, músicas na trilha de áudio
+async function importarEMontar(arquivos) {
   const vazio = !estado.projeto.trilhas.some((t) => t.clipes.length);
-  const novas = await paineis.importar([...e.dataTransfer.files]);
-  // Linha do tempo vazia? Já monta: vídeos e fotos em sequência, músicas na trilha de áudio
+  const novas = await paineis.importar(arquivos);
   if (vazio && novas.length) {
     estado.mudar((p) => {
       for (const m of novas) adicionarMidia(p, m, { destino: m.tipo === 'audio' ? 'audio' : 'principal', t: 99999, ...FORMATOS[p.formato] });
@@ -368,7 +372,58 @@ window.addEventListener('drop', async (e) => {
     });
     linha.ajustarZoom();
   }
+}
+
+// ---------- TELA VAZIA ("Comece pelo seu vídeo"): clicar abre a escolha de arquivos ----------
+const vaziaArquivo = $('vazia-arquivo');
+$('tela-vazia').addEventListener('click', (e) => {
+  if (e.target.closest('#vazia-projetos')) return janelaProjetos();
+  if (e.target.closest('#vazia-prontos')) return paineis.abrir('prontos');
+  if (e.target === vaziaArquivo) return;
+  vaziaArquivo.click();
 });
+$('tela-vazia').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vaziaArquivo.click(); } });
+vaziaArquivo.addEventListener('change', async () => { const lista = [...vaziaArquivo.files]; vaziaArquivo.value = ''; if (lista.length) await importarEMontar(lista); });
+
+// ---------- VISUALIZADOR: vídeo pronto aberto grande no palco ----------
+function abrirNoPalco(v) {
+  const vis = $('visualizador');
+  const video = $('visualizador-video');
+  $('visualizador-nome').textContent = v.arquivo;
+  video.src = v.url;
+  const fonte = encodeURIComponent(`export:${v.arquivo}`);
+  $('visualizador-atalhos').replaceChildren(
+    el('button', { class: 'btn btn-principal', onclick: () => { fecharVisualizador(); janelaPublicar(v.arquivo); } }, 'Publicar nas contas'),
+    el('button', { class: 'btn', onclick: () => editarPronto(v) }, '✎ Editar na linha do tempo'),
+    el('a', { class: 'btn', href: `/painel#/limpeza?fonte=${fonte}&aba=metadados` }, '🛡 Limpar metadados'),
+    el('a', { class: 'btn', href: `/painel#/limpeza?fonte=${fonte}&aba=versoes` }, '✦ Versões 3D'),
+    el('a', { class: 'btn', href: v.url, download: v.arquivo }, 'Baixar'));
+  vis.hidden = false;
+  video.play().catch(() => {});
+}
+function fecharVisualizador() {
+  const video = $('visualizador-video');
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  $('visualizador').hidden = true;
+}
+$('visualizador-fechar').onclick = fecharVisualizador;
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('visualizador').hidden) fecharVisualizador(); });
+
+// Atalho "Editar": traz o vídeo pronto para a biblioteca e coloca no fim da trilha principal
+async function editarPronto(v) {
+  try {
+    toast('Trazendo o vídeo para a linha do tempo…');
+    const m = await api(`/api/exportacoes/${encodeURIComponent(v.arquivo)}/importar`, { metodo: 'POST' });
+    await estado.recarregarMidias();
+    estado.mudar((p) => { adicionarMidia(p, m, { destino: 'principal', t: 99999, ...FORMATOS[p.formato] }); });
+    fecharVisualizador();
+    paineis.abrir('midias');
+    linha.ajustarZoom();
+    toast('Pronto! O vídeo está na linha do tempo.');
+  } catch (e) { toast(e.message, true); }
+}
 window.addEventListener('beforeunload', () => {
   if (!estado.projeto) return;
   fetch(`/api/projetos/${estado.projeto.id}`, { method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(estado.projeto) }).catch(() => {});

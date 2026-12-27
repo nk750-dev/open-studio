@@ -48,9 +48,22 @@
           <div class="guia guia-v" id="guia-v" hidden></div>
           <div class="guia guia-h" id="guia-h" hidden></div>
         </div>
-        <div class="tela-vazia" id="tela-vazia">
+        <div class="tela-vazia" id="tela-vazia" role="button" tabindex="0" title="Clique para escolher vídeos do computador">
+          <span class="tela-vazia-icone" aria-hidden="true">＋</span>
           <p class="tela-vazia-titulo">Comece pelo seu vídeo</p>
-          <p>Arraste arquivos para qualquer lugar da janela ou use <b>Importar</b> na aba Mídias.</p>
+          <p>Clique aqui para escolher, ou arraste arquivos para qualquer lugar da janela.</p>
+          <div class="tela-vazia-atalhos">
+            <button type="button" class="btn btn-principal" id="vazia-importar">Importar vídeos</button>
+            <button type="button" class="btn" id="vazia-projetos">Abrir projeto</button>
+            <button type="button" class="btn" id="vazia-prontos">Vídeos prontos</button>
+          </div>
+          <input type="file" id="vazia-arquivo" multiple accept="video/*,image/*,audio/*" hidden>
+        </div>
+        <!-- Visualizador: abre um vídeo pronto grande, aqui no palco, com atalhos -->
+        <div class="visualizador" id="visualizador" hidden>
+          <div class="visualizador-topo"><b id="visualizador-nome"></b><button type="button" class="btn-icone" id="visualizador-fechar" title="Fechar (Esc)" aria-label="Fechar">✕</button></div>
+          <video id="visualizador-video" controls playsinline></video>
+          <div class="visualizador-atalhos" id="visualizador-atalhos"></div>
         </div>
       </div>
       <div class="controles-play">

@@ -77,3 +77,31 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: rgba(25
 .toast.erro { background: var(--erro) !important; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- Tela vazia clicável ---------- */
+.tela-vazia { pointer-events: auto !important; cursor: pointer; max-width: 360px !important; padding: 26px 22px; border-radius: 24px; border: 1.5px dashed rgba(255, 138, 61, .35); background: rgba(11, 13, 18, .55); backdrop-filter: blur(6px); transition: border-color .25s, background .25s, transform .35s var(--suave); }
+.tela-vazia:hover, .tela-vazia:focus-visible { border-color: #ff8a3d; background: rgba(255, 106, 44, .08); transform: scale(1.02); outline: none; }
+.tela-vazia-icone { display: inline-grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--degrade); color: #fff; font-size: 28px; font-weight: 300; margin-bottom: 10px; box-shadow: 0 12px 28px -10px rgba(255, 74, 28, .9); }
+.tela-vazia-atalhos { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.tela-vazia-atalhos .btn { font-size: 12.5px; padding: 8px 14px; }
+
+/* ---------- Prévias com atalhos (aba Postar) ---------- */
+.pronto-previa { position: relative; border-radius: 12px; overflow: hidden; cursor: zoom-in; background: #000; }
+.pronto-previa video { display: block; width: 100%; max-height: 200px; object-fit: contain; border-radius: 0 !important; transition: transform .5s var(--suave); }
+.pronto-previa:hover video { transform: scale(1.03); }
+.pronto-play { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .55); backdrop-filter: blur(6px); color: #fff; font-size: 15px; padding-left: 3px; transition: opacity .25s, scale .3s var(--suave); pointer-events: none; }
+.pronto-previa:hover .pronto-play { opacity: 0; scale: .8; }
+.pronto-atalhos { position: absolute; left: 6px; right: 6px; top: 6px; display: flex; gap: 4px; flex-wrap: wrap; opacity: 0; translate: 0 -6px; transition: opacity .25s, translate .35s var(--suave); }
+.pronto-previa:hover .pronto-atalhos, .pronto-previa:focus-within .pronto-atalhos { opacity: 1; translate: 0 0; }
+.pronto-atalhos button, .pronto-atalhos a { font: 700 11px var(--fonte-ui); color: #fff; text-decoration: none; background: rgba(12, 13, 17, .78); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, .12); border-radius: 999px; padding: 5px 9px; cursor: pointer; transition: background .2s; }
+.pronto-atalhos button:hover, .pronto-atalhos a:hover { background: rgba(255, 106, 44, .9); }
+@media (hover: none) { .pronto-atalhos { opacity: 1; translate: 0 0; } }
+
+/* ---------- Visualizador no palco ---------- */
+.visualizador { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: rgba(8, 9, 12, .92); backdrop-filter: blur(14px); border-radius: 14px; animation: subirModal .4s var(--suave) both; }
+.visualizador-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.visualizador-topo b { font: 700 14px var(--fonte-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.visualizador video { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #000; border-radius: 14px; }
+.visualizador-atalhos { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.visualizador-atalhos .btn { text-decoration: none; font-size: 13px; }
+.visualizador-atalhos a.btn { color: var(--texto); text-decoration: none; display: inline-flex; align-items: center; }

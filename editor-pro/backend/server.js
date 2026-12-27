@@ -163,6 +163,15 @@ export function criarApp() {
     }).sort((a, b) => b.criadoEm - a.criadoEm);
     res.json(lista);
   });
+  // Atalho "Editar": copia o vídeo pronto para a biblioteca (o original continua em Prontos)
+  app.post('/api/exportacoes/:arquivo/importar', rota(async (req, res) => {
+    const nome = path.basename(req.params.arquivo);
+    const origem = path.join(config.pastas.exportacoes, nome);
+    if (!nome.endsWith('.mp4') || !fs.existsSync(origem)) { const e = new Error('Não achei esse vídeo pronto.'); e.status = 404; throw e; }
+    const temp = path.join(config.pastas.temp, `importar-${Date.now()}.mp4`);
+    fs.copyFileSync(origem, temp);
+    res.json(await midias.registrar(temp, nome));
+  }));
   app.delete('/api/exportacoes/:arquivo', (req, res) => {
     fs.rmSync(path.join(config.pastas.exportacoes, path.basename(req.params.arquivo)), { force: true });
     res.json({ ok: true });

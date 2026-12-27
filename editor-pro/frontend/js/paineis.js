@@ -280,7 +280,16 @@ export class Paineis {
         acoes);
     });
     const itensProntos = (this.prontos || []).map((v) => el('div', { class: 'pronto' },
-      el('video', { src: v.url, controls: true, preload: 'metadata' }),
+      // Prévia com atalhos: clicar abre grande no palco; a barra de cima leva direto às ferramentas
+      el('div', { class: 'pronto-previa', title: 'Clique para abrir no palco', onclick: () => this.aoPublicar?.abrir(v) },
+        el('video', { src: `${v.url}#t=0.5`, muted: true, preload: 'metadata', playsinline: true,
+          onmouseenter: (e) => e.target.play().catch(() => {}), onmouseleave: (e) => { e.target.pause(); } }),
+        el('span', { class: 'pronto-play', 'aria-hidden': 'true' }, '▶'),
+        el('div', { class: 'pronto-atalhos', onclick: (e) => e.stopPropagation() },
+          el('button', { title: 'Abrir grande no palco', onclick: () => this.aoPublicar?.abrir(v) }, '⤢ Abrir'),
+          el('button', { title: 'Levar para a linha do tempo e editar', onclick: () => this.aoPublicar?.editar(v) }, '✎ Editar'),
+          el('a', { href: `/painel#/limpeza?fonte=${encodeURIComponent(`export:${v.arquivo}`)}&aba=metadados`, title: 'Limpar metadados' }, '🛡 Limpar'),
+          el('a', { href: `/painel#/limpeza?fonte=${encodeURIComponent(`export:${v.arquivo}`)}&aba=versoes`, title: 'Criar versões 3D' }, '✦ 3D'))),
       el('div', { class: 'pronto-acoes' },
         el('small', {}, `${(v.tamanho / 1048576).toFixed(1)} MB`),
         el('a', { href: v.url, download: v.arquivo }, 'Baixar'),

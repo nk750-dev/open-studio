@@ -50,6 +50,12 @@ export async function abrirLimpeza(el) {
   try {
     const d = await api('/api/limpeza/fontes');
     Object.assign(estado, { fontes: d.fontes, looks: d.looks, estilos: d.estilos, acabamentos: d.acabamentos, exiftool: d.exiftool });
+    // Atalho do editor: #/limpeza?fonte=export:video.mp4&aba=metadados
+    const q = new URLSearchParams(location.hash.split('?')[1] || '');
+    const pedida = d.fontes.find((f) => f.id === q.get('fonte'));
+    if (pedida) estado.fonte = pedida;
+    if (['metadados', 'versoes'].includes(q.get('aba'))) estado.aba = q.get('aba');
+    if (q.toString()) history.replaceState(null, '', '#/limpeza');
     if (!estado.fonte || !d.fontes.some((f) => f.id === estado.fonte.id)) estado.fonte = d.fontes[0] || null;
   } catch (e) { raiz.innerHTML = `<p class="sub">${esc(e.message)}</p>`; return; }
   desenhar();
