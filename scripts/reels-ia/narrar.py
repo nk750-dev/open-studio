@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tts_edge import falar
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-MOD = '/home/user/open-studio/storage/modelos/kokoro/'
+MOD = ''  # (não usado: a voz agora é neural, via edge-tts)
 SR = 44100
 VOZ, RATE = 'pt-BR-ThalitaMultilingualNeural', '+6%'   # voz neural humanizada (Microsoft, grátis)
 # como a voz deve PRONUNCIAR (a legenda continua com a grafia certa)

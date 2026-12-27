@@ -1,0 +1,6 @@
+node_modules
+saida/
+props/
+public/d*/
+*.jpg
+_tmp_voz*
