@@ -6,7 +6,9 @@
   "scripts": {
     "estudio": "remotion studio src/index.jsx",
     "demos": "node renderizar.mjs demos",
-    "video": "node renderizar.mjs promo"
+    "video": "node renderizar.mjs promo",
+    "plataforma": "node renderizar.mjs plataforma",
+    "capturar-plataforma": "node capturar-plataforma.mjs"
   },
   "dependencies": {
     "@remotion/cli": "4.0.551",

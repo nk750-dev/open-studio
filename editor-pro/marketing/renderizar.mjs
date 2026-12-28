@@ -2,6 +2,7 @@
 // marketing/renderizar.mjs — Renderiza os vídeos do Remotion
 //   node renderizar.mjs demos   → cenas de demonstração em public/demos/
 //   node renderizar.mjs promo   → o comercial em saida/editor-pro-comercial.mp4
+//   node renderizar.mjs plataforma → comercial v2 (vertical e horizontal) em saida/plataforma-*.mp4
 // Se você tiver um Chrome "headless shell" instalado, aponte com a variável
 // REMOTION_BROWSER; senão, o Remotion baixa um sozinho na primeira vez.
 // ============================================================
@@ -15,6 +16,10 @@ if (process.argv[2] === 'demos') {
   fs.mkdirSync('public/demos', { recursive: true });
   for (const c of ['Aurora', 'Bokeh', 'PorDoSol']) remotion(['render', 'src/index.jsx', c, `public/demos/${c}.mp4`, '--crf=18']);
   remotion(['still', 'src/index.jsx', 'PorDoSol', 'public/demos/retrato.png', '--frame=100']);
+} else if (process.argv[2] === 'plataforma') {
+  fs.mkdirSync('saida', { recursive: true });
+  remotion(['render', 'src/index.jsx', 'Plataforma', 'saida/plataforma-vertical.mp4', '--crf=17', '--audio-bitrate=256k']);
+  remotion(['render', 'src/index.jsx', 'PlataformaWide', 'saida/plataforma-horizontal.mp4', '--crf=17', '--audio-bitrate=256k']);
 } else {
   fs.mkdirSync('saida', { recursive: true });
   remotion(['render', 'src/index.jsx', 'Promo', 'saida/editor-pro-comercial.mp4', '--crf=17', '--audio-bitrate=256k']);

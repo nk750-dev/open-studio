@@ -27,3 +27,13 @@ npm run video                         # → saida/editor-pro-comercial.mp4
 Para ajustar textos e tempos ao vivo: `npm run estudio` (abre o Remotion Studio no navegador).
 
 > Licença do Remotion: grátis para pessoas físicas e empresas de até 3 pessoas. Veja remotion.dev/license.
+
+## Comercial v2 — a plataforma inteira (vertical e horizontal)
+Mostra a página inicial 3D, o Painel, postar em várias contas, a Limpeza em massa, as Versões 3D e o Baixar do Instagram,
+com cada tela **inteira, rolando de cima a baixo**. Tudo gravado de verdade, com dados de demonstração (nada da sua conta é usado).
+```bash
+npm run capturar-plataforma   # grava as telas (public/cenas/p-*.mp4) e gera uma Versão 3D real
+python3 trilha.py public/trilha-plataforma.wav 54.5   # trilha original (opcional: já vem pronta)
+npm run plataforma            # saida/plataforma-vertical.mp4 (Reels/TikTok/Shorts) e saida/plataforma-horizontal.mp4 (YouTube)
+```
+Se o Remotion não conseguir baixar o navegador, aponte um Chrome headless: `REMOTION_BROWSER=/caminho/do/chrome-headless-shell npm run plataforma`.

@@ -5,9 +5,12 @@ import React from 'react';
 import { Composition, registerRoot } from 'remotion';
 import { Aurora, Bokeh, PorDoSol } from './demos.jsx';
 import { Promo, DURACAO_PROMO } from './promo.jsx';
+import { Plataforma, DURACAO_PLATAFORMA } from './plataforma.jsx';
 
 const Raiz = () => (
   <>
+    <Composition id="Plataforma" component={Plataforma} durationInFrames={DURACAO_PLATAFORMA} fps={30} width={1080} height={1920} />
+    <Composition id="PlataformaWide" component={Plataforma} durationInFrames={DURACAO_PLATAFORMA} fps={30} width={1920} height={1080} />
     <Composition id="Promo" component={Promo} durationInFrames={DURACAO_PROMO} fps={30} width={1080} height={1920} />
     <Composition id="Aurora" component={Aurora} durationInFrames={180} fps={30} width={1920} height={1080} />
     <Composition id="Bokeh" component={Bokeh} durationInFrames={180} fps={30} width={1080} height={1920} />

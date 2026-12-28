@@ -12,7 +12,7 @@ SR = 44100
 BPM = 112
 BATIDA = 60 / BPM            # duração de uma batida (s)
 COMPASSO = BATIDA * 4
-DURACAO = 32.5               # segundos
+DURACAO = float(sys.argv[2]) if len(sys.argv) > 2 else 32.5  # segundos (2º argumento opcional)
 N = int(SR * DURACAO)
 rng = np.random.default_rng(7)
 
