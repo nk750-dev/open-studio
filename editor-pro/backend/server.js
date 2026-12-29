@@ -26,7 +26,8 @@ import { config } from './config.js';
 import * as midias from './servicos/midias.js';
 import * as projetos from './servicos/projetos.js';
 import { exportar, medidasPNG } from './servicos/render.js';
-import { criarTarefa, verTarefa, cancelarTarefa } from './servicos/tarefas.js';
+import { criarTarefa, verTarefa, cancelarTarefa, registrarAcao, retomarPendentes } from './servicos/tarefas.js';
+import { banco } from './servicos/banco.js';
 import { transcrever, configPublica, salvarChave } from './servicos/transcricao.js';
 import { versaoFFmpeg } from './servicos/ffmpeg.js';
 import * as publicacao from './servicos/publicacao.js';
@@ -39,7 +40,33 @@ import { gerarPost, configIA, salvarChaveIA } from './servicos/ia.js';
 import * as projetosServ from './servicos/projetos.js';
 import { trechosComFala } from '../shared/operacoes.js';
 
+// ---------- AÇÕES QUE SABEM CONTINUAR DEPOIS DE RELIGAR O EDITOR ----------
+// Cada tarefa da fila guarda { acao, dados } no banco; ao ligar, retomarPendentes() refaz com estes.
+async function rodarExportacao(d, prog, sinal) {
+  try {
+    prog(1, 'Preparando as camadas…');
+    const r = await exportar(d.projeto, midias.todas(), { textos: d.arquivosTexto, qualidade: d.qualidade, preset: d.preset, saida: d.saida, sinal }, (p) => prog(p, 'Renderizando o vídeo…'));
+    return { ...r, arquivo: d.nomeSaida, url: `/arquivos/exportacoes/${encodeURIComponent(d.nomeSaida)}` };
+  } catch (e) {
+    fs.rmSync(d.saida, { force: true }); // não deixa vídeo pela metade
+    throw e;
+  } finally {
+    fs.rmSync(d.pastaTextos, { recursive: true, force: true });
+  }
+}
+function registrarAcoes() {
+  registrarAcao('exportar', rodarExportacao);
+  registrarAcao('transcrever', (d, p, s) => transcrever(d.id, { inicio: d.inicio, fim: d.fim, idioma: d.idioma }, p, s));
+  registrarAcao('limpar', (d, p, s) => limpeza.limparMetadados(d.fonte, p, s));
+  registrarAcao('limpar-massa', (d, p, s) => limpeza.limparEmMassa(d.fontes, p, s));
+  registrarAcao('versoes', (d, p, s) => limpeza.gerarVersoes(d, p, s));
+  registrarAcao('versoes-massa', (d, p, s) => limpeza.gerarVersoesEmMassa(d, p, s));
+  registrarAcao('instagram', async (d, p, s) => instagram.baixarPosts(d.conta, d.tudo ? await instagram.todosOsIds(d.conta) : d.ids, p, s));
+}
+export { retomarPendentes };
+
 export function criarApp() {
+  registrarAcoes();
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '80mb' })); // textos do vídeo vão como imagens PNG
@@ -111,7 +138,8 @@ export function criarApp() {
   app.post('/api/midias/:id/transcrever', rota(async (req, res) => {
     naoAchei(midias.buscar(req.params.id));
     const { inicio = 0, fim = null, idioma = 'pt' } = req.body;
-    res.json(criarTarefa('transcrever', (prog, sinal) => transcrever(req.params.id, { inicio, fim, idioma }, prog, sinal)));
+    const dados = { id: req.params.id, inicio, fim, idioma };
+    res.json(criarTarefa('transcrever', (prog, sinal) => transcrever(dados.id, dados, prog, sinal), { acao: 'transcrever', dados }));
   }));
 
   // ---------- PROJETOS ----------
@@ -141,18 +169,8 @@ export function criarApp() {
     const nomeLimpo = String(projeto.nome || 'video').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'video';
     const nomeSaida = `${nomeLimpo}_${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.mp4`;
     const saida = path.join(config.pastas.exportacoes, nomeSaida);
-    const tarefa = criarTarefa('exportar', async (prog, sinal) => {
-      try {
-        prog(1, 'Preparando as camadas…');
-        const r = await exportar(projeto, midias.todas(), { textos: arquivosTexto, qualidade, preset, saida, sinal }, (p) => prog(p, 'Renderizando o vídeo…'));
-        return { ...r, arquivo: nomeSaida, url: `/arquivos/exportacoes/${encodeURIComponent(nomeSaida)}` };
-      } catch (e) {
-        fs.rmSync(saida, { force: true }); // não deixa vídeo pela metade
-        throw e;
-      } finally {
-        fs.rmSync(pastaTextos, { recursive: true, force: true });
-      }
-    });
+    const dados = { projeto, arquivosTexto, qualidade, preset, saida, nomeSaida, pastaTextos };
+    const tarefa = criarTarefa('exportar', (prog, sinal) => rodarExportacao(dados, prog, sinal), { acao: 'exportar', dados });
     res.json(tarefa);
   }));
   app.get('/api/tarefas/:id', rota(async (req, res) => res.json(naoAchei(verTarefa(req.params.id)))));
@@ -198,19 +216,19 @@ export function criarApp() {
   app.post('/api/limpeza/inspecionar', rota(async (req, res) => res.json(await limpeza.inspecionar(limpeza.resolverFonte(req.body?.fonte).arquivo))));
   app.post('/api/limpeza/limpar', rota(async (req, res) => {
     limpeza.resolverFonte(req.body?.fonte); // erro 404 já aqui, antes de entrar na fila
-    res.json(criarTarefa('limpar', (progresso, sinal) => limpeza.limparMetadados(req.body.fonte, progresso, sinal)));
+    res.json(criarTarefa('limpar', (progresso, sinal) => limpeza.limparMetadados(req.body.fonte, progresso, sinal), { acao: 'limpar', dados: { fonte: req.body.fonte } }));
   }));
   app.post('/api/limpeza/limpar-massa', rota(async (req, res) => {
     const fontes = req.body?.fontes;
     if (!Array.isArray(fontes) || !fontes.length) throw new Error('Escolha pelo menos um vídeo.');
     if (fontes.length > 300) throw new Error('Até 300 vídeos por vez.');
-    res.json(criarTarefa('limpar-massa', (progresso, sinal) => limpeza.limparEmMassa(fontes, progresso, sinal)));
+    res.json(criarTarefa('limpar-massa', (progresso, sinal) => limpeza.limparEmMassa(fontes, progresso, sinal), { acao: 'limpar-massa', dados: { fontes } }));
   }));
   app.post('/api/limpeza/versoes-massa', rota(async (req, res) => {
     const fontes = req.body?.fontes;
     if (!Array.isArray(fontes) || !fontes.length) throw new Error('Escolha pelo menos um vídeo.');
     if (fontes.length > 100) throw new Error('Até 100 vídeos por vez nas versões.');
-    res.json(criarTarefa('versoes-massa', (progresso, sinal) => limpeza.gerarVersoesEmMassa(req.body, progresso, sinal)));
+    res.json(criarTarefa('versoes-massa', (progresso, sinal) => limpeza.gerarVersoesEmMassa(req.body, progresso, sinal), { acao: 'versoes-massa', dados: req.body }));
   }));
   // Baixar vários vídeos prontos num .zip: /api/limpeza/zip?arquivos=["a.mp4","b.mp4"]
   app.get('/api/limpeza/zip', rota(async (req, res) => {
@@ -227,7 +245,7 @@ export function criarApp() {
   }));
   app.post('/api/limpeza/versoes', rota(async (req, res) => {
     limpeza.resolverFonte(req.body?.fonte);
-    res.json(criarTarefa('versoes', (progresso, sinal) => limpeza.gerarVersoes(req.body, progresso, sinal)));
+    res.json(criarTarefa('versoes', (progresso, sinal) => limpeza.gerarVersoes(req.body, progresso, sinal), { acao: 'versoes', dados: req.body }));
   }));
 
   // ---------- BAIXAR DO SEU INSTAGRAM (API oficial, contas conectadas) ----------
@@ -239,7 +257,7 @@ export function criarApp() {
     res.json(criarTarefa('instagram', async (progresso, sinal) => {
       const lista = tudo ? await instagram.todosOsIds(conta) : ids;
       return instagram.baixarPosts(conta, lista, progresso, sinal);
-    }));
+    }, { acao: 'instagram', dados: { conta, ids, tudo: Boolean(tudo) } }));
   }));
 
   // ---------- PAINEL (métricas do Editor PRO + Open Studio) ----------
@@ -301,10 +319,13 @@ export function criarApp() {
 
 // Só liga o servidor quando este arquivo é executado direto (os testes importam sem ligar)
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  // Limpa sobras de execuções antigas na pasta temporária
-  for (const f of fs.readdirSync(config.pastas.temp)) fs.rmSync(path.join(config.pastas.temp, f), { recursive: true, force: true });
+  // Limpa sobras de execuções antigas na pasta temporária, MENOS o que uma tarefa pendente ainda vai usar
+  const emUso = new Set(banco().prepare("SELECT dados FROM tarefas WHERE estado IN ('na-fila', 'rodando') AND dados IS NOT NULL").all()
+    .map((l) => JSON.parse(l.dados)?.pastaTextos).filter(Boolean).map((p) => path.basename(p)));
+  for (const f of fs.readdirSync(config.pastas.temp)) if (!emUso.has(f)) fs.rmSync(path.join(config.pastas.temp, f), { recursive: true, force: true });
   publicacao.iniciarAgendador(); // confere a cada 20 s se chegou a hora de algum post
   criarApp().listen(config.porta, config.host, async () => {
+    retomarPendentes(); // recomeça exportações/limpezas que ficaram pela metade
     const v = await versaoFFmpeg();
     console.log('\n  🎬  Editor PRO no ar!');
     console.log(`  ➜  Abra no navegador: http://localhost:${config.porta}\n`);

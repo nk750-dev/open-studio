@@ -8,6 +8,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config.js';
+import { lerDocumento, gravarDocumento } from './banco.js';
 import { ffmpeg } from './ffmpeg.js';
 import { buscar, caminho } from './midias.js';
 
@@ -19,9 +20,9 @@ const PROVEDORES = {
 const ARQ_CONFIG = path.join(config.pastas.storage, 'config.json');
 
 // ---------- CONFIGURAÇÃO (chave da API) ----------
-function lerConfig() {
-  try { return JSON.parse(fs.readFileSync(ARQ_CONFIG, 'utf8')); } catch { return {}; }
-}
+// Banco SQLite, documento "config" (antes: config.json)
+const lerConfig = () => lerDocumento('config', {});
+void ARQ_CONFIG;
 export function provedorAtivo() {
   const c = lerConfig();
   if (c.provedor && c.chave && PROVEDORES[c.provedor]) return { provedor: c.provedor, chave: c.chave };
@@ -35,10 +36,10 @@ export function configPublica() {
   return { transcricao: p ? { provedor: p.provedor, final: p.chave.slice(-4) } : null };
 }
 export function salvarChave(provedor, chave) {
-  if (!chave) { fs.rmSync(ARQ_CONFIG, { force: true }); return configPublica(); }
+  if (!chave) { gravarDocumento('config', {}); return configPublica(); }
   if (!PROVEDORES[provedor]) throw new Error('Escolha Groq ou OpenAI.');
   if (!/^[\w-]{20,200}$/.test(chave)) throw new Error('Essa chave não parece certa. Copie de novo, sem espaços.');
-  fs.writeFileSync(ARQ_CONFIG, JSON.stringify({ provedor, chave }), { mode: 0o600 });
+  gravarDocumento('config', { provedor, chave });
   return configPublica();
 }
 

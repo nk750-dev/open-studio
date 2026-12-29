@@ -1,0 +1,28 @@
+name: Editor PRO — testes
+
+on:
+  push:
+    paths: ['editor-pro/**', '.github/workflows/editor-pro.yml']
+  pull_request:
+    paths: ['editor-pro/**', '.github/workflows/editor-pro.yml']
+  workflow_dispatch:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: editor-pro
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: editor-pro/package-lock.json
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg libimage-exiftool-perl
+      - run: npm ci
+      - run: npm test
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: npm run test:navegador

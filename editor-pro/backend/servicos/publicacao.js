@@ -20,6 +20,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config.js';
+import { lerDocumento, gravarDocumento } from './banco.js';
 import { novoId } from '../../shared/modelo.js';
 import { PUBLICADORES } from './redes.js';
 import { buscarConta, lerContas } from './contas.js';
@@ -39,11 +40,10 @@ export const PLATAFORMAS = {
 const MAX_TENTATIVAS = 3;
 
 // ---------- ARQUIVOS ----------
-const lerJSON = (arq, padrao) => { try { return JSON.parse(fs.readFileSync(arq, 'utf8')); } catch { return padrao; } };
-function gravarJSON(arq, dados, modo) {
-  fs.writeFileSync(arq + '.tmp', JSON.stringify(dados, null, 2), modo ? { mode: modo } : undefined);
-  fs.renameSync(arq + '.tmp', arq);
-}
+// Banco SQLite (documentos "publicacoes" e "publicacao-config"; antes eram .json)
+const DOC = { [ARQ]: 'publicacoes', [ARQ_CONFIG]: 'publicacao-config' };
+const lerJSON = (arq, padrao) => lerDocumento(DOC[arq], padrao);
+const gravarJSON = (arq, dados) => gravarDocumento(DOC[arq], dados);
 const lerPosts = () => lerJSON(ARQ, []);
 const gravarPosts = (lista) => gravarJSON(ARQ, lista);
 
@@ -66,7 +66,7 @@ export function salvarConfigPublicacao({ webhook = '', token, urlPublica = '', e
     webhook: w, urlPublica: u, enviarArquivo: Boolean(enviarArquivo),
     token: token === undefined ? atual.token : String(token).trim().slice(0, 200), // undefined = mantém o atual
   };
-  gravarJSON(ARQ_CONFIG, novo, 0o600);
+  gravarJSON(ARQ_CONFIG, novo);
   return configPublicacaoPublica();
 }
 

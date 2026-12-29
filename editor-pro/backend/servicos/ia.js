@@ -9,10 +9,12 @@ import fs from 'fs';
 import path from 'path';
 import Anthropic from '@anthropic-ai/sdk';
 import { config } from '../config.js';
+import { lerDocumento, gravarDocumento } from './banco.js';
 
 const ARQ = path.join(config.pastas.storage, 'ia-config.json');
 const MODELO = 'claude-opus-5-6';
-const lerCfg = () => { try { return JSON.parse(fs.readFileSync(ARQ, 'utf8')); } catch { return {}; } };
+const lerCfg = () => lerDocumento('ia-config', {}); // banco SQLite (antes: ia-config.json)
+void ARQ;
 
 export function configIA() {
   const c = lerCfg();
@@ -20,9 +22,9 @@ export function configIA() {
 }
 export function salvarChaveIA(chave) {
   const k = String(chave || '').trim();
-  if (!k) { fs.rmSync(ARQ, { force: true }); return configIA(); }
+  if (!k) { gravarDocumento('ia-config', {}); return configIA(); }
   if (!/^sk-ant-[\w-]{20,300}$/.test(k)) throw new Error('Essa chave não parece da Anthropic (começa com sk-ant-). Copie de novo.');
-  fs.writeFileSync(ARQ, JSON.stringify({ chave: k }), { mode: 0o600 });
+  gravarDocumento('ia-config', { chave: k });
   return configIA();
 }
 // Sem chave salva, o SDK procura sozinho (ANTHROPIC_API_KEY ou login do "ant")

@@ -14,6 +14,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { config } from '../config.js';
+import { lerDocumento, gravarDocumento } from './banco.js';
 
 const ARQ_APPS = path.join(config.pastas.storage, 'apps-redes.json');
 const ARQ_CONTAS = path.join(config.pastas.storage, 'contas-redes.json');
@@ -41,11 +42,10 @@ export const REDES = {
 };
 
 // ---------- arquivos ----------
-const ler = (arq) => { try { return JSON.parse(fs.readFileSync(arq, 'utf8')); } catch { return {}; } };
-function gravar(arq, dados) {
-  fs.writeFileSync(arq + '.tmp', JSON.stringify(dados, null, 2), { mode: 0o600 });
-  fs.renameSync(arq + '.tmp', arq);
-}
+// Guardados no banco SQLite (documentos "apps-redes" e "contas-redes"); o arquivo do banco é 0600
+const DOC = { [ARQ_APPS]: 'apps-redes', [ARQ_CONTAS]: 'contas-redes' };
+const ler = (arq) => lerDocumento(DOC[arq], {});
+const gravar = (arq, dados) => gravarDocumento(DOC[arq], dados);
 export const lerApps = () => ler(ARQ_APPS);
 // VÁRIAS CONTAS POR REDE: { lista: [{ id, rede, externo, nome, token, ... }] }
 // id = "<rede>-<id da conta na rede>" (ex.: instagram-1784...). O formato antigo (uma por rede) é convertido sozinho.

@@ -236,3 +236,10 @@ Abre o **seu** perfil (a conta do Instagram conectada em Configurações → Con
 e baixa o que você marcar, ou o perfil inteiro, para a biblioteca do editor. Usa a API oficial: não precisa de nenhuma permissão extra
 além do login que você já faz para postar. Perfis de outras pessoas não são suportados (a API não libera, e raspar é contra os termos do Instagram).
 Reels com música protegida às vezes vêm sem link de download: a tela avisa quais foram.
+
+
+## 🗄️ Banco de dados, fila resiliente e túnel fixo
+- Os dados agora ficam num **banco SQLite** (`storage/editor-pro.sqlite`). Na primeira vez, os arquivos `.json` antigos são importados sozinhos e guardados como `.json.migrado`.
+- Se o editor fechar no meio de uma exportação, limpeza, versões ou download do Instagram, a tarefa **recomeça sozinha** quando você ligar de novo.
+- Endereço público fixo para o login das redes: `npm run tunel` (passo a passo em `docs/TUNEL-FIXO.md`).
+- A cada envio para o GitHub, os testes rodam sozinhos (aba **Actions** do repositório).

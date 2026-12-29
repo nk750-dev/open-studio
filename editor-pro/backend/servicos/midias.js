@@ -7,6 +7,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config.js';
+import { lerDocumento, gravarDocumento } from './banco.js';
 import { ffmpeg, ffprobe } from './ffmpeg.js';
 import { novoId } from '../../shared/modelo.js';
 
@@ -21,15 +22,9 @@ export const EXTENSOES = {
 };
 export const TODAS_EXTENSOES = Object.values(EXTENSOES).flat();
 
-// ---------- "BANCO" SIMPLES EM ARQUIVO JSON ----------
-function ler() {
-  try { return JSON.parse(fs.readFileSync(ARQ_DB, 'utf8')); } catch { return {}; }
-}
-function gravar(db) {
-  // Grava num arquivo temporário e renomeia: se a luz acabar no meio, o arquivo antigo continua inteiro
-  fs.writeFileSync(ARQ_DB + '.tmp', JSON.stringify(db, null, 2));
-  fs.renameSync(ARQ_DB + '.tmp', ARQ_DB);
-}
+// ---------- BIBLIOTECA (no banco SQLite, documento "biblioteca") ----------
+const ler = () => lerDocumento('biblioteca', {});
+const gravar = (db) => gravarDocumento('biblioteca', db);
 export const listar = () => Object.values(ler()).sort((a, b) => b.criadoEm - a.criadoEm);
 export const buscar = (id) => ler()[id] || null;
 export const todas = () => ler();

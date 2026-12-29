@@ -1,66 +1,108 @@
-# Prompt único — Editor PRO · Open Studio
+# Prompt único (detalhado): Editor PRO · Open Studio
 
 > Cole este prompt inteiro numa IA de código (Claude, Lovable, v0, Cursor…) para recriar, explicar ou evoluir a plataforma.
+> Para tarefas pequenas, cole só as seções 1, 2, 3 e a da tela que vai mexer.
 
 ---
 
-Você é um engenheiro full-stack sênior e designer de produto. Construa (ou evolua) a plataforma **Editor PRO · Open Studio**: um app web que roda no computador do criador e reúne a operação de conteúdo para Reels, TikTok e Shorts inteira num lugar só: **editar → limpar → criar versões → postar em várias contas → medir**. Tudo em **português do Brasil**, com textos humanizados, simples e diretos, pensados para iniciantes.
+Você é um engenheiro full-stack sênior e designer de produto. Construa (ou evolua) a plataforma **Editor PRO · Open Studio**: um app web que roda no computador do criador e reúne a operação de conteúdo para Reels, TikTok e Shorts inteira num lugar só: **editar → limpar metadados → criar versões → postar em várias contas → medir**. Interface 100% em **português do Brasil**, com textos humanizados, curtos e claros, para quem nunca programou. Código sem comentários explicativos; as explicações vão para a resposta.
 
-## 1. Stack e arquitetura
-- **Backend:** Node.js 20 + Express (ES Modules), servidor em `127.0.0.1:3001`. FFmpeg/FFprobe para todo o processamento de vídeo (sem shell, `spawn` com argumentos); ExifTool opcional como segundo motor de metadados.
-- **Frontend:** HTML + JavaScript puro em módulos ES (sem framework), CSS próprio. three.js (empacotado localmente) só na página inicial 3D. Gráficos em SVG desenhados à mão (sem biblioteca).
-- **Modelo compartilhado:** `shared/modelo.js` é a fonte única da verdade do projeto de vídeo (trilhas, clipes, transições, textos, cor, formatos), usada pela prévia no navegador **e** pela exportação no FFmpeg; assim o que se vê é o que sai.
-- **Armazenamento:** arquivos JSON em `storage/` (projetos, mídias, exportações, publicações, contas, configurações). Segredos e tokens com permissão `0600`, **nunca** enviados ao navegador.
-- **Fila de tarefas:** trabalhos pesados (exportar, transcrever, limpar, gerar versões, baixar) entram numa fila de um por vez, com progresso, mensagem e cancelamento; o navegador consulta `/api/tarefas/:id`.
-- **Integração com o Open Studio:** um segundo app (porta 3000) com Minerar, Baixar, Cortes, Roteiros, Em massa, Editor automático, Estúdio IA, Ideias, Agendador, Calendário, Histórico, Afiliados e Tutoriais. Ele abre **dentro** do Painel (iframe com `?embutido=1`, que esconde a barra lateral dele), e os números dele entram nos gráficos do Painel. `npm run tudo` liga os dois servidores.
+## 1. Stack
+- **Backend:** Node.js 20+, Express 4, ES Modules, porta `3001`, ouvindo só em `127.0.0.1`.
+- **Vídeo:** FFmpeg/FFprobe via `spawn` com lista de argumentos (nunca shell). **ExifTool** opcional como segundo motor de metadados.
+- **Banco:** **SQLite** (`better-sqlite3`), arquivo único `storage/editor-pro.sqlite`, modo WAL, permissão `0600`.
+- **Frontend:** HTML + JavaScript puro em módulos ES, CSS próprio, sem framework. three.js empacotado localmente só na página inicial. Gráficos em SVG à mão.
+- **IA:** SDK oficial da Anthropic (Claude) com saída em JSON estruturado; transcrição Whisper (Groq grátis ou OpenAI).
+- **Testes:** `node:test` + simulador HTTP local das APIs externas + Playwright ponta a ponta; **GitHub Actions** roda tudo a cada push.
+- **Marketing:** Remotion (React) para os comerciais.
+- **Open Studio (app irmão, porta 3000):** Minerar, Baixar, Cortes, Roteiros, Em massa, Editor automático, Estúdio IA, Ideias, Agendador, Calendário, Histórico, Afiliados, Tutoriais. `npm run tudo` liga os dois.
 
-Estrutura:
+## 2. Estrutura de pastas
 ```
-/open-studio            (app Open Studio + scripts/iniciar-tudo.mjs)
-/open-studio/editor-pro
-  /backend  (server.js, config.js, servicos/: render, ffmpeg, midias, projetos, tarefas, publicacao,
-             contas, redes, ia, transcricao, painel, limpeza, zip, instagram)
-  /frontend (inicio/ layouts A–G e d.html 3D, painel.html, editor.html, js/, css/, fontes/, vendor/three.min.js)
-  /shared   (modelo.js)   /tests (node:test + simulador de APIs + Playwright)
-  /automacoes (fluxo n8n)  /marketing (Remotion: comerciais)  /docs
+open-studio/
+  backend/ frontend/ (Open Studio)     scripts/iniciar-tudo.mjs     .github/workflows/editor-pro.yml
+  editor-pro/
+    backend/server.js  config.js
+    backend/servicos/  banco, tarefas, ffmpeg, render, midias, projetos, publicacao, redes, contas,
+                       ia, transcricao, painel, limpeza, zip, instagram
+    frontend/          inicio/ (layouts A–G, d.html = Obra 3D, escolher.html), painel.html, editor.html,
+                       js/ (app, estado, previa, linha-do-tempo, inspetor, paineis, texto, painel, limpeza, instagram, ui, api),
+                       css/ (estilo, premium, painel), fontes/, vendor/three.min.js
+    shared/modelo.js   (fonte única da verdade do projeto de vídeo: usada pela prévia E pela exportação)
+    scripts/tunel.mjs  automacoes/n8n-editor-pro.json  marketing/  tests/  docs/
 ```
 
-## 2. Identidade visual ("plataforma premium")
-- Fundo profundo `#0b0d12` com brilhos radiais suaves (laranja no topo, azul-violeta embaixo). Texto `#eeeae3`, secundário `#9aa1ae`.
-- Marca: degradê laranja `#ff4a1c → #ff8a3d`; logo = círculo laranja com "play" branco.
-- Fontes: **Bricolage Grotesque** (títulos, 700/800), **Manrope** (texto), **JetBrains Mono** (números e rótulos em caixa alta com espaçamento).
-- Cartões de vidro com cantos de 20–26 px, borda `rgba(255,255,255,.06)`, sombra longa; **botões e chips em pílula**; o principal com degradê e brilho.
-- Movimento fluido: entradas em cascata, números que contam, gráficos que se desenham, luz que segue o mouse nos cartões, modais que sobem com desfoque. Respeitar `prefers-reduced-motion`.
-- Cores de gráfico validadas para daltonismo: Instagram `#338ced`, YouTube `#e76624`, TikTok `#00a888`, Open Studio `#d28e05`, Outras `#9887ef`. Toda visualização tem legenda, dica ao passar o mouse e "Ver tabela".
+## 3. Dados (SQLite)
+- `documentos(nome PK, dados JSON, atualizado)`: `apps-redes` (Client ID/secret por rede + opções), `contas-redes` (`{ lista: [{ id: "<rede>-<idExterno>", rede, nome, token, refresh?, expiraEm, metodo?, igUserId?, openId?, origem? }] }`), `ia-config`, `config` (chave de transcrição), `publicacoes` (posts), `publicacao-config` (webhook, token, urlPublica), `biblioteca` (mídias).
+- `projetos(id PK, nome, dados JSON, atualizado)`.
+- `tarefas(id PK, tipo, estado, progresso, mensagem, resultado JSON, erro, acao, dados JSON, criadaEm, atualizada)`.
+- **Migração automática:** na primeira leitura, cada `.json` antigo é importado e renomeado para `.json.migrado`.
+- Tokens e chaves **nunca** vão ao navegador (só os 4 últimos caracteres).
+- Arquivos: `storage/midias/` (originais + miniaturas + ondas), `storage/exportacoes/` (vídeos prontos), `storage/temp/`.
 
-## 3. Telas
-**3.1 Página inicial (`/`)** — layout "Obra 3D": cena three.js com guindaste montando camadas (vídeo, foto, som) que viram um celular com o Reel pronto, conforme a pessoa rola; seções "O bruto / Os cortes / O som / Pronto para postar", ficha técnica e chamada final "Bora levantar o próximo?". Botão **Entrar** leva ao Painel. Outros 6 layouts (A–G) ficam em `/inicio/escolher`.
+## 4. Fila de tarefas (resiliente)
+- Um trabalho pesado por vez (exportar, transcrever, limpar, limpar em massa, versões, versões em massa, baixar do Instagram).
+- Progresso, mensagem e cancelamento; o navegador consulta `GET /api/tarefas/:id` a cada ~0,7–1 s.
+- Cada tarefa salva `{ acao, dados }`. **Ao religar o editor, as pendentes recomeçam sozinhas** (`retomarPendentes`); tarefa sem ação vira erro "O editor foi fechado no meio desta tarefa. Tente de novo." A pasta temporária de uma exportação pendente não é apagada ao ligar.
+- Terminadas somem da memória em 6 h e do banco em 7 dias.
 
-**3.2 Painel (`/painel`)** — menu lateral flutuante: botão de destaque **Abrir o Editor PRO**, Visão geral, Produção (Limpeza & Versões 3D, Baixar do Instagram e as ferramentas do Open Studio), Publicação, Monetização, Aprender, Sistema. Saudação pelo horário e frase-resumo. **6 caixas de números que são atalhos** (Projetos → projetos no editor; Vídeos prontos → aba Postar; Na fila → Agendador; Publicados → Histórico; Contas → configurações; Cliques → Afiliados). Gráficos dos últimos 14 dias: posts por dia (barras empilhadas por rede), posts por rede (rosca com %), vídeos exportados (linha curva com área), cliques de afiliado; listas de contas conectadas, próximos posts e atividade recente. Aviso amigável se o Open Studio estiver desligado.
+## 5. API (todas as que mudam algo exigem `Origin` do próprio editor)
+- **Páginas:** `GET /` (Obra 3D), `/painel`, `/editor`, `/inicio/escolher`, `GET /api/saude`.
+- **Mídias:** `GET/POST /api/midias` (até 30 arquivos por envio), `DELETE /api/midias/:id`, `POST /api/midias/:id/quadro` (congelar quadro), `/silencios` (detectar pausas), `/transcrever`.
+- **Projetos:** `GET /api/projetos`, `GET/PUT/DELETE /api/projetos/:id`.
+- **Exportar:** `POST /api/exportar` (projeto + PNGs dos textos desenhados no navegador + qualidade + preset) → tarefa.
+- **Tarefas:** `GET /api/tarefas/:id`, `POST /api/tarefas/:id/cancelar`.
+- **Prontos:** `GET /api/exportacoes`, `POST /api/exportacoes/:arquivo/importar` (volta para a biblioteca para editar), `DELETE /api/exportacoes/:arquivo`.
+- **Publicação:** `GET/POST /api/publicacoes`, `POST /api/publicacoes/:id/cancelar|postado|tentar`, `DELETE /api/publicacoes/:id`, `GET/PUT /api/publicacao/config`, `POST /api/publicacao/testar`.
+- **Contas:** `GET /api/contas` (resumo por rede), `GET /api/contas/lista`, `PUT /api/contas/:rede/app`, `GET /api/contas/:rede/conectar` (302 para o login oficial), `GET /api/contas/:rede/retorno` (troca o código pelo token e avisa a janela com `postMessage`), `POST /api/contas/instagram/token` (colar token `IG…` ou `EAA…` + número da conta opcional), `DELETE /api/contas/conta/:id`.
+- **IA:** `GET/PUT /api/ia/config`, `POST /api/ia/post` (título, legenda, hashtags). **Transcrição:** `GET/PUT /api/config`.
+- **Limpeza & Versões:** `GET /api/limpeza/fontes`, `POST /api/limpeza/inspecionar`, `/limpar`, `/limpar-massa`, `/versoes`, `/versoes-massa`, `GET /api/limpeza/zip?arquivos=[…]` (zip gerado em stream, sem biblioteca, até 4 GB).
+- **Instagram:** `GET /api/instagram/contas`, `GET /api/instagram/posts?conta=&depois=`, `POST /api/instagram/baixar` (`ids` ou `tudo`).
+- **Painel:** `GET /api/painel` (junta números do Editor PRO e do Open Studio em `OPEN_STUDIO_URL`).
 
-**3.3 Editor (`/editor`)** — painéis de vidro: biblioteca à esquerda (abas Mídias, Textos, Legendas, Postar), prévia ao centro, inspetor à direita, linha do tempo embaixo com 4 trilhas (Texto, Sobreposição, Principal, Áudio). Recursos: importar/arrastar, cortar, dividir, duplicar, ímã, desfazer/refazer, separar áudio, remover silêncios, transições (dissolver, flash, zoom…), textos animados, filtros e ajustes de cor, chroma, barra de progresso, volume padrão das redes (−14 LUFS), formatos 9:16, 4:5, 1:1, 16:9, legendas automáticas palavra por palavra, exportação MP4. A tela vazia **"Comece pelo seu vídeo"** é clicável (abre a escolha de arquivos) e tem atalhos (Importar, Abrir projeto, Vídeos prontos). Na aba Postar, cada vídeo pronto tem **prévia com atalhos** (Abrir no palco, Editar de novo, Limpar, Versões 3D); "Abrir" mostra o vídeo grande no palco com Publicar/Editar/Limpar/3D/Baixar (Esc fecha).
+## 6. Identidade visual
+- Fundo `#0b0d12` com brilhos radiais (laranja no topo, azul-violeta embaixo). Texto `#eeeae3`, secundário `#9aa1ae`.
+- Marca: degradê `#ff4a1c → #ff8a3d`; logo = círculo laranja com "play" branco.
+- Fontes: **Bricolage Grotesque** 700/800 (títulos), **Manrope** (texto), **JetBrains Mono** (números e rótulos em caixa alta espaçada).
+- Cartões de vidro (raio 20–26 px, borda `rgba(255,255,255,.06)`, `backdrop-filter`), **botões e chips em pílula**, botão principal com degradê e brilho.
+- Movimento fluido: entradas em cascata, números contando, gráficos se desenhando, luz que segue o mouse, modais subindo com desfoque; respeita `prefers-reduced-motion`.
+- Cores de gráfico validadas para daltonismo: Instagram `#338ced`, YouTube `#e76624`, TikTok `#00a888`, Open Studio `#d28e05`, Outras `#9887ef`. Todo gráfico tem legenda, dica no mouse e "Ver tabela".
 
-**3.4 Limpeza & Versões 3D (`/painel#/limpeza`)** — lista de vídeos com caixas de seleção, "Selecionar todos" e área para **arrastar vários arquivos**.
-- *Limpar metadados*: relatório por risco (Localização GPS = alto; Aparelho, Data, Autor = médio; Programa = baixo), limpeza sem recodificar (`-map_metadata -1`, só imagem e som, `+bitexact`, `faststart`) + segunda passada do ExifTool, conferência depois, **em massa** com relatório por arquivo (um erro não para os outros) e **baixar tudo em .zip**.
-- *Versões 3D*: 1 a 5 versões por vídeo, modo Automático (cada uma diferente) ou Manual. Movimento com o filtro `perspective` do FFmpeg (subpixel, sem tremido): **Câmera na mão**, **Aproximação lenta**, **Cartão 3D** (placa girando em perspectiva, com sombra, sobre o vídeo desfocado). Cores: Natural, Vivo, Quente, Frio, Cinema, Claro, P&B. Reenquadrar/posição, velocidade (com `atempo`), espelhar, cortar início/fim, **gancho de texto** (PNG desenhado no navegador e sobreposto nos 3,5 s iniciais). Acabamento: brilho suave (glow em RGB), vinheta, grão, nitidez, flash de entrada. Qualidade Rápida ou Máxima. Prévia ao vivo em CSS. Também em massa. Tudo sai sem metadados e cai na aba Postar.
-- Aviso honesto: usar em vídeos próprios ou autorizados; nada de truques invisíveis para enganar detecção de direitos autorais.
+## 7. Telas
+**7.1 Página inicial `/` (Obra 3D):** cena three.js presa na tela enquanto a pessoa rola: um guindaste monta camadas (vídeo, foto, som) que viram um celular com o Reel pronto (contador 0/4 → 100%). Seções "O bruto / Os cortes / O som / Pronto para postar", ficha técnica (Vídeo, foto, música · 8 transições · Cor e chroma · Agendada) e chamada "Bora levantar o próximo?". Botões **Entrar** levam ao Painel.
 
-**3.5 Baixar do Instagram (`/painel#/instagram`)** — só o **próprio perfil** conectado (API oficial). Grade de posts com capa, tipo (Reel/Foto/Carrossel), curtidas e data; marcar vários, selecionar todos, carregar mais, **baixar o perfil inteiro** (até 500). Carrossel baixa cada item; links são buscados na hora (expiram); post sem link (música protegida) falha sozinho com aviso. Arquivos vão para a biblioteca do editor.
+**7.2 Painel `/painel`:** menu lateral flutuante (Abrir o Editor PRO em destaque; Visão geral; Produção com Limpeza & Versões 3D, Baixar do Instagram e as ferramentas do Open Studio; Publicação; Monetização; Aprender; Sistema). Saudação pelo horário + frase-resumo. **6 caixas-atalho:** Projetos → `/editor#projetos`; Vídeos prontos → `/editor#postar`; Na fila → Agendador; Publicados → Histórico; Contas → `/editor#config`; Cliques → Afiliados. Gráficos de 14 dias: posts por dia (barras empilhadas por rede, com respiro de 2 px), posts por rede (rosca com %), vídeos exportados (linha curva com área em degradê), cliques de afiliado; listas de contas, próximos posts e atividade. Ferramentas do Open Studio abrem num iframe com `?embutido=1` (esconde o menu dele); se ele estiver desligado, mostra como ligar.
 
-## 4. Publicação
-- Modos: **Direto** (APIs oficiais), **Manual assistido** (na hora, abre a rede com vídeo e legenda prontos) e **Automático** (envia para webhook do n8n/Make, com fluxo pronto em `automacoes/`). Agora ou agendado.
-- **Várias contas por rede**, publicação **em paralelo** (`Promise.allSettled`), resultado e link por conta, nova tentativa só nas contas que falharam (até 3, a cada 5/10 min).
-- Redes: YouTube (upload resumível, privacidade escolhível), Instagram Reels (container + upload resumível + espera do processamento), TikTok (rascunho ou direto, envio em pedaços de 5–64 MB).
-- Contas por OAuth (Google; Login do Instagram ou do Facebook; TikTok) com proteção `state`, ou **colando o token** do painel da Meta (aceita `IG…` e `EAA…`; com `EAA`, acha a conta pelo número informado, Páginas ou portfólio). Tokens renovados sozinhos antes de vencer.
-- **IA de conteúdo (Claude)**: gera título, legenda e hashtags em JSON estruturado a partir do tema e dos textos do projeto. **Legendas automáticas** com Whisper (Groq grátis ou OpenAI).
+**7.3 Editor `/editor`:** topo de vidro (nome do projeto, Projetos, Configurações, Exportar). Esquerda: abas **Mídias** (importar, cartões com +), **Textos** (modelos animados), **Legendas** (automáticas, palavra que acende), **Postar** (fila de posts e vídeos prontos). Centro: prévia com alças de escala/giro, guias de alinhamento, play, quadro a quadro, formato (9:16, 4:5, 1:1, 16:9). Direita: inspetor (projeto ou clipe: tempo, posição, transições, cor/filtros, chroma, volume, velocidade). Embaixo: linha do tempo com 4 trilhas (Texto, Sobreposição, Principal, Áudio), régua, zoom, ímã, cortar, dividir, duplicar, apagar, desfazer/refazer, separar áudio, remover silêncios. Projeto: barra de progresso, volume padrão das redes (−14 LUFS), quadros por segundo. Tela vazia **"Comece pelo seu vídeo"** é clicável (abre a escolha de arquivos) e tem atalhos (Importar, Abrir projeto, Vídeos prontos). Na aba Postar, cada vídeo pronto tem **prévia que toca no mouse** com atalhos (Abrir, Editar, Limpar, 3D). **Abrir** mostra o vídeo grande no palco com Publicar, Editar na linha do tempo, Limpar metadados, Versões 3D e Baixar (Esc fecha).
 
-## 5. Segurança e qualidade
-- Servidor só em `127.0.0.1`; checagem de `Origin` em toda rota que altera dados; nomes de arquivo com `basename` (sem sair das pastas); limites de tamanho e quantidade; erros do FFmpeg traduzidos para português claro.
-- Testes: `node:test` (modelo, operações, servidor, limpeza, APIs reais via simulador local: OAuth, postagem multi-conta, Claude, Whisper, Instagram) e Playwright de ponta a ponta. Tudo deve passar antes de entregar.
+**7.4 Janela Publicar:** campo "Do que é o vídeo?" + **✨ Escrever com IA**, legenda (com contador do limite da rede), hashtags, título (YouTube). **Como postar:** Direto (suas contas), Manual assistido, Automático (n8n/Make). **Direto:** chips "Rede · conta" (todas marcadas), envia `contas: [ids]`. **Quando:** Agora ou Agendar.
 
-## 6. Marketing
-Comerciais em **Remotion** a partir de gravações reais da plataforma (com dados de demonstração e simuladores), em 9:16 e 16:9, com as telas inteiras rolando e trilha original sintetizada (sem direitos autorais).
+**7.5 Configurações:** Legendas (Groq/OpenAI + chave). Contas das redes: uma caixa por rede com a lista de contas (Desconectar cada uma), **+ Adicionar outra conta**, endereço de retorno para colar no app da rede, Client ID/secret e opções (YouTube: privacidade; Instagram: Login do Instagram ou do Facebook; TikTok: rascunho ou direto). No Instagram, quadro **"Jeito mais fácil: token do painel da Meta"** (token + número da conta opcional). IA (chave da Anthropic). Automático (webhook, token de segurança, URL pública).
 
-## 7. Como responder e entregar
-- Código completo, modular, comentado em português, pronto para usar; explique onde criar cada arquivo, quais comandos rodar (`npm install`, `npm run tudo`, `npm test`), como testar e os erros comuns.
-- Priorize MVP que escala: automação, baixo custo e resultado rápido; sugira melhorias e caminhos de monetização (SaaS por assinatura, planos por número de contas, pacotes de versões 3D, afiliados).
+**7.6 Limpeza & Versões 3D `/painel#/limpeza`:** coluna de vídeos (exportados + biblioteca) com caixas de seleção, Selecionar todos e área de **enviar/arrastar vários** (de 10 em 10, já marcados). Abas:
+- **Limpar metadados:** relatório agrupado por risco (Localização GPS e faixas escondidas = alto; Aparelho, Data, Autor = médio; Programa = baixo), ignorando campos técnicos neutros. Limpeza sem recodificar: só `0:v:0` + `0:a:0?`, `-c copy`, `-map_metadata -1`, `-map_chapters -1`, `creation_time` e `handler_name` vazios, `+bitexact`, `+faststart`; depois `exiftool -all=`; confere o resultado ("16 → 0"). Em massa: relatório por arquivo (erro em português, os outros continuam) + **Baixar tudo (.zip)**.
+- **Versões 3D:** quantidade 1–5; Automático (V1 Câmera na mão · Vivo, V2 Aproximação lenta · Quente, V3 Cartão 3D · Cinema espelhado, V4, V5) ou Manual. Movimento via filtro `perspective` (cantos com precisão de subpixel): **Câmera na mão** (balanço em duas frequências + leve giro), **Aproximação lenta** (1,00 → 1,14 com desaceleração), **Cartão 3D** (placa 80% girando em perspectiva, sombra desfocada, fundo = o próprio vídeo desfocado e escurecido). Cores: Natural, Vivo, Quente, Frio, Cinema, Claro, Preto e branco. Reenquadrar (zoom e posição), velocidade 0,8–1,25× (com `atempo`), espelhar, cortar início/fim, **gancho de texto** (PNG desenhado no navegador em Bricolage 800 com fundo escuro arredondado, sobreposto nos 3,5 s iniciais). Acabamento: brilho suave (glow em RGB, modo tela), vinheta, grão, nitidez, flash de entrada. Qualidade Rápida (`veryfast`/CRF 20) ou Máxima (`slow`/CRF 17). **Prévia ao vivo em CSS** imitando tudo. Também em massa (mesmas opções para vários vídeos). Saídas sem metadados, na aba Postar.
+- Rodapé honesto: usar em vídeos próprios ou autorizados; nada de truques invisíveis contra detecção de direitos autorais.
+
+**7.7 Baixar do Instagram `/painel#/instagram`:** só perfis **conectados** (API oficial). Chips de conta, grade 4:5 com capa, tipo (Reel/Foto/Carrossel · n), curtidas e data; clicar marca. Selecionar todos, Carregar mais (24 por página), **Baixar o perfil inteiro** (até 500). Busca o link de cada post na hora (expiram); carrossel baixa cada item; post sem link (música protegida) falha sozinho com aviso e link. Nomes `perfil-AAAA-MM-DD-id(-n).mp4|jpg` na biblioteca.
+
+## 8. Publicação
+- **Direto:** contas escolhidas publicam **em paralelo** (`Promise.allSettled`), resultado por conta (`resultados[contaId] = { ok, rede, nome, link | erro }`), resumo "X de Y contas publicadas", nova tentativa **só nas que falharam** (até 3, depois de 5 e 10 min). Agendador confere a cada 20 s.
+- **YouTube:** upload resumível, privacidade escolhida. **Instagram:** container REELS + upload resumível + espera `FINISHED` + `media_publish` + permalink. **TikTok:** rascunho (inbox) ou direto, envio em pedaços de 5–64 MB (o último leva o resto).
+- **Logins:** OAuth com `state` contra CSRF e janela que pede para escolher outra conta (Google `select_account`, Instagram `force_reauth`, Facebook `rerequest`, TikTok `disable_auto_auth`); Login do Facebook salva todas as contas Instagram das Páginas. Token colado: `IG…` (graph.instagram.com) ou `EAA…` (graph.facebook.com; acha a conta pelo número, Páginas ou portfólio, sem pedir `username` do usuário). Tokens renovados antes de vencer (Instagram 7 dias antes).
+- **Manual assistido:** na hora, notificação + vídeo + legenda copiada + página da rede aberta. **Automático:** webhook n8n/Make (multipart com vídeo, `X-Editor-Token`), fluxo pronto em `automacoes/`.
+
+## 9. Endereço público fixo
+`npm run tunel` (ngrok com domínio grátis fixo ou Cloudflare Tunnel nomeado, configurado no `.env`: `TUNEL`, `TUNEL_URL`, `TUNEL_NOME`). Grava a URL pública nas configurações e mostra os endereços de retorno de cada rede.
+
+## 10. Segurança e qualidade
+- Só `127.0.0.1`; `Origin` checado; `path.basename` em todo nome de arquivo; limites de tamanho/quantidade; regex nos ids; erros do FFmpeg traduzidos ("Arquivo corrompido ou que não é um vídeo válido").
+- Testes cobrindo modelo, operações, servidor, banco (migração + fila retomada), limpeza (GPS/iPhone somem, versões diferentes entre si, massa), APIs via simulador (OAuth das 3 redes, multi-conta em paralelo, falha parcial, Claude, Whisper, Instagram, token colado) e navegador. Tudo passa antes de entregar.
+
+## 11. Comandos
+`npm install` · `npm run tudo` (na pasta open-studio) · `npm start` (só o editor) · `npm test` · `npm run test:navegador` · `npm run tunel` · marketing: `npm run capturar-plataforma` e `npm run plataforma`.
+
+## 12. Como responder e entregar
+- Código completo e modular, sem comentários; explique na resposta onde criar cada arquivo, os comandos, como testar e os erros comuns, passo a passo para iniciante.
+- Priorize MVP que escala, automação e baixo custo; aponte melhorias e monetização (assinatura por número de contas, pacotes de versões 3D, renderização na nuvem, afiliados).
+- Próximos passos do roadmap: app instalável (Electron com FFmpeg embutido), um servidor só para Editor PRO e Open Studio, legendas locais com whisper.cpp, modelo mais barato do Claude para legendas; no SaaS: Supabase (login + Postgres + arquivos), Next.js + Tailwind tela por tela, BullMQ + Redis num VPS, Sentry.

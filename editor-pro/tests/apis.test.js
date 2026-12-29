@@ -196,10 +196,9 @@ test('state inválido é recusado (proteção contra CSRF)', async () => {
 });
 
 test('token do YouTube vencido é renovado sozinho', async () => {
-  const arq = path.join(PASTA, 'contas-redes.json');
-  const c = JSON.parse(fs.readFileSync(arq, 'utf8'));
-  c.lista.find((x) => x.id === 'youtube-UC1').expiraEm = Date.now() - 1000;
-  fs.writeFileSync(arq, JSON.stringify(c));
+  // Força o token a "vencer" direto no banco SQLite
+  const banco = await import('../backend/servicos/banco.js');
+  banco.mudarDocumento('contas-redes', {}, (c) => { c.lista.find((x) => x.id === 'youtube-UC1').expiraEm = Date.now() - 1000; });
   const conta = await contas.tokenValido('youtube-UC1');
   assert.equal(conta.token, 'yt-renovado');
   assert.ok(log.some((x) => x.caminho === '/googleToken/token' && x.texto.includes('grant_type=refresh_token')));
