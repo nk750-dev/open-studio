@@ -1,3 +1,4 @@
+import json
 import sys
 import wave
 import numpy as np
@@ -153,8 +154,21 @@ for b in range(6, 52):
     i = int(b * B * SR)
     n = int(0.16 * SR)
     env[i:i + n] *= 0.62 + 0.38 * np.linspace(0, 1, n)
-mix = ritmo * env[:, None] * 0.85 + seco
-mix = np.tanh(mix[:N] * 1.05)
+voz = np.zeros(N)
+if len(sys.argv) > 2:
+    for x in json.load(open(f'{sys.argv[2]}/falas.json')):
+        with wave.open(f"{sys.argv[2]}/{x['i']}.wav") as w:
+            a = np.frombuffer(w.readframes(w.getnframes()), '<i2') / 32768
+        a = filtra(a, alto=90)
+        a = a / np.abs(a).max()
+        a = np.tanh(a * 2.2) / np.tanh(2.2)
+        i = int(x['quadro'] * Q * SR)
+        voz[i:i + len(a)] += a[:N - i]
+jan = int(0.12 * SR)
+presente = np.minimum(1, np.convolve(np.abs(voz), np.ones(jan) / jan, 'same') * 6)
+abaixa = (1 - 0.62 * presente)[:, None]
+fundo = (ritmo * env[:, None] * 0.85 + seco * 0.9)[:N]
+mix = np.tanh(fundo * (0.55 * abaixa) + voz[:, None] * 0.62)
 mix *= 0.89 / np.abs(mix).max()
 with wave.open(sys.argv[1], 'wb') as w:
     w.setnchannels(2)

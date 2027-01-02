@@ -2,6 +2,7 @@ import React from 'react';
 import { AbsoluteFill, Audio, staticFile } from 'remotion';
 import * as THREE from 'three';
 import { Mundo, LegendaFalada, Prova } from './mundo/Mundo.jsx';
+import boca from './fabrica-boca.json';
 import { criarClaquete } from './mundo/claquete.js';
 import {
   COR, brilha, caixa, capsula, carregarImagem, cartao, cilindro, cola, elastico, em, entra, esfera, esteira, faixa, fosco, grupo, letra3d, limitar, mix, placa, quica, sai, sorte, suave, textura,
@@ -15,13 +16,13 @@ const QUEDAS = [90, 180, 360, 450, 570, 660];
 const VOLTA = [758, 779];
 
 export const FRASES = [
-  { ate: 176, palavras: [['Você', 98], ['joga', 105], ['uma', 112], ['*pasta', 120], ['inteira', 134]] },
-  { ate: 266, palavras: [['edita', 188], ['só', 199], ['*um', 210]] },
-  { ate: 356, palavras: [['e', 274], ['ele', 279], ['repete', 286], ['em', 296], ['*todos', 304]] },
-  { ate: 446, palavras: [['apaga', 368], ['o', 378], ['*GPS', 385], ['deles', 406]] },
-  { ate: 566, palavras: [['posta', 458], ['em', 467], ['*4 contas', 475], ['de', 512], ['uma', 517], ['vez', 522]] },
-  { ate: 656, palavras: [['tudo', 578], ['no', 586], ['*navegador', 593]] },
-  { ate: 757, palavras: [['comenta', 668], ['*APP', 680], ['que', 706], ['eu', 711], ['te', 716], ['mostro', 721]] },
+  { ate: 176, palavras: [['Você', 98], ['joga', 107], ['uma', 116], ['*pasta', 121], ['inteira', 130]] },
+  { ate: 266, palavras: [['edita', 188], ['só', 200], ['*um', 206]] },
+  { ate: 356, palavras: [['e', 274], ['ele', 278], ['repete', 283], ['em', 294], ['*todos', 299]] },
+  { ate: 446, palavras: [['apaga', 368], ['o', 380], ['*GPS', 383], ['deles', 399]] },
+  { ate: 566, palavras: [['posta', 458], ['em', 466], ['*4 contas', 469], ['de', 492], ['uma', 495], ['vez', 500]] },
+  { ate: 656, palavras: [['tudo', 578], ['no', 585], ['*navegador', 588]] },
+  { ate: 757, palavras: [['comenta', 668], ['*APP', 681], ['que', 690], ['eu', 693], ['te', 696], ['mostro', 699]] },
 ];
 
 const camera = (t) => {
@@ -318,7 +319,9 @@ async function montar({ cena, mirar }) {
     const naTampa = t > 676 && t < 757 ? botao.position.y : 0;
     const naLetra = t < 70 ? Math.min(...[0]) : 0;
     const amassa = POUSOS.reduce((n, q) => n + quica(t, q, 0.3, 13), 0) - p.ar * 0.07;
-    const fala = Math.abs(Math.sin((t * Math.PI) / 15)) ** 6 * 0.55 + p.ar * 0.45;
+    const q = Math.floor(t);
+    const voz = mix(boca[q] ?? 0, boca[q + 1] ?? 0, t - q);
+    const fala = Math.max(voz * 0.85, p.ar * 0.3, Math.abs(Math.sin((t * Math.PI) / 15)) ** 6 * 0.2);
     let pose = { be: 0.35 + p.ar * 1.9, bd: 0.35 + p.ar * 1.9, fe: 0, fd: 0 };
     if (t > 100 && t < 174) pose = { be: 1.1, bd: 2.1 + Math.sin(t / 3) * 0.45, fe: 0, fd: 0 };
     if (t > 196 && t < 246) pose = { be: 0.3, bd: 0.5, fe: -1.5, fd: -1.5 };
