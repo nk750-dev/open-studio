@@ -10,17 +10,49 @@
 // ============================================================
 import fs from 'fs';
 import path from 'path';
-import Database from 'better-sqlite3';
+import { createRequire } from 'module';
 import { config } from '../config.js';
 
 const ARQUIVO = path.join(config.pastas.storage, 'editor-pro.sqlite');
 let db = null;
 
+const motorNativo = await (async () => {
+  if (process.env.BANCO_MOTOR === 'better-sqlite3') return null;
+  const avisos = process.emitWarning;
+  process.emitWarning = (aviso, ...resto) => (String(aviso).includes('SQLite') ? undefined : avisos.call(process, aviso, ...resto));
+  try { return (await import('node:sqlite')).DatabaseSync; } catch { return null; } finally { process.emitWarning = avisos; }
+})();
+
+function abrirSqlite(arquivo) {
+  if (motorNativo) {
+    const nativo = new motorNativo(arquivo);
+    return {
+      motor: 'node:sqlite',
+      exec: (sql) => nativo.exec(sql),
+      pragma: (p) => nativo.exec(`PRAGMA ${p}`),
+      prepare: (sql) => nativo.prepare(sql),
+      transaction: (fn) => (...args) => {
+        nativo.exec('BEGIN IMMEDIATE');
+        try { const r = fn(...args); nativo.exec('COMMIT'); return r; } catch (e) { nativo.exec('ROLLBACK'); throw e; }
+      },
+      close: () => nativo.close(),
+    };
+  }
+  let Database;
+  try { Database = createRequire(import.meta.url)('better-sqlite3'); } catch (e) {
+    throw new Error(`Não consegui abrir o banco de dados: atualize o Node para a versão 22 ou mais nova (recomendado) ou rode "npm rebuild better-sqlite3" na pasta editor-pro. (${e.code || e.message})`);
+  }
+  const b = new Database(arquivo);
+  b.motor = 'better-sqlite3';
+  return b;
+}
+export const motorDoBanco = () => banco().motor;
+
 // Abre o banco (só uma vez) e cria as tabelas que faltarem
 export function banco() {
   if (db) return db;
   const novo = !fs.existsSync(ARQUIVO);
-  db = new Database(ARQUIVO);
+  db = abrirSqlite(ARQUIVO);
   if (novo) fs.chmodSync(ARQUIVO, 0o600); // guarda tokens: só o seu usuário lê
   db.pragma('journal_mode = WAL'); // grava com segurança mesmo se o computador desligar
   db.pragma('busy_timeout = 5000');

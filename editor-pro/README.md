@@ -239,7 +239,7 @@ Reels com música protegida às vezes vêm sem link de download: a tela avisa qu
 
 
 ## 🗄️ Banco de dados, fila resiliente e túnel fixo
-- Os dados agora ficam num **banco SQLite** (`storage/editor-pro.sqlite`). Na primeira vez, os arquivos `.json` antigos são importados sozinhos e guardados como `.json.migrado`.
+- Os dados agora ficam num **banco SQLite** (`storage/editor-pro.sqlite`). No Node 22 ou mais novo, o editor usa o SQLite que já vem no próprio Node (nada para instalar ou montar); no Node 20, usa o `better-sqlite3`. Na primeira vez, os arquivos `.json` antigos são importados sozinhos e guardados como `.json.migrado`.
 - Se o editor fechar no meio de uma exportação, limpeza, versões ou download do Instagram, a tarefa **recomeça sozinha** quando você ligar de novo.
 - Endereço público fixo para o login das redes: `npm run tunel` (passo a passo em `docs/TUNEL-FIXO.md`).
 - A cada envio para o GitHub, os testes rodam sozinhos (aba **Actions** do repositório).
