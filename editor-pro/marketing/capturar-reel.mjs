@@ -13,6 +13,8 @@ const SO = process.env.SO?.split(',');
 const CASA = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'reel-')));
 const PASTA = path.join(CASA, 'Videos da semana');
 fs.mkdirSync(PASTA);
+const { chromium } = await import('playwright').catch(() => createRequire(import.meta.url)('playwright'));
+const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 process.env.HOME = CASA;
 process.env.STORAGE_DIR = path.join(CASA, 'storage');
 const ff = (...a) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...a]);
@@ -21,7 +23,6 @@ const clipes = [['PorDoSol', 0, 0], ['Bokeh', 0, 0], ['Aurora', 0, 0.5], ['PorDo
 clipes.forEach(([demo, h, x], i) => ff('-ss', demo === 'Aurora' ? '0' : String(x), '-i', path.join(DEMOS, `${demo}.mp4`), '-f', 'lavfi', '-i', 'sine=f=220:duration=4', '-t', String(3.4 + (i % 3) * 0.3),
   '-vf', `${demo === 'Aurora' ? `crop=ih*9/16:ih:(iw-ih*9/16)*${x}:0,` : ''}scale=540:960,hue=h=${h}`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-c:a', 'aac', '-shortest', ...META, path.join(PASTA, `video ${i + 1}.mp4`)));
 
-const { chromium } = await import('playwright').catch(() => createRequire(import.meta.url)('playwright'));
 const { criarApp } = await import('../backend/server.js');
 const { gravarDocumento } = await import('../backend/servicos/banco.js');
 const conta = (id, rede, nome) => ({ id, rede, nome, token: 'demo', expiraEm: Date.now() + 50 * 864e5 });
@@ -44,7 +45,6 @@ const CURSOR = () => addEventListener('DOMContentLoaded', () => {
   document.body.append(c);
   addEventListener('mousemove', (e) => { c.style.transform = `translate(${e.clientX - 5}px, ${e.clientY - 3}px)`; }, true);
 });
-const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const pagina = async (largura, altura) => {
   const p = await nav.newPage({ viewport: { width: largura, height: altura }, deviceScaleFactor: 2 });
   await p.addInitScript(CURSOR);

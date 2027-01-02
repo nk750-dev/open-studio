@@ -8,20 +8,20 @@ const BASE = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pasta-e2e-')
 const PASTA = path.join(BASE, 'Reels de janeiro');
 fs.mkdirSync(PASTA);
 process.env.STORAGE_DIR = path.join(BASE, 'storage');
+const { chromium } = await import('playwright').catch(() => createRequire(import.meta.url)('playwright'));
+const nav = await chromium.launch();
 process.env.HOME = BASE;
 const FOTOS = process.env.FOTOS;
 const cores = ['0xff4a1c', '0x338ced', '0x00a888', '0xd28e05', '0x9887ef'];
 cores.forEach((c, i) => execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', `gradients=s=${i === 4 ? '640x360' : '360x640'}:c0=${c}:c1=0x0b0d12:d=${4 + i}:speed=0.03:r=30`, '-f', 'lavfi', '-i', `sine=f=${300 + i * 80}:duration=${4 + i}`,
   '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', '-metadata', 'location=+23.5505-046.6333/', '-movflags', 'use_metadata_tags', path.join(PASTA, `corte ${i + 1}.mp4`)]));
 
-const { chromium } = await import('playwright').catch(() => createRequire(import.meta.url)('playwright'));
 const { criarApp } = await import('../../backend/server.js');
 const srv = criarApp().listen(0, '127.0.0.1');
 await new Promise((r) => srv.once('listening', r));
 const base = `http://localhost:${srv.address().port}`;
 let falhas = 0;
 const confere = (ok, oque) => { console.log(`${ok ? 'ok  ' : 'FALHOU'} ${oque}`); if (!ok) falhas++; };
-const nav = await chromium.launch();
 try {
   const p = await nav.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   p.setDefaultTimeout(20000);

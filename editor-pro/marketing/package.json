@@ -10,12 +10,15 @@
     "plataforma": "node renderizar.mjs plataforma",
     "capturar-plataforma": "node capturar-plataforma.mjs",
     "capturar-reel": "node capturar-reel.mjs",
-    "reel": "node renderizar.mjs reel"
+    "reel": "node renderizar.mjs reel",
+    "fabrica": "node renderizar.mjs fabrica",
+    "fabrica:prova": "remotion render src/index.jsx FabricaProva saida/prova.mp4 --scale=0.3 --gl=angle --muted"
   },
   "dependencies": {
     "@remotion/cli": "4.0.551",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "remotion": "4.0.551"
+    "remotion": "4.0.551",
+    "three": "^0.188.0"
   }
 }
