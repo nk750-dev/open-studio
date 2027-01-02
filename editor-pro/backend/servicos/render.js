@@ -252,7 +252,7 @@ export async function montarComando(projetoBruto, midias, opcoes = {}) {
   const arqFiltro = opcoes.arquivoFiltro || path.join(config.pastas.temp, `filtro_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.txt`);
   fs.writeFileSync(arqFiltro, filtro, 'utf8');
   const args = ['-y', '-hide_banner', '-nostdin', ...entradas.flat(), '-filter_complex_script', arqFiltro,
-    '-map', '[vout]', '-map', '[aout]', '-c:v', 'libx264', ...qualidade, '-pix_fmt', 'yuv420p', '-r', String(fps),
+    '-map', '[vout]', '-map', '[aout]', '-map_metadata', '-1', '-map_chapters', '-1', '-c:v', 'libx264', ...qualidade, '-pix_fmt', 'yuv420p', '-r', String(fps),
     '-c:a', 'aac', '-b:a', '192k', '-t', f4(D), '-movflags', '+faststart', opcoes.saida || 'saida.mp4'];
   return { args, filtro, arqFiltro, duracao: D, W, H, projeto };
 }

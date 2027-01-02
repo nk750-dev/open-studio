@@ -16,6 +16,11 @@ if (process.argv[2] === 'demos') {
   fs.mkdirSync('public/demos', { recursive: true });
   for (const c of ['Aurora', 'Bokeh', 'PorDoSol']) remotion(['render', 'src/index.jsx', c, `public/demos/${c}.mp4`, '--crf=18']);
   remotion(['still', 'src/index.jsx', 'PorDoSol', 'public/demos/retrato.png', '--frame=100']);
+} else if (process.argv[2] === 'reel') {
+  fs.mkdirSync('saida', { recursive: true });
+  remotion(['render', 'src/index.jsx', 'Reel', 'saida/reel-bruto.mp4', '--crf=16', '--audio-bitrate=320k']);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', 'saida/reel-bruto.mp4', '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', 'saida/reel-claude.mp4']);
+  fs.rmSync('saida/reel-bruto.mp4');
 } else if (process.argv[2] === 'plataforma') {
   fs.mkdirSync('saida', { recursive: true });
   remotion(['render', 'src/index.jsx', 'Plataforma', 'saida/plataforma-vertical.mp4', '--crf=17', '--audio-bitrate=256k']);

@@ -48,11 +48,12 @@ export function resolverFonte(id) {
 }
 
 // Nome de saída sem repetir: "meu-video-limpo.mp4", "meu-video-limpo-2.mp4"…
-function nomeLivre(base, sufixo) {
+export function nomeLivre(base, sufixo, destino = pastaExp()) {
   const limpo = path.parse(base).name.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'video';
   let n = 1;
-  let nome = `${limpo}-${sufixo}.mp4`;
-  while (fs.existsSync(path.join(pastaExp(), nome))) nome = `${limpo}-${sufixo}-${++n}.mp4`;
+  const fim = sufixo ? `-${sufixo}` : '';
+  let nome = `${limpo}${fim}.mp4`;
+  while (fs.existsSync(path.join(destino, nome))) nome = `${limpo}${fim}-${++n}.mp4`;
   return nome;
 }
 
@@ -118,11 +119,13 @@ export async function inspecionar(arquivo) {
   const extras = (json.streams || []).filter((s) => !['video', 'audio'].includes(s.codec_type)).length;
   if (extras) itens.push({ chave: 'faixas extras', valor: `${extras} faixa(s) de dados (ex.: GPS, códigos do celular)`, onde: 'arquivo', categoria: 'local', nomeCategoria: 'Faixas escondidas', risco: 'alto' });
   const video = (json.streams || []).find((s) => s.codec_type === 'video');
+  const giro = Number(video?.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? video?.tags?.rotate ?? 0);
+  const deLado = Math.abs(giro) % 180 === 90;
   return {
     itens,
     total: itens.length,
     riscos: { alto: itens.filter((i) => i.risco === 'alto').length, medio: itens.filter((i) => i.risco === 'medio').length, baixo: itens.filter((i) => i.risco === 'baixo').length },
-    video: video ? { largura: video.width, altura: video.height, duracao: Number(json.format?.duration) || 0, temAudio: (json.streams || []).some((s) => s.codec_type === 'audio') } : null,
+    video: video ? { largura: deLado ? video.height : video.width, altura: deLado ? video.width : video.height, duracao: Number(json.format?.duration) || 0, temAudio: (json.streams || []).some((s) => s.codec_type === 'audio') } : null,
   };
 }
 
@@ -135,25 +138,28 @@ const SEM_METADADOS = [
 ];
 
 // Segunda passada: o ExifTool apaga tudo o que ainda for apagável no MP4
-async function passadaExiftool(arquivo, progresso = () => {}) {
+export async function passadaExiftool(arquivo, progresso = () => {}) {
   if (!(await temExiftool())) return false;
   progresso(70, 'Segunda varredura (ExifTool)…');
   await rodar(config.exiftool, ['-all=', '-overwrite_original', '-q', '-m', arquivo]).catch(() => {});
   return true;
 }
 
+export async function limparArquivo(arquivo, saida, progresso = () => {}, sinal) {
+  progresso(10, 'Lendo o que o arquivo revela…');
+  const antes = await inspecionar(arquivo);
+  progresso(40, 'Removendo localização, aparelho e datas…');
+  await ffmpeg(['-y', '-i', arquivo, '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', ...SEM_METADADOS, saida], { sinal });
+  await passadaExiftool(saida, progresso);
+  progresso(85, 'Conferindo o resultado…');
+  return { antes, depois: await inspecionar(saida) };
+}
+
 // ---------- 1) LIMPAR METADADOS (sem perder qualidade) ----------
 export async function limparMetadados(fonteId, progresso = () => {}, sinal) {
   const { arquivo, nome } = resolverFonte(fonteId);
-  progresso(10, 'Lendo o que o arquivo revela…');
-  const antes = await inspecionar(arquivo);
   const saida = nomeLivre(nome, 'limpo');
-  progresso(40, 'Removendo localização, aparelho e datas…');
-  // Só a imagem e o som (0:v:0 e 0:a?) vão para o novo arquivo: faixas escondidas ficam para trás
-  await ffmpeg(['-y', '-i', arquivo, '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', ...SEM_METADADOS, path.join(pastaExp(), saida)], { sinal });
-  await passadaExiftool(path.join(pastaExp(), saida), progresso);
-  progresso(85, 'Conferindo o resultado…');
-  const depois = await inspecionar(path.join(pastaExp(), saida));
+  const { antes, depois } = await limparArquivo(arquivo, path.join(pastaExp(), saida), progresso, sinal);
   return { arquivo: saida, url: `/arquivos/exportacoes/${encodeURIComponent(saida)}`, antes: antes.total, depois: depois.total, restantes: depois.itens, removidos: antes.itens, motores: (await temExiftool()) ? ['FFmpeg', 'ExifTool'] : ['FFmpeg'] };
 }
 
@@ -320,11 +326,11 @@ export function filtroDaVersao(o, largura, altura, temGancho, duracao = 10) {
   fim.push('format=yuv420p');
   grafo += `;[${atual}]${fim.join(',')}[v0]`;
   // Gancho: imagem PNG do texto (desenhada no navegador) por cima nos primeiros segundos
-  grafo += temGancho ? `;[1:v]scale=${W}:${H}[g];[v0][g]overlay=0:0:enable='lt(t,3.5)'[vout]` : ';[v0]null[vout]';
+  grafo += temGancho ? `;[1:v]format=rgba,scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=black@0[g];[v0][g]overlay=0:0:enable='lt(t,3.5)'[vout]` : ';[v0]null[vout]';
   return grafo;
 }
 
-async function gerarUma(arquivo, info, opcoes, ganchoPng, saida, aoProgredir, sinal, qualidade = 'rapida') {
+export async function editarArquivo(arquivo, info, opcoes, ganchoPng, destino, aoProgredir = () => {}, sinal, qualidade = 'rapida') {
   const o = normalizarOpcoes(opcoes);
   const inicio = o.cortarInicio;
   const fim = Math.max(inicio + 1, info.duracao - o.cortarFim);
@@ -339,7 +345,7 @@ async function gerarUma(arquivo, info, opcoes, ganchoPng, saida, aoProgredir, si
   }
     // Rápida: boa para testar. Máxima: mais lenta, imagem mais limpa e arquivo bem aproveitado.
   const [preset, crf] = qualidade === 'maxima' ? ['slow', '17'] : ['veryfast', '20'];
-  args.push('-c:v', 'libx264', '-preset', preset, '-crf', crf, '-profile:v', 'high', '-r', '30', ...SEM_METADADOS, path.join(pastaExp(), saida));
+  args.push('-c:v', 'libx264', '-preset', preset, '-crf', crf, '-profile:v', 'high', '-r', '30', ...SEM_METADADOS, destino);
   await ffmpeg(args, {
     sinal,
     onLinha: (l) => {
@@ -347,8 +353,12 @@ async function gerarUma(arquivo, info, opcoes, ganchoPng, saida, aoProgredir, si
       if (m) aoProgredir(Math.min(1, (Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3])) / duracaoFinal));
     },
   });
-  await passadaExiftool(path.join(pastaExp(), saida));
-  return { arquivo: saida, url: `/arquivos/exportacoes/${encodeURIComponent(saida)}`, opcoes: o, duracao: duracaoFinal };
+  await passadaExiftool(destino);
+  return { opcoes: o, duracao: duracaoFinal };
+}
+async function gerarUma(arquivo, info, opcoes, ganchoPng, saida, ...resto) {
+  const r = await editarArquivo(arquivo, info, opcoes, ganchoPng, path.join(pastaExp(), saida), ...resto);
+  return { arquivo: saida, url: `/arquivos/exportacoes/${encodeURIComponent(saida)}`, ...r };
 }
 
 /**

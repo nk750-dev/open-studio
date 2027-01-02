@@ -9,7 +9,8 @@
     "dev": "node --watch backend/server.js",
     "test": "node --test",
     "test:navegador": "node tests/e2e/navegador.mjs",
-    "tunel": "node scripts/tunel.mjs"
+    "tunel": "node scripts/tunel.mjs",
+    "test:pasta": "node tests/e2e/pasta.mjs"
   },
   "engines": {
     "node": ">=20"

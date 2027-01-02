@@ -243,3 +243,19 @@ Reels com música protegida às vezes vêm sem link de download: a tela avisa qu
 - Se o editor fechar no meio de uma exportação, limpeza, versões ou download do Instagram, a tarefa **recomeça sozinha** quando você ligar de novo.
 - Endereço público fixo para o login das redes: `npm run tunel` (passo a passo em `docs/TUNEL-FIXO.md`).
 - A cada envio para o GitHub, os testes rodam sozinhos (aba **Actions** do repositório).
+
+
+## 📁 Pasta em lote (Painel → Produção)
+Escolha uma pasta de vídeos e resolva todos de uma vez. Os originais nunca são alterados.
+- **Pasta dos Arquivos do Linux:** abre na hora, sem copiar. O resultado vai para uma subpasta (`limpos`, `editados` ou `no-padrao`).
+- **Outra pasta** (Downloads, pendrive, Drive): os vídeos são copiados para o editor antes de abrir.
+
+**O que dá para fazer:**
+1. **Limpar metadados** de todos.
+2. **Editar todos iguais:** cor, movimento, acabamento, velocidade, cortes e um texto inicial. Dá para testar em um vídeo antes.
+3. **Editar um e repetir:** escolha o vídeo modelo, edite no editor completo e clique em **Aplicar no resto**.
+   - O que está no começo fica no começo; o que está no final fica no final; o que dura o vídeo todo acompanha a duração de cada um. Música curta recomeça.
+   - "Tirar as pausas de cada vídeo" acha os silêncios na fala de cada um, em vez de copiar os cortes do modelo.
+   - As legendas do modelo ficam só nele, porque a fala dos outros é diferente.
+
+Por segurança, as pastas só abrem em `localhost`, nunca pelo endereço público do túnel. Para liberar uma pasta fora da sua área pessoal, use `PASTAS_PERMITIDAS` no `.env`.

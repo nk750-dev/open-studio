@@ -28,7 +28,7 @@ const gravar = (db) => gravarDocumento('biblioteca', db);
 export const listar = () => Object.values(ler()).sort((a, b) => b.criadoEm - a.criadoEm);
 export const buscar = (id) => ler()[id] || null;
 export const todas = () => ler();
-export const caminho = (m) => path.join(pasta, path.basename(m.arquivo));
+export const caminho = (m) => m.caminhoExterno || path.join(pasta, path.basename(m.arquivo));
 
 // ---------- ANÁLISE DO ARQUIVO ----------
 /**
@@ -154,7 +154,7 @@ export async function congelarQuadro(id, segundo) {
  * @returns [{ini, fim}] em segundos do arquivo
  */
 export async function detectarSilencios(id, inicio = 0, fim = null, sensibilidade = 'natural', limiarDb = -33) {
-  const m = buscar(id);
+  const m = id && typeof id === 'object' ? id : buscar(id);
   if (!m || !m.temAudio) throw new Error('Esse clipe não tem som, então não há silêncio para cortar.');
   const ini = Math.max(0, Number(inicio) || 0);
   const ate = Math.min(m.duracao, fim === null ? m.duracao : Number(fim));

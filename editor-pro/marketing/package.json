@@ -8,7 +8,9 @@
     "demos": "node renderizar.mjs demos",
     "video": "node renderizar.mjs promo",
     "plataforma": "node renderizar.mjs plataforma",
-    "capturar-plataforma": "node capturar-plataforma.mjs"
+    "capturar-plataforma": "node capturar-plataforma.mjs",
+    "capturar-reel": "node capturar-reel.mjs",
+    "reel": "node renderizar.mjs reel"
   },
   "dependencies": {
     "@remotion/cli": "4.0.551",

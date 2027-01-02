@@ -29,6 +29,7 @@ export const config = {
     projetos: path.join(STORAGE, 'projetos'),
     exportacoes: path.join(STORAGE, 'exportacoes'),
     temp: path.join(STORAGE, 'temp'),
+    pastas: path.join(STORAGE, 'pastas'),
   },
   // Tamanho máximo de cada arquivo enviado (em MB)
   uploadMaxMB: Number(process.env.UPLOAD_MAX_MB) || 2048,

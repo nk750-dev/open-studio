@@ -4,15 +4,15 @@
 // A prévia imita os efeitos no navegador (CSS) para você ver antes de gerar;
 // o arquivo final é feito pelo FFmpeg (+ ExifTool) no servidor.
 // ============================================================
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-async function api(url, corpo) {
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export async function api(url, corpo) {
   const r = await fetch(url, corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) } : {});
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.erro || 'Algo deu errado. Tente de novo.');
   return d;
 }
 // Acompanha uma tarefa do servidor até terminar, chamando aoMudar(tarefa) a cada passo
-async function acompanhar(tarefa, aoMudar) {
+export async function acompanhar(tarefa, aoMudar) {
   for (;;) {
     aoMudar(tarefa);
     if (tarefa.estado === 'pronta') return tarefa.resultado;
@@ -174,7 +174,7 @@ async function limpar() {
     raiz.querySelector('#resultado').innerHTML = res.innerHTML;
   } catch (e) { res.innerHTML = `<div class="aviso">${esc(e.message)}</div>`; botao.disabled = false; }
 }
-const barra = (t) => `<article class="cartao progresso-limpeza"><div class="progresso-topo"><b>${esc(t.mensagem || 'Trabalhando…')}</b><span>${t.progresso || 0}%</span></div><div class="trilho"><i style="width:${t.progresso || 0}%"></i></div></article>`;
+export const barra = (t) => `<article class="cartao progresso-limpeza"><div class="progresso-topo"><b>${esc(t.mensagem || 'Trabalhando…')}</b><span>${t.progresso || 0}%</span></div><div class="trilho"><i style="width:${t.progresso || 0}%"></i></div></article>`;
 
 // ---------- Aba: VERSÕES 3D ----------
 function chips(lista, atual, attr) {
@@ -249,15 +249,17 @@ function atualizarPrevia() {
   const versoes = estado.aba === 'versoes';
   const base = estado.modo === 'auto' ? { ...estado.opcoes, ...AUTO_PREVIA[estado.previaAuto] } : estado.opcoes;
   const o = versoes ? base : { estilo: 'nenhum', look: 'natural', zoom: 1, x: 0, y: 0, velocidade: 1, espelhar: false, acabamento: {} };
-  p.className = `previa estilo-${o.estilo}${o.acabamento.vinheta ? ' com-vinheta' : ''}${o.acabamento.grao ? ' com-grao' : ''}`;
+  pintarPrevia(p, o, versoes ? estado.gancho : '');
+}
+export function pintarPrevia(p, o, gancho) {
+  const video = p.querySelector('video');
+  p.className = `previa${p.classList.contains('previa-pasta') ? ' previa-pasta' : ''} estilo-${o.estilo}${o.acabamento.vinheta ? ' com-vinheta' : ''}${o.acabamento.grao ? ' com-grao' : ''}`;
   const brilho = o.acabamento.brilho ? ' brightness(1.04) contrast(1.03)' : '';
   video.style.filter = (CSS_LOOK[o.look] || '') + brilho || 'none';
   video.style.transform = `scale(${o.zoom}) translate(${(-o.x * (o.zoom - 1) * 50).toFixed(2)}%, ${(-o.y * (o.zoom - 1) * 50).toFixed(2)}%)${o.espelhar ? ' scaleX(-1)' : ''}`;
   video.playbackRate = o.velocidade;
-  const fundo = p.querySelector('.previa-fundo');
-  fundo.style.backgroundImage = '';
-  const g = raiz.querySelector('#previa-gancho');
-  g.textContent = versoes ? estado.gancho : '';
+  const g = p.querySelector('.previa-gancho');
+  g.textContent = gancho;
   g.hidden = !g.textContent;
 }
 
@@ -266,12 +268,13 @@ async function ganchoPng() {
   const texto = estado.gancho.trim();
   const video = raiz.querySelector('#previa-video');
   if (!texto || !video?.videoWidth) return '';
+  return desenharGancho(texto, video.videoWidth, video.videoHeight);
+}
+export async function desenharGancho(texto, W, H) {
   await document.fonts.load('800 64px Bricolage').catch(() => {});
-  const W = video.videoWidth;
-  const H = video.videoHeight;
   const cv = Object.assign(document.createElement('canvas'), { width: W, height: H });
   const ctx = cv.getContext('2d');
-  const tam = Math.round(W * 0.075);
+  const tam = Math.round(Math.min(W, H * 0.8) * 0.075);
   ctx.font = `800 ${tam}px Bricolage, Manrope, sans-serif`;
   // Quebra em linhas que cabem em 84% da largura
   const palavras = texto.split(/\s+/);

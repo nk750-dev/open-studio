@@ -30,3 +30,4 @@ jobs:
       - run: npm test
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - run: npm run test:navegador
+      - run: npm run test:pasta

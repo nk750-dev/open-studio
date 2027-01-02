@@ -37,3 +37,11 @@ python3 trilha.py public/trilha-plataforma.wav 54.5   # trilha original (opciona
 npm run plataforma            # saida/plataforma-vertical.mp4 (Reels/TikTok/Shorts) e saida/plataforma-horizontal.mp4 (YouTube)
 ```
 Se o Remotion não conseguir baixar o navegador, aponte um Chrome headless: `REMOTION_BROWSER=/caminho/do/chrome-headless-shell npm run plataforma`.
+
+## Reel de 20 s: "Olha o que eu fiz com o Claude"
+```bash
+npm run capturar-reel
+python3 trilha-reel.py public/trilha-reel.wav
+npm run reel
+```
+Sai em `saida/reel-claude.mp4` (1080×1920). Os cortes seguem a batida de 120 BPM (1 batida = 15 quadros) e o último quadro é igual ao primeiro, para rodar em loop. Textos e cortes ficam em `src/reel.jsx`, nas listas `LEGENDAS` e `CORTES`.

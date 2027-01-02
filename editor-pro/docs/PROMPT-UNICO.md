@@ -86,6 +86,8 @@ open-studio/
 
 **7.7 Baixar do Instagram `/painel#/instagram`:** só perfis **conectados** (API oficial). Chips de conta, grade 4:5 com capa, tipo (Reel/Foto/Carrossel · n), curtidas e data; clicar marca. Selecionar todos, Carregar mais (24 por página), **Baixar o perfil inteiro** (até 500). Busca o link de cada post na hora (expiram); carrossel baixa cada item; post sem link (música protegida) falha sozinho com aviso e link. Nomes `perfil-AAAA-MM-DD-id(-n).mp4|jpg` na biblioteca.
 
+**7.8 Pasta em lote `/painel#/pasta`:** abre uma pasta do computador (navegador de pastas restrito à área do usuário, sem copiar) ou envia uma pasta pelo navegador. Grade com miniaturas e seleção, três ações: **Limpar metadados**, **Editar todos iguais** (opções das Versões 3D + prévia + teste em um vídeo) e **Editar um e repetir** (o vídeo modelo vira um projeto no editor; `shared/padrao.js` adapta o projeto a cada vídeo: âncoras de começo/fim, música em loop, pausas detectadas por vídeo, legendas do modelo de fora, fundo desfocado quando o formato é outro). Saída numa subpasta ou em Vídeos prontos. Tarefa única, retomável vídeo a vídeo, com relatório. Rotas `/api/pasta/*` só respondem em localhost.
+
 ## 8. Publicação
 - **Direto:** contas escolhidas publicam **em paralelo** (`Promise.allSettled`), resultado por conta (`resultados[contaId] = { ok, rede, nome, link | erro }`), resumo "X de Y contas publicadas", nova tentativa **só nas que falharam** (até 3, depois de 5 e 10 min). Agendador confere a cada 20 s.
 - **YouTube:** upload resumível, privacidade escolhida. **Instagram:** container REELS + upload resumível + espera `FINISHED` + `media_publish` + permalink. **TikTok:** rascunho (inbox) ou direto, envio em pedaços de 5–64 MB (o último leva o resto).

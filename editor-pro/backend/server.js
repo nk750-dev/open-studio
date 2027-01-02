@@ -36,6 +36,7 @@ import { dadosDoPainel } from './servicos/painel.js';
 import * as limpeza from './servicos/limpeza.js';
 import { enviarZip } from './servicos/zip.js';
 import * as instagram from './servicos/instagram.js';
+import * as pasta from './servicos/pasta.js';
 import { gerarPost, configIA, salvarChaveIA } from './servicos/ia.js';
 import * as projetosServ from './servicos/projetos.js';
 import { trechosComFala } from '../shared/operacoes.js';
@@ -54,7 +55,29 @@ async function rodarExportacao(d, prog, sinal) {
     fs.rmSync(d.pastaTextos, { recursive: true, force: true });
   }
 }
+async function rodarLote(d, prog, sinal) {
+  try { return await pasta.executarLote(d, prog, sinal); } finally {
+    if (d.pastaTextos) fs.rmSync(d.pastaTextos, { recursive: true, force: true });
+  }
+}
+function salvarPNGs(imagens) {
+  const pastaTextos = fs.mkdtempSync(path.join(config.pastas.temp, 'textos_'));
+  const arquivos = {};
+  for (const [id, dataURL] of Object.entries(imagens || {})) {
+    const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(dataURL));
+    if (!m || !/^[\w-]{1,40}$/.test(id)) continue;
+    const buf = Buffer.from(m[1], 'base64');
+    const arquivo = path.join(pastaTextos, `${id}.png`);
+    fs.writeFileSync(arquivo, buf);
+    arquivos[id] = { arquivo, ...medidasPNG(buf) };
+  }
+  return { pastaTextos, arquivos };
+}
+const ENDERECOS_LOCAIS = ['localhost', '127.0.0.1', '::1', '[::1]', 'penguin.linux.test'];
+const pedidoLocal = (req) => ENDERECOS_LOCAIS.includes(req.hostname) && !req.get('x-forwarded-for') && !req.get('cf-connecting-ip');
+
 function registrarAcoes() {
+  registrarAcao('pasta', rodarLote);
   registrarAcao('exportar', rodarExportacao);
   registrarAcao('transcrever', (d, p, s) => transcrever(d.id, { inicio: d.inicio, fim: d.fim, idioma: d.idioma }, p, s));
   registrarAcao('limpar', (d, p, s) => limpeza.limparMetadados(d.fonte, p, s));
@@ -154,18 +177,7 @@ export function criarApp() {
   app.post('/api/exportar', rota(async (req, res) => {
     const { projeto, textos = {}, qualidade = '1080p', preset = 'equilibrado' } = req.body || {};
     if (!projeto) throw new Error('Nada para exportar.');
-    // Salva cada texto (PNG desenhado pelo navegador) numa pasta temporária desta exportação
-    const pastaTextos = fs.mkdtempSync(path.join(config.pastas.temp, 'textos_'));
-    const arquivosTexto = {};
-    for (const [clipId, dataURL] of Object.entries(textos)) {
-      const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(dataURL));
-      if (!m || !/^[\w-]{1,40}$/.test(clipId)) continue;
-      const buf = Buffer.from(m[1], 'base64');
-      const { w, h } = medidasPNG(buf);
-      const arquivo = path.join(pastaTextos, `${clipId}.png`);
-      fs.writeFileSync(arquivo, buf);
-      arquivosTexto[clipId] = { arquivo, w, h };
-    }
+    const { pastaTextos, arquivos: arquivosTexto } = salvarPNGs(textos);
     const nomeLimpo = String(projeto.nome || 'video').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'video';
     const nomeSaida = `${nomeLimpo}_${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.mp4`;
     const saida = path.join(config.pastas.exportacoes, nomeSaida);
@@ -210,6 +222,26 @@ export function criarApp() {
   app.get('/api/publicacao/config', (req, res) => res.json(publicacao.configPublicacaoPublica()));
   app.put('/api/publicacao/config', rota(async (req, res) => res.json(publicacao.salvarConfigPublicacao(req.body || {}))));
   app.post('/api/publicacao/testar', rota(async (req, res) => res.json({ mensagem: await publicacao.testarWebhook() })));
+
+  // ---------- PASTA EM LOTE ----------
+  app.use('/api/pasta', (req, res, next) => (pedidoLocal(req) ? next() : res.status(403).json({ erro: 'As pastas só podem ser abertas no próprio computador (localhost).' })));
+  app.get('/api/pasta/navegar', rota(async (req, res) => res.json({ ...pasta.navegar(req.query.caminho), recentes: pasta.recentes() })));
+  app.get('/api/pasta/abrir', rota(async (req, res) => res.json(pasta.abrirPasta(req.query.caminho))));
+  app.get('/api/pasta/miniatura', rota(async (req, res) => res.sendFile(await pasta.miniatura(req.query.pasta, req.query.nome), { dotfiles: 'allow', maxAge: '1h' })));
+  app.get('/api/pasta/video', rota(async (req, res) => res.sendFile(pasta.videoSeguro(req.query.pasta, req.query.nome), { dotfiles: 'allow' })));
+  app.post('/api/pasta/enviar', upload.single('arquivo'), rota(async (req, res) => {
+    if (!req.file) throw new Error('Nenhum vídeo chegou.');
+    res.json({ caminho: pasta.guardarEnviado(req.file.path, req.body.pasta, req.body.nome) });
+  }));
+  app.delete('/api/pasta/enviada', rota(async (req, res) => { pasta.apagarEnviada(req.query.caminho); res.json({ ok: true }); }));
+  app.post('/api/pasta/modelo', rota(async (req, res) => res.json(await pasta.criarModelo(req.body || {}))));
+  app.get('/api/pasta/modelo/:id', rota(async (req, res) => res.json(pasta.verModelo(req.params.id))));
+  app.post('/api/pasta/executar', rota(async (req, res) => {
+    const dados = pasta.prepararLote(req.body || {});
+    const { pastaTextos, arquivos } = salvarPNGs(req.body.imagens);
+    Object.assign(dados, { pastaTextos, [dados.acao === 'padrao' ? 'textos' : 'ganchos']: arquivos });
+    res.json(criarTarefa('pasta', (prog, sinal) => rodarLote(dados, prog, sinal), { acao: 'pasta', dados }));
+  }));
 
   // ---------- LIMPEZA DE METADADOS + VERSÕES ----------
   app.get('/api/limpeza/fontes', rota(async (req, res) => res.json({ fontes: limpeza.listarFontes(), looks: Object.fromEntries(Object.entries(limpeza.LOOKS).map(([k, v]) => [k, v.nome])), estilos: limpeza.ESTILOS, acabamentos: limpeza.ACABAMENTOS, exiftool: await limpeza.temExiftool() })));

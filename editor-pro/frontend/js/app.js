@@ -16,6 +16,7 @@ import { Previa } from './previa.js';
 import { LinhaDoTempo } from './linha-do-tempo.js';
 import { Inspetor } from './inspetor.js';
 import { Paineis } from './paineis.js';
+import { ligarPadrao } from './padrao.js';
 import { carregarFontes, desenharTexto } from './texto.js';
 import { FORMATOS, QUALIDADES, formatarTempo, camadasVisuais, tamanhoSaida, DURACAO_MINIMA } from '/shared/modelo.js';
 import {
@@ -811,7 +812,8 @@ async function iniciar() {
     toast(e.message, true, 10000);
     return;
   }
-  const ultimo = localStorage.getItem('editorpro:ultimo');
+  const pedido = location.hash.match(/^#modelo=([\w-]+)$/)?.[1];
+  const ultimo = pedido || localStorage.getItem('editorpro:ultimo');
   let aberto = false;
   if (ultimo) {
     try { estado.carregarProjeto(await api(`/api/projetos/${ultimo}`)); aberto = true; } catch { /* não existe mais */ }
@@ -819,6 +821,7 @@ async function iniciar() {
   if (!aberto) await estado.novoProjeto('9:16');
   previa.ajustarTamanho();
   if (estado.duracao() > 0) linha.ajustarZoom();
+  ligarPadrao($('barra-padrao'), { aoMudarAltura: () => previa.ajustarTamanho() });
   inspetor.renderizar();
   paineis.carregarPosts();
   window.editorPro = { estado, previa, linha }; // útil para testes automáticos e para depurar no console (F12)
