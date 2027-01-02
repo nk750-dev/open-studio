@@ -47,4 +47,4 @@ npm run reel
 Sai em `saida/reel-claude.mp4` (1080×1920). Os cortes seguem a batida de 120 BPM (1 batida = 15 quadros) e o último quadro é igual ao primeiro, para rodar em loop. Textos e cortes ficam em `src/reel.jsx`, nas listas `LEGENDAS` e `CORTES`.
 
 ## Padrão do projeto: a Fábrica (3D)
-O formato oficial dos vídeos de divulgação. Mundo 3D contínuo, conduzido pelo Clac, a claquete. Regras, peças e passo a passo em [`ESTILO.md`](ESTILO.md). Saída em `saida/fabrica.mp4` (26 s, 1080×1920).
+O formato oficial dos vídeos de divulgação. Mundo 3D contínuo, conduzido pelo Clac, a claquete. Regras, peças e passo a passo em [`ESTILO.md`](ESTILO.md). Saída em `saida/fabrica.mp4` (cerca de 20 s, 1080×1920).

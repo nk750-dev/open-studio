@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
 import { Font } from 'three/examples/jsm/loaders/FontLoader.js';
 import dadosFonte from './fonte3d.json';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 export const COR = { laranja: '#ff4a1c', claro: '#ff8a3d', creme: '#f4efe6', tinta: '#14161c', chapa: '#2a2e38', escuro: '#0b0d12', verde: '#16b795', azul: '#338ced', amarelo: '#ffc53d' };
@@ -113,6 +114,99 @@ export function letra3d(ch, tam, mat, prof = 0.7) {
   return m;
 }
 
+export function engrenagem(raio, dentes, mat) {
+  const pecas = [new THREE.TorusGeometry(raio, raio * 0.17, 8, 40)];
+  for (let i = 0; i < dentes; i++) { const a = (i / dentes) * Math.PI * 2; pecas.push(new THREE.BoxGeometry(raio * 0.26, raio * 0.24, raio * 0.3).rotateZ(a).translate(Math.cos(a) * raio * 1.2, Math.sin(a) * raio * 1.2, 0)); }
+  for (let i = 0; i < 3; i++) pecas.push(new THREE.BoxGeometry(raio * 1.9, raio * 0.16, raio * 0.16).rotateZ((i * Math.PI) / 3));
+  return new THREE.Mesh(mergeGeometries(pecas), mat);
+}
+
+export function criarAmbiente(cena, pisos) {
+  const metal = new THREE.MeshStandardMaterial({ color: '#141823', roughness: 0.7 });
+  const rodas = [];
+  pisos.forEach((y, i) => {
+    [[-5.2, 4.5, 2.6, 14], [5.6, -2.5, 3.3, 18], [3.9, 9.5, 1.7, 10], [-5.8, -7.5, 2.1, 12]].forEach(([x, dy, r, n], j) => { const g = em(engrenagem(r, n, metal), x * (i % 2 ? -1 : 1), y + dy, -9); g.giro = (j % 2 ? -1 : 1) * 0.055 * (2.6 / r); rodas.push(g); cena.add(g); });
+  });
+  const N = 64;
+  const fila = new THREE.InstancedMesh(new RoundedBoxGeometry(1.3, 2.2, 0.12, 2, 0.06), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6 }), N * 2);
+  const tons = ['#232a3c', '#3d2019', '#1d3137', '#33283f', '#252b38'];
+  for (let i = 0; i < N * 2; i++) fila.setColorAt(i, new THREE.Color(tons[Math.floor(sorte(i) * tons.length)]));
+  fila.frustumCulled = false;
+  const P = 420;
+  const po = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), new THREE.MeshBasicMaterial({ color: '#ffd9bf', transparent: true, opacity: 0.55 }), P);
+  po.frustumCulled = false;
+  cena.add(fila, po);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const volta = (v, n) => ((v % n) + n) % n;
+  return (r, cy) => {
+    rodas.forEach((g) => { g.visible = Math.abs(g.position.y - cy) < 22; g.rotation.z = r * g.giro; });
+    for (let i = 0; i < N * 2; i++) {
+      const lado = i < N ? -1 : 1;
+      const y = cy - 24 + volta((i % N) * 3 + lado * r * 0.13 - cy, N * 3);
+      q.setFromEuler(e.set(0, lado * -0.5 + Math.sin(r / 22 + i) * 0.25, Math.sin(r / 17 + i * 1.7) * 0.09));
+      m.compose(new THREE.Vector3(lado * 6.3, y, -12.5), q, new THREE.Vector3(1, 1, 1));
+      fila.setMatrixAt(i, m);
+    }
+    q.identity();
+    for (let i = 0; i < P; i++) {
+      const z = mix(-10, 7, sorte(i + 50));
+      const y = cy - 14 + volta(sorte(i + 99) * 28 + r * (0.015 + sorte(i + 3) * 0.04) - cy, 28);
+      const tam = 0.018 + sorte(i + 7) * 0.036;
+      m.compose(new THREE.Vector3((sorte(i) - 0.5) * 17 + Math.sin(r / 28 + i) * 0.5, y, z), q, new THREE.Vector3(tam, tam, tam));
+      po.setMatrixAt(i, m);
+    }
+    fila.instanceMatrix.needsUpdate = true;
+    po.instanceMatrix.needsUpdate = true;
+  };
+}
+
+export function criarConfete(cena, festas, n = 70) {
+  const cores = [COR.laranja, COR.creme, COR.amarelo, COR.verde, COR.azul];
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const grupos = festas.map((f, j) => {
+    const g = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.3, 0.05), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 }), n);
+    for (let i = 0; i < n; i++) g.setColorAt(i, new THREE.Color(cores[i % cores.length]));
+    g.frustumCulled = false;
+    cena.add(g);
+    return Object.assign(g, { ...{ f, j } });
+  });
+  return (t) => grupos.forEach((g) => {
+    const d = t - g.f.t;
+    g.visible = d > 0 && d < 50;
+    if (!g.visible) return;
+    for (let i = 0; i < n; i++) {
+      const s = i + g.j * 100;
+      const a = sorte(s) * Math.PI * 2;
+      const f = 0.16 + sorte(s + 11) * 0.3;
+      const ar = (1 - 0.93 ** d) / 0.07;
+      const some = limitar((50 - d) / 14);
+      q.setFromEuler(e.set(d * (0.2 + sorte(s + 2) * 0.3), d * 0.25, a + d * 0.14));
+      m.compose(new THREE.Vector3(g.f.x + Math.cos(a) * f * ar, g.f.y + (Math.sin(a) * 0.75 + 0.6) * f * ar - 0.011 * d * d, g.f.z + sorte(s + 5) * 0.16 * ar), q, new THREE.Vector3(some, some, some));
+      g.setMatrixAt(i, m);
+    }
+    g.instanceMatrix.needsUpdate = true;
+  });
+}
+
+export function trilho(chaves) {
+  const nomes = Object.keys(chaves[0]).filter((n) => n !== 't');
+  const inclina = (i, n) => { const [a, b] = [chaves[Math.max(0, i - 1)], chaves[Math.min(chaves.length - 1, i + 1)]]; return (b[n] - a[n]) / (b.t - a.t || 1); };
+  return (t) => {
+    let i = chaves.findIndex((c) => c.t > t) - 1;
+    if (i < 0) i = t < chaves[0].t ? 0 : chaves.length - 2;
+    const [a, b] = [chaves[i], chaves[i + 1]];
+    const h = b.t - a.t;
+    const k = limitar((t - a.t) / h);
+    const r = {};
+    for (const n of nomes) r[n] = (2 * k ** 3 - 3 * k ** 2 + 1) * a[n] + (k ** 3 - 2 * k ** 2 + k) * h * inclina(i, n) + (3 * k ** 2 - 2 * k ** 3) * b[n] + (k ** 3 - k ** 2) * h * inclina(i + 1, n);
+    return r;
+  };
+}
+
 export function criarEstudio(W, H) {
   const tela = Object.assign(document.createElement('canvas'), { width: W, height: H });
   const r = new THREE.WebGLRenderer({ canvas: tela, antialias: true, preserveDrawingBuffer: true });
@@ -140,6 +234,7 @@ export function criarEstudio(W, H) {
     camera.position.set(x + lado, y + alto, d);
     camera.up.set(Math.sin(giro), Math.cos(giro), 0);
     camera.lookAt(x, y, 0);
+    if (!cena.fog) cena.fog = new THREE.Fog(COR.escuro, 34, 50);
     for (const [l, a, b, c] of [[sol, 7, 15, 13], [contra, -10, 5, -10], [frio, -12, 2, 9]]) { l.position.set(x + a, y + b, c); l.target.position.set(x, y, 0); }
   };
   return { tela, cena, mirar, render: () => r.render(cena, camera) };

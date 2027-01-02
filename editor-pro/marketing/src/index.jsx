@@ -11,7 +11,7 @@ import { Plataforma, DURACAO_PLATAFORMA } from './plataforma.jsx';
 
 const Raiz = () => (
   <>
-    <Composition id="FabricaProva" component={FabricaProva} durationInFrames={78} fps={30} width={1080} height={1920} />
+    <Composition id="FabricaProva" component={FabricaProva} durationInFrames={Math.floor(DURACAO_FABRICA / 10)} fps={30} width={1080} height={1920} />
     <Composition id="Fabrica" component={Fabrica} durationInFrames={DURACAO_FABRICA} fps={30} width={1080} height={1920} />
     <Composition id="Reel" component={Reel} durationInFrames={DURACAO_REEL} fps={30} width={1080} height={1920} />
     <Composition id="Plataforma" component={Plataforma} durationInFrames={DURACAO_PLATAFORMA} fps={30} width={1080} height={1920} />
